@@ -4,7 +4,7 @@ import React from "react";
 import Navbar from "../common/Navbar";
 import HeroSection from "./HeroSection";
 import LogoTicker from "./LogoTicker";
-import Features from "../features";
+import FeaturesSection from "./FeaturesSection";
 import HowItWorksSection from "./HowItWorksSection";
 import PricingSection from "./PricingSection";
 import TestimonialsSection from "./TestimonialsSection";
@@ -17,7 +17,7 @@ export default function LandingPage() {
       <main>
         <HeroSection />
         <LogoTicker />
-        <Features />
+        <FeaturesSection />
         <HowItWorksSection />
         <PricingSection />
         <TestimonialsSection />
