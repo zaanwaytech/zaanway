@@ -102,7 +102,7 @@ const TestimonialsSection = () => {
     // Exact overlap matching the image
     const scale = isCenter ? 1 : isMobile ? 0.9 : 0.85;
     const translateX = offset * translateMultiplier; 
-    const zIndex = isCenter ? 50 : 40 - Math.abs(offset);
+    const zIndex = isCenter ? 20 : 10 - Math.abs(offset);
     
     // Show less cards on mobile to prevent clutter
     const visibleCards = isMobile ? 1 : 1; 
@@ -137,7 +137,7 @@ const TestimonialsSection = () => {
         {/* Navigation Buttons for Desktop (Absolute sides) */}
         <button
           onClick={prevTestimonial}
-          className="hidden md:flex absolute left-4 md:left-8 z-50 w-12 h-12 md:w-14 md:h-14 items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-xl hover:bg-emerald-50 hover:scale-110 transition-all duration-300"
+          className="hidden md:flex absolute left-4 md:left-8 z-30 w-12 h-12 md:w-14 md:h-14 items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-xl hover:bg-emerald-50 hover:scale-110 transition-all duration-300"
           aria-label="Previous testimonial"
         >
           <FaChevronLeft className="w-5 h-5 ml-[-2px]" />
@@ -145,7 +145,7 @@ const TestimonialsSection = () => {
 
         <button
           onClick={nextTestimonial}
-          className="hidden md:flex absolute right-4 md:right-8 z-50 w-12 h-12 md:w-14 md:h-14 items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-xl hover:bg-emerald-50 hover:scale-110 transition-all duration-300"
+          className="hidden md:flex absolute right-4 md:right-8 z-30 w-12 h-12 md:w-14 md:h-14 items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-xl hover:bg-emerald-50 hover:scale-110 transition-all duration-300"
           aria-label="Next testimonial"
         >
           <FaChevronRight className="w-5 h-5 mr-[-2px]" />
@@ -162,7 +162,7 @@ const TestimonialsSection = () => {
               return (
                 <motion.div
                   key={testimonial.id}
-                  className={`absolute top-0 w-full bg-white rounded-3xl p-6 md:p-10 flex flex-col items-center text-center cursor-pointer transition-colors duration-300 ${zIndex === 50 ? 'border-2 border-emerald-500' : 'border border-gray-100'}`}
+                  className={`absolute top-0 w-full bg-white rounded-3xl p-6 md:p-10 flex flex-col items-center text-center cursor-pointer transition-colors duration-300 ${zIndex === 20 ? 'border-2 border-emerald-500' : 'border border-gray-100'}`}
                   initial={false}
                   animate={{
                     scale,
@@ -209,7 +209,7 @@ const TestimonialsSection = () => {
         </div>
 
         {/* Navigation Buttons for Mobile (Below Cards) */}
-        <div className="flex md:hidden gap-6 mt-12 z-50">
+        <div className="flex md:hidden gap-6 mt-12 z-30">
           <button
             onClick={prevTestimonial}
             className="w-12 h-12 flex items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-md active:bg-emerald-50 active:scale-95 transition-all"

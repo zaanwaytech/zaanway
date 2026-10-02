@@ -177,16 +177,16 @@ export default function FeaturesSection() {
       {/* 2. MAIN LAYOUT (3 COLUMNS: LEFT FEATURES, PHONE, RIGHT FEATURES) */}
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 lg:gap-4 xl:gap-12 relative z-10 mt-12">
         
-        {/* Left Features */}
-        <div className="grid grid-cols-2 lg:flex lg:flex-col gap-3 sm:gap-6 w-full lg:w-1/3 order-2 lg:order-1">
+        {/* Left Features - Desktop Only */}
+        <div className="hidden lg:flex lg:flex-col gap-6 w-full lg:w-1/3 order-1">
           {currentLeftFeatures.map((item, idx) => (
-            <div key={item.id} className="bg-white/60 backdrop-blur-sm rounded-2xl p-4 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] border border-white hover:shadow-lg transition-all flex flex-col sm:flex-row gap-3 sm:gap-4 items-start animate-[fadeIn_0.5s_ease-out] fill-mode-both" style={{ animationDelay: `${idx * 0.1}s` }}>
+            <div key={item.id} className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] border border-white hover:shadow-lg transition-all flex flex-row gap-4 items-start animate-[fadeIn_0.5s_ease-out] fill-mode-both" style={{ animationDelay: `${idx * 0.1}s` }}>
               <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center ${activeTab === 'whatsapp' ? 'bg-emerald-50' : 'bg-pink-50'}`}>
                 {item.icon}
               </div>
               <div>
-                <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-1 sm:mb-1.5 leading-tight">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-gray-500 leading-relaxed hidden sm:block">{item.description}</p>
+                <h3 className="text-lg font-bold text-gray-900 mb-1.5 leading-tight">{item.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{item.description}</p>
               </div>
             </div>
           ))}
@@ -334,16 +334,31 @@ export default function FeaturesSection() {
           </div>
         </div>
 
-        {/* Right Features */}
-        <div className="grid grid-cols-2 lg:flex lg:flex-col gap-3 sm:gap-6 w-full lg:w-1/3 order-3">
+        {/* Right Features - Desktop Only */}
+        <div className="hidden lg:flex lg:flex-col gap-6 w-full lg:w-1/3 order-3">
           {currentRightFeatures.map((item, idx) => (
-            <div key={item.id} className="bg-white/60 backdrop-blur-sm rounded-2xl p-4 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] border border-white hover:shadow-lg transition-all flex flex-col sm:flex-row gap-3 sm:gap-4 items-start animate-[fadeIn_0.5s_ease-out] fill-mode-both" style={{ animationDelay: `${idx * 0.1 + 0.2}s` }}>
+            <div key={item.id} className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.05)] border border-white hover:shadow-lg transition-all flex flex-row gap-4 items-start animate-[fadeIn_0.5s_ease-out] fill-mode-both" style={{ animationDelay: `${idx * 0.1 + 0.2}s` }}>
               <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center ${activeTab === 'whatsapp' ? 'bg-emerald-50' : 'bg-pink-50'}`}>
                 {item.icon}
               </div>
               <div>
-                <h3 className="text-sm sm:text-lg font-bold text-gray-900 mb-1 sm:mb-1.5 leading-tight">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-gray-500 leading-relaxed hidden sm:block">{item.description}</p>
+                <h3 className="text-lg font-bold text-gray-900 mb-1.5 leading-tight">{item.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{item.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Mobile Features List - Mobile Only */}
+        <div className="flex flex-col lg:hidden w-full gap-4 pb-6 pt-2 px-4 order-2">
+          {currentLeftFeatures.map((item, idx) => (
+            <div key={item.id} className="w-full bg-white/80 backdrop-blur-md rounded-2xl p-5 shadow-[0_4px_20px_-5px_rgba(0,0,0,0.1)] border border-white flex flex-row gap-4 items-start">
+              <div className={`w-12 h-12 shrink-0 rounded-full flex items-center justify-center ${activeTab === 'whatsapp' ? 'bg-emerald-50' : 'bg-pink-50'}`}>
+                {item.icon}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900 mb-1 leading-tight">{item.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">{item.description}</p>
               </div>
             </div>
           ))}

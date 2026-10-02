@@ -1,409 +1,452 @@
-import React from "react";
+"use client";
+
+import React, { useState, useEffect } from "react";
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
+import Link from "next/link";
+import { Poppins, Playfair_Display } from "next/font/google";
 
-export const metadata = {
-  title: "Privacy Policy | Fixvil",
-  description: "Privacy Policy for Fixvil - WhatsApp automation platform.",
-};
+const poppins = Poppins({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin"],
+});
 
-const PrivacyPolicy = () => {
+const elegant = Playfair_Display({
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["latin"],
+});
+
+const policySections = [
+  { id: "about", title: "1. About Fixvil" },
+  { id: "scope", title: "2. Scope of this Privacy Policy" },
+  { id: "definitions", title: "3. Definitions" },
+  { id: "information-we-collect", title: "4. Information We Collect" },
+  { id: "how-we-collect", title: "5. How We Collect Information" },
+  { id: "how-we-use", title: "6. How We Use Personal Data" },
+  { id: "legal-bases", title: "7. Legal Bases / Lawful Grounds" },
+  { id: "business-customer-data", title: "8. Business Customer Data Model" },
+  { id: "integrations", title: "9. Communication Integrations" },
+  { id: "payments", title: "10. Payment Processing and Razorpay" },
+  { id: "sharing", title: "11. Data Sharing and Disclosure" },
+  { id: "subprocessors", title: "12. Subprocessors" },
+  { id: "international-transfers", title: "13. International Data Transfers" },
+  { id: "security", title: "14. Data Security" },
+  { id: "breach", title: "15. Data Breach Response" },
+  { id: "retention", title: "16. Data Retention and Deletion" },
+  { id: "user-rights", title: "17. User Privacy Rights" },
+  { id: "india-dpdp", title: "18. India / DPDP Rights" },
+  { id: "gdpr", title: "19. GDPR Rights Where Applicable" },
+  { id: "ccpa", title: "20. California Privacy Rights" },
+  { id: "cookies", title: "21. Cookies and Tracking" },
+  { id: "marketing", title: "22. Marketing Communications" },
+  { id: "children", title: "23. Children's Privacy" },
+  { id: "ai", title: "24. Automated Processing / AI Features" },
+  { id: "user-content", title: "25. User-Generated Content" },
+  { id: "changes", title: "26. Changes to this Privacy Policy" },
+  { id: "contact", title: "27. Contact Us & Grievances" },
+];
+
+export default function PrivacyPolicy() {
+  const [activeSection, setActiveSection] = useState("");
+
+  // Update active section based on scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: "-100px 0px -60% 0px" }
+    );
+
+    policySections.forEach(({ id }) => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#050b09] text-gray-300 font-sans selection:bg-[#16a34a] selection:text-white flex flex-col">
+    <div className={`min-h-screen bg-[#f4f7f6] text-gray-800 ${poppins.className} selection:bg-[#00a884] selection:text-white flex flex-col`}>
+      <style>{`
+        .policy-content h1, .policy-content h2, .policy-content h3, .policy-content h4 {
+          font-family: ${elegant.style.fontFamily} !important;
+          color: #1a202c;
+        }
+        .policy-content p, .policy-content li, .policy-content a, .policy-content td, .policy-content th, .policy-content span, .policy-content div {
+          font-family: ${poppins.style.fontFamily} !important;
+        }
+        .policy-content h2 {
+          font-size: 1.5rem;
+          font-weight: 700;
+          margin-top: 3rem;
+          margin-bottom: 1.25rem;
+          padding-bottom: 0.75rem;
+          border-bottom: 1px solid #e5e7eb;
+          scroll-margin-top: 8rem;
+        }
+        @media (min-width: 768px) {
+          .policy-content h2 { font-size: 1.75rem; }
+        }
+        .policy-content h3 {
+          font-size: 1.125rem;
+          font-weight: 600;
+          margin-top: 2rem;
+          margin-bottom: 0.75rem;
+        }
+        @media (min-width: 768px) {
+          .policy-content h3 { font-size: 1.25rem; }
+        }
+        .policy-content p {
+          margin-bottom: 1.25rem;
+          line-height: 1.8;
+          color: #4b5563;
+        }
+        .policy-content ul {
+          list-style-type: disc;
+          padding-left: 1.5rem;
+          margin-bottom: 2rem;
+          color: #4b5563;
+        }
+        .policy-content li { margin-bottom: 0.75rem; }
+        .policy-content a {
+          color: #00a884;
+          text-decoration: underline;
+          font-weight: 600;
+          transition: color 0.2s;
+        }
+        .policy-content a:hover { color: #008069; }
+        .policy-content table {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 2.5rem 0;
+        }
+        .policy-content th {
+          border-bottom: 2px solid #e5e7eb;
+          padding: 1rem;
+          text-align: left;
+          font-weight: 700;
+          color: #111827;
+          background-color: #f9fafb;
+        }
+        .policy-content td {
+          border-bottom: 1px solid #f3f4f6;
+          padding: 1rem;
+          color: #4b5563;
+        }
+      `}</style>
       <Navbar />
 
-      <main className="flex-grow pt-32 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          {/* Header Section */}
-          <div className="text-center mb-16 relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-[#16a34a]/20 blur-[100px] rounded-full pointer-events-none" />
-            <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight relative z-10">
-              Privacy <span className="text-[#16a34a]">Policy</span>
+      <main className="flex-grow pt-32 pb-24">
+        {/* HERO SECTION */}
+        <div className="w-full border-b border-gray-200 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+            <h1 className={`text-4xl md:text-5xl lg:text-6xl font-semibold text-[#1a202c] mb-6 tracking-tight ${elegant.className}`}>
+              Privacy Policy
             </h1>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0a1512] border border-gray-800 text-sm font-medium text-gray-400 relative z-10 shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse" />
-              Last Updated: August 15, 2026
+            <p className="text-lg md:text-xl text-gray-500 max-w-3xl leading-relaxed mb-8 font-medium">
+              Learn how Fixvil collects, uses, protects, and processes your personal data across our business automation services. Transparency and security are our top priorities.
+            </p>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-8 text-sm font-semibold text-gray-500">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#00a884]"></span>
+                Effective Date: [EFFECTIVE DATE]
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-gray-400"></span>
+                Last Updated: [LAST UPDATED DATE]
+              </div>
             </div>
           </div>
+        </div>
 
-          {/* Content Card */}
-          <div className="bg-[#0a1512] border border-gray-800 rounded-3xl p-8 md:p-12 shadow-2xl relative z-10 overflow-hidden">
-            {/* Top decorative gradient */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#16a34a] to-transparent opacity-50" />
-            
-            <div className="prose prose-invert prose-green max-w-none prose-headings:text-white prose-p:text-gray-400 prose-li:text-gray-400 prose-strong:text-white prose-a:text-[#16a34a] hover:prose-a:text-[#15803d] prose-h2:text-2xl prose-h2:font-bold prose-h2:mt-12 prose-h2:mb-6 prose-h2:flex prose-h2:items-center prose-h2:gap-3 prose-h3:text-xl prose-h3:font-semibold prose-h3:mt-8 prose-h3:mb-4">
+        {/* TWO COLUMN LAYOUT */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 md:mt-16 flex flex-col lg:flex-row gap-12 lg:gap-20 relative items-start">
+          
+          {/* LEFT: STICKY TOC */}
+          <aside className="w-full lg:w-1/4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            {/* Mobile Collapsible TOC */}
+            <details className="lg:hidden group mb-8 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+              <summary className="text-gray-900 font-semibold cursor-pointer flex items-center justify-between p-4 outline-none hover:bg-gray-50 transition-colors list-none">
+                <span className="flex items-center gap-2">
+                  <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                  Table of Contents
+                </span>
+                <svg className="w-5 h-5 text-gray-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+              </summary>
+              <nav className="flex flex-col border-t border-gray-200 max-h-80 overflow-y-auto">
+                {policySections.map((s) => (
+                  <a key={s.id} href={`#${s.id}`} className={`text-base font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors py-3 px-4 border-l-2 border-transparent hover:border-gray-300 ${elegant.className}`}>
+                    {s.title}
+                  </a>
+                ))}
+              </nav>
+            </details>
+
+            {/* Desktop TOC */}
+            <nav className="hidden lg:flex flex-col">
+              <h3 className={`text-gray-900 font-extrabold text-base uppercase tracking-wider mb-6 ${elegant.className}`}>On this page</h3>
+              <div className="flex flex-col border-l border-gray-200">
+                {policySections.map((s) => (
+                  <a 
+                    key={s.id} 
+                    href={`#${s.id}`} 
+                    className={`text-base py-2.5 pl-4 border-l-2 transition-colors -ml-[1px] ${elegant.className} ${
+                      activeSection === s.id 
+                        ? "text-[#00a884] border-[#00a884] font-extrabold" 
+                        : "text-gray-500 border-transparent hover:text-gray-900 hover:border-gray-300 font-semibold"
+                    }`}
+                  >
+                    {s.title}
+                  </a>
+                ))}
+              </div>
+
+              <div className="mt-12 p-6 bg-white border border-gray-200 rounded-2xl shadow-sm">
+                <h4 className="text-gray-900 font-bold mb-2">Privacy Request</h4>
+                <p className="text-sm text-gray-500 mb-4">Need to access, correct, or delete your data?</p>
+                <a href="mailto:[PRIVACY EMAIL]" className="inline-flex w-full items-center justify-center bg-[#00a884] hover:bg-[#008069] text-white px-4 py-2.5 rounded-lg font-semibold transition-colors text-sm shadow-sm">
+                  Contact Privacy Team
+                </a>
+              </div>
+            </nav>
+          </aside>
+
+          {/* RIGHT: CONTENT */}
+          <div className="w-full lg:w-3/4 max-w-4xl">
+            <div className="policy-content max-w-none">
               
-              <p className="text-lg leading-relaxed mb-8">
-                At <strong>Fixvil</strong> , we respect your privacy and are committed to protecting the personal information of our users and the customers who interact with businesses using our Services.
+              <p className="text-lg leading-relaxed mb-12 text-gray-600">
+                This Privacy Policy describes how <strong>[LEGAL ENTITY NAME]</strong> (doing business as "Fixvil", "we", "us", or "our") collects, uses, protects, and processes Personal Data when you use our website at <a href="https://fixvil.com">https://fixvil.com</a>, our subscription-based business automation SaaS platform, our APIs, and our related services (collectively, the "Services").
               </p>
-              <p className="text-lg leading-relaxed mb-12">
-                This Privacy Policy explains how we collect, use, store, process, and protect information when you use our website, application, WhatsApp automation platform, APIs, and related services (collectively, the "Services"). By accessing or using our Services, you agree to the practices described in this Privacy Policy.
-              </p>
+              
+              <h2 className={elegant.className} id="about">1. About Fixvil</h2>
+              <p>Fixvil is a subscription-based business automation SaaS platform that allows businesses to automate and manage communication workflows across channels such as WhatsApp, Instagram, Telegram, and Email. We seek to comply with applicable data protection and privacy laws based on the jurisdictions in which we operate and provide our Services.</p>
 
-              <Section title="1. About Our Services">
-                <p>Fixvil is a WhatsApp automation platform that helps businesses communicate with their customers through automated conversations and workflows.</p>
-                <p>Our Services may allow businesses to:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-4 mb-6 list-none pl-0">
-                  <ListItem>Automatically respond to customer messages</ListItem>
-                  <ListItem>Handle customer enquiries</ListItem>
-                  <ListItem>Manage bookings and appointments</ListItem>
-                  <ListItem>Assist customers with purchases and orders</ListItem>
-                  <ListItem>Send notifications and follow-ups</ListItem>
-                  <ListItem>Manage leads and customer information</ListItem>
-                  <ListItem>Create automated conversation workflows</ListItem>
-                  <ListItem>Use CRM and pipeline features</ListItem>
-                  <ListItem>Connect third-party applications and services</ListItem>
-                  <ListItem>Manage multiple WhatsApp numbers</ListItem>
-                  <ListItem>Use automated or AI-powered responses</ListItem>
-                </ul>
-                <p>Because businesses use our Platform to communicate with their own customers, we may process information provided by those businesses and information exchanged between businesses and their customers.</p>
-              </Section>
+              <h2 className={elegant.className} id="scope">2. Scope of this Privacy Policy</h2>
+              <p>This Privacy Policy applies to the Personal Data we process as a Data Fiduciary/Controller (such as information about our own Business Customers). It also explains our role as a Data Processor/Service Provider when processing Customer Data on behalf of our Business Customers. This Policy does not apply to the independent privacy practices of third-party platforms (like Meta or Telegram) or to how our Business Customers handle their own End Customers' data.</p>
 
-              <Section title="2. Information We Collect">
-                <p>We collect information that is necessary to provide, maintain, secure, and improve our Services.</p>
+              <h2 className={elegant.className} id="definitions">3. Definitions</h2>
+              <p>In this Privacy Policy, the following terms have specific meanings:</p>
+              <ul>
+                <li><strong>"Business Customer"</strong> means the business or entity that subscribes to and uses Fixvil Services.</li>
+                <li><strong>"End Customer"</strong> means the individual or entity whose information is processed by a Business Customer through the Services.</li>
+                <li><strong>"Personal Data" / "Personal Information"</strong> means any information relating to an identified or identifiable natural person.</li>
+                <li><strong>"Customer Data"</strong> means all data, including Personal Data, submitted, stored, or processed by a Business Customer via the Services.</li>
+                <li><strong>"Controller" / "Data Fiduciary"</strong> means the entity that determines the purposes and means of processing Personal Data.</li>
+                <li><strong>"Processor" / "Service Provider"</strong> means the entity that processes Personal Data on behalf of the Controller.</li>
+              </ul>
 
-                <h3>2.1 Account Information</h3>
-                <p>When you create or use an account, we may collect:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Full name</ListItem>
-                  <ListItem>Business or company name</ListItem>
-                  <ListItem>Email address</ListItem>
-                  <ListItem>Phone number</ListItem>
-                  <ListItem>Login credentials</ListItem>
-                  <ListItem>Business information</ListItem>
-                  <ListItem>Account preferences</ListItem>
-                  <ListItem>Information you voluntarily provide to us</ListItem>
-                </ul>
+              <h2 className={elegant.className} id="information-we-collect">4. Information We Collect</h2>
+              <p>We collect information in the following categories depending on how you use our Services:</p>
+              
+              <h3 className={elegant.className}>4.1 Account & Registration Information</h3>
+              <p>Name, email address, phone number, and password/authentication credentials.</p>
 
-                <h3>2.2 WhatsApp Information</h3>
-                <p>When a business connects WhatsApp to our Platform, we may process information necessary to provide WhatsApp automation services, including:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>WhatsApp phone numbers</ListItem>
-                  <ListItem>WhatsApp account information</ListItem>
-                  <ListItem>Customer names</ListItem>
-                  <ListItem>Customer messages</ListItem>
-                  <ListItem>Conversation history</ListItem>
-                  <ListItem>Message timestamps</ListItem>
-                  <ListItem>Customer enquiries</ListItem>
-                  <ListItem>Automated responses</ListItem>
-                  <ListItem>Communication status</ListItem>
-                  <ListItem>Information required for automated workflows</ListItem>
-                </ul>
-                <p>We process WhatsApp information only to provide and operate the features requested by the business.</p>
+              <h3 className={elegant.className}>4.2 Business Information</h3>
+              <p>Company name, business category, website, billing information, and subscription details.</p>
 
-                <h3>2.3 Customer Information</h3>
-                <p>Businesses using our Platform may provide or collect information about their customers through WhatsApp or other connected services. Depending on how the business uses our Services, this information may include:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Customer name</ListItem>
-                  <ListItem>Phone number</ListItem>
-                  <ListItem>Email address</ListItem>
-                  <ListItem>Booking or appointment information</ListItem>
-                  <ListItem>Product or service information</ListItem>
-                  <ListItem>Customer enquiries</ListItem>
-                  <ListItem>Order information</ListItem>
-                  <ListItem>Preferences</ListItem>
-                  <ListItem>Conversation history</ListItem>
-                  <ListItem>Lead information</ListItem>
-                  <ListItem>Notes or other information provided</ListItem>
-                </ul>
-                <p>Businesses are responsible for ensuring that they have the appropriate legal basis, permissions, and notices required to collect and process their customers' information.</p>
+              <h3 className={elegant.className}>4.3 Communication & Automation Data</h3>
+              <p>Workflows, automation rules, triggers, message templates, tags, conversation metadata, timestamps, and integration configurations.</p>
 
-                <h3>2.4 Technical and Usage Information</h3>
-                <p>We may automatically collect technical information when you access or use our Services, including:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>IP address</ListItem>
-                  <ListItem>Browser type</ListItem>
-                  <ListItem>Device type</ListItem>
-                  <ListItem>Operating system</ListItem>
-                  <ListItem>Login information</ListItem>
-                  <ListItem>Date and time of access</ListItem>
-                  <ListItem>Pages and features used</ListItem>
-                  <ListItem>API activity</ListItem>
-                  <ListItem>Error information</ListItem>
-                  <ListItem>Performance information</ListItem>
-                  <ListItem>Security logs</ListItem>
-                </ul>
-                <p>This information helps us maintain the security, reliability, and performance of our Services.</p>
-              </Section>
+              <h3 className={elegant.className}>4.4 Social/Messaging Integration Data</h3>
+              <p>Fixvil only accesses information made available through the relevant API, OAuth permission, integration, or authorization provided by the Business Customer for supported channels (e.g., WhatsApp, Instagram, Telegram, Email).</p>
 
-              <Section title="3. How We Use Information">
-                <p>We may use information to:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Create and manage accounts</ListItem>
-                  <ListItem>Provide WhatsApp automation services</ListItem>
-                  <ListItem>Process customer conversations</ListItem>
-                  <ListItem>Deliver automated responses</ListItem>
-                  <ListItem>Facilitate bookings and appointments</ListItem>
-                  <ListItem>Support purchase and order workflows</ListItem>
-                  <ListItem>Manage customer enquiries</ListItem>
-                  <ListItem>Manage leads and CRM information</ListItem>
-                  <ListItem>Send notifications and follow-ups</ListItem>
-                  <ListItem>Provide customer support</ListItem>
-                  <ListItem>Maintain and improve our Services</ListItem>
-                  <ListItem>Develop new features</ListItem>
-                  <ListItem>Monitor system performance</ListItem>
-                  <ListItem>Detect and prevent fraud, abuse, and unauthorized access</ListItem>
-                  <ListItem>Maintain platform security</ListItem>
-                  <ListItem>Troubleshoot technical problems</ListItem>
-                  <ListItem>Comply with applicable laws and legal requirements</ListItem>
-                </ul>
-                <p>We do not use personal information for purposes that are incompatible with this Privacy Policy unless permitted or required by applicable law.</p>
-              </Section>
+              <h3 className={elegant.className}>4.5 Payment Information</h3>
+              <p>Subscription plan, payment status, transaction IDs, and billing details. Payment processing is handled by our Payment Service Provider. We do not store full card numbers, CVV, UPI PINs, or bank passwords.</p>
 
-              <Section title="4. WhatsApp and Meta Services">
-                <p>Our Platform may integrate with WhatsApp and services provided by Meta to deliver WhatsApp automation functionality. When a business connects its WhatsApp account to our Platform, information may be exchanged between:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>The business</ListItem>
-                  <ListItem>Our Platform</ListItem>
-                  <ListItem>WhatsApp</ListItem>
-                  <ListItem>Meta</ListItem>
-                  <ListItem>Authorized service providers</ListItem>
-                  <ListItem>Third-party integrations selected by the business</ListItem>
-                </ul>
-                <p>We process WhatsApp-related information only as necessary to provide the requested Services. Businesses using our Platform are responsible for complying with applicable WhatsApp, Meta, privacy, marketing, messaging, and communication requirements.</p>
-              </Section>
+              <h3 className={elegant.className}>4.6 Technical & Usage Data</h3>
+              <p>IP address, browser type, device information, operating system, timestamps, log data, and security events.</p>
 
-              <Section title="5. Customer Data Processed for Businesses">
-                <p>Our Platform may process personal information on behalf of businesses using our Services. For example, a business may use our Platform to automatically communicate with customers about:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 list-none pl-0">
-                  <ListItem>Bookings</ListItem>
-                  <ListItem>Appointments</ListItem>
-                  <ListItem>Products</ListItem>
-                  <ListItem>Services</ListItem>
-                  <ListItem>Orders</ListItem>
-                  <ListItem>Enquiries</ListItem>
-                  <ListItem>Customer support</ListItem>
-                  <ListItem>Promotions</ListItem>
-                  <ListItem>Follow-ups</ListItem>
-                </ul>
-                <p>In these situations, the business generally determines:</p>
-                <ul className="list-disc pl-6 mb-4">
-                  <li>What information is collected</li>
-                  <li>Why the information is collected</li>
-                  <li>How the information is used</li>
-                  <li>How long the information should be retained</li>
-                </ul>
-                <p>Businesses are responsible for providing appropriate privacy notices to their customers and obtaining any consent or other lawful basis required by applicable law. We process such information primarily to provide the Services requested by the business.</p>
-              </Section>
+              <h2 className={elegant.className} id="how-we-collect">5. How We Collect Information</h2>
+              <p>We collect information directly from you when you register, automatically when you use our Services (via cookies and technical logs), and from third-party integrations when you explicitly connect them to your Fixvil account.</p>
 
-              <Section title="6. Automated and AI-Powered Responses">
-                <p>Some features of our Platform may use automation technologies or artificial intelligence to help generate or provide responses. These systems may process information such as:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Customer questions</ListItem>
-                  <ListItem>Conversation context</ListItem>
-                  <ListItem>Business information</ListItem>
-                  <ListItem>Product information</ListItem>
-                  <ListItem>Service information</ListItem>
-                  <ListItem>Booking information</ListItem>
-                  <ListItem>Other information necessary to provide an automated response</ListItem>
-                </ul>
-                <p>Automated or AI-generated responses may not always be accurate or appropriate in every situation. Businesses are responsible for configuring their automation systems appropriately and should provide human assistance when necessary.</p>
-                <p>We do not intentionally use private customer conversations to train a publicly available AI model unless this is separately disclosed and permitted by applicable law or agreement.</p>
-              </Section>
+              <h2 className={elegant.className} id="how-we-use">6. How We Use Personal Data</h2>
+              <p>We use your information for specific, limited purposes:</p>
+              <ul>
+                <li>To provide, secure, and maintain the SaaS Services.</li>
+                <li>To execute your configured automation workflows and integrations.</li>
+                <li>To manage billing, subscriptions, and payment reconciliation.</li>
+                <li>To provide customer support and service notifications.</li>
+                <li>To prevent fraud, abuse, and ensure service reliability.</li>
+                <li>To comply with legal obligations and enforce our Terms of Service.</li>
+              </ul>
 
-              <Section title="7. How We Share Information">
-                <p>We may share information with service providers and third parties when necessary to operate and provide our Services. These may include:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>WhatsApp and Meta services</ListItem>
-                  <ListItem>Cloud hosting providers</ListItem>
-                  <ListItem>Database providers</ListItem>
-                  <ListItem>Infrastructure providers</ListItem>
-                  <ListItem>Email and notification providers</ListItem>
-                  <ListItem>Analytics and monitoring services</ListItem>
-                  <ListItem>Customer support services</ListItem>
-                  <ListItem>CRM and integration providers</ListItem>
-                  <ListItem>Security service providers</ListItem>
-                  <ListItem>Professional advisers</ListItem>
-                  <ListItem>Government authorities or law-enforcement agencies when legally required</ListItem>
-                </ul>
-                <p>We expect service providers that process information on our behalf to use appropriate security measures and process information only for legitimate purposes.</p>
-                <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-xl mt-6 font-medium">
-                  We do not sell personal information as a standalone product.
-                </div>
-              </Section>
+              <h2 className={elegant.className} id="legal-bases">7. Legal Bases / Lawful Grounds for Processing</h2>
+              <p>Where applicable (such as under the DPDP Act or GDPR), our lawful bases for processing Personal Data include:</p>
+              <ul>
+                <li><strong>Performance of a Contract:</strong> To provide our SaaS Services and fulfill our Terms of Service.</li>
+                <li><strong>Consent:</strong> Where you have provided clear consent (which can be withdrawn).</li>
+                <li><strong>Legitimate Interests / Certain Legitimate Uses:</strong> For security, fraud prevention, and service improvement, where such interests are not overridden by your rights.</li>
+                <li><strong>Legal Obligation:</strong> To comply with applicable accounting, tax, or regulatory requirements.</li>
+              </ul>
 
-              <Section title="8. Third-Party Integrations">
-                <p>Our Platform may allow businesses to connect third-party applications, APIs, CRMs, websites, communication services, and other software.</p>
-                <p>When a business connects a third-party service, information may be exchanged between the Platform and that service according to the business's configuration.</p>
-                <p>Third-party services operate independently from us and may have their own privacy policies and terms. We recommend reviewing the privacy practices of any third-party service before connecting it to our Platform.</p>
-              </Section>
+              <h2 className={elegant.className} id="business-customer-data">8. Business Customer / End-Customer Data Model</h2>
+              <p>Fixvil is a B2B SaaS platform. A Business Customer may upload or process personal data belonging to its own End Customers. In this relationship:</p>
+              <ul>
+                <li>The Business Customer determines why and how that Customer Data is collected and used (acting as Controller/Data Fiduciary).</li>
+                <li>Fixvil processes such data solely to provide the Services (acting as Processor/Service Provider) according to the applicable agreement.</li>
+                <li>The Business Customer remains responsible for having appropriate notices, permissions, and lawful grounds for the data it submits to Fixvil.</li>
+              </ul>
 
-              <Section title="9. Data Retention">
-                <p>We retain information only for as long as reasonably necessary to:</p>
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Provide the Services</ListItem>
-                  <ListItem>Maintain user accounts</ListItem>
-                  <ListItem>Maintain business records</ListItem>
-                  <ListItem>Provide customer support</ListItem>
-                  <ListItem>Maintain security</ListItem>
-                  <ListItem>Prevent fraud and abuse</ListItem>
-                  <ListItem>Resolve disputes</ListItem>
-                  <ListItem>Meet contractual obligations</ListItem>
-                  <ListItem>Comply with applicable laws</ListItem>
-                </ul>
-                <p>When information is no longer required, we may delete, anonymize, or securely dispose of it, subject to applicable legal requirements and legitimate operational needs.</p>
-              </Section>
+              <h2 className={elegant.className} id="integrations">9. Communication Platform Integrations</h2>
+              <h3 className={elegant.className}>9.1 WhatsApp and Meta Platforms</h3>
+              <p>If you connect WhatsApp or Instagram to Fixvil, we receive data through APIs based on the permissions you grant. Meta may independently process information under its own terms. Fixvil is not responsible for Meta's independent privacy practices.</p>
 
-              <Section title="10. Account and Data Deletion">
-                <p>Users may request deletion of their account and personal information by contacting us at:</p>
-                <a href="mailto:fixvilgrow@gmail.com" className="inline-block bg-[#16a34a]/10 text-[#16a34a] px-4 py-2 rounded-lg font-medium hover:bg-[#16a34a]/20 transition-colors my-2 no-underline">fixvilgrow@gmail.com</a>
-                <p>Businesses using our Platform may also request deletion of customer information associated with their account, subject to applicable legal, contractual, security, and operational requirements.</p>
-                <p>Certain information may need to be retained where required by law or where reasonably necessary to prevent fraud, maintain security, resolve disputes, or comply with legal obligations.</p>
-              </Section>
+              <h3 className={elegant.className}>9.2 Telegram and Email</h3>
+              <p>Integrations with Telegram or Email providers involve accessing sender/recipient metadata and message content strictly as required to execute your configured automations. These providers have their own independent privacy policies.</p>
 
-              <Section title="11. Data Security">
-                <p>We take reasonable technical and organizational measures to protect information against:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 list-none pl-0 mb-6">
-                  <ListItem>Unauthorized access</ListItem>
-                  <ListItem>Unauthorized disclosure</ListItem>
-                  <ListItem>Loss</ListItem>
-                  <ListItem>Misuse</ListItem>
-                  <ListItem>Alteration</ListItem>
-                  <ListItem>Destruction</ListItem>
-                </ul>
-                <p>Security measures may include:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Authentication controls</ListItem>
-                  <ListItem>Access controls</ListItem>
-                  <ListItem>Encryption where appropriate</ListItem>
-                  <ListItem>Monitoring</ListItem>
-                  <ListItem>Security logging</ListItem>
-                  <ListItem>Secure infrastructure</ListItem>
-                  <ListItem>System protections</ListItem>
-                </ul>
-                <p>However, no online service can guarantee absolute security. Users acknowledge that no method of transmitting or storing information over the internet is completely secure.</p>
-              </Section>
+              <h2 className={elegant.className} id="payments">10. Payment Processing and Razorpay</h2>
+              <p>Fixvil uses Razorpay as a third-party payment service provider. Payment transactions may be processed through Razorpay. Fixvil may receive transaction/payment status and billing information returned by Razorpay. Payment credentials are handled according to Razorpay's systems and terms. For more details, review the <a href="https://razorpay.com/privacy-policy/" target="_blank" rel="noopener noreferrer">Razorpay Privacy Policy</a>.</p>
 
-              <Section title="12. Cookies and Similar Technologies">
-                <p>Our website and Services may use cookies and similar technologies to:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Keep users signed in</ListItem>
-                  <ListItem>Remember preferences</ListItem>
-                  <ListItem>Improve website functionality</ListItem>
-                  <ListItem>Understand how users interact with our Services</ListItem>
-                  <ListItem>Analyze traffic and usage</ListItem>
-                  <ListItem>Maintain security</ListItem>
-                  <ListItem>Improve performance</ListItem>
-                </ul>
-                <p>Users may control cookies through their browser settings. Disabling certain cookies may affect some features of our Services.</p>
-              </Section>
+              <h2 className={elegant.className} id="sharing">11. Data Sharing and Disclosure</h2>
+              <div className="overflow-x-auto my-8">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="font-bold text-gray-900">Recipient Category</th>
+                      <th className="font-bold text-gray-900">Purpose</th>
+                      <th className="font-bold text-gray-900">Data Categories</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-gray-600">
+                    <tr className="hover:bg-gray-50 transition-colors">
+                      <td className="font-bold text-gray-800">Cloud Infrastructure</td>
+                      <td>Hosting and database management</td>
+                      <td>Account, Technical, Customer Data</td>
+                    </tr>
+                    <tr className="hover:bg-gray-50 transition-colors">
+                      <td className="font-bold text-gray-800">Communication APIs</td>
+                      <td>Delivering automated messages</td>
+                      <td>Communication Data, Integration Config</td>
+                    </tr>
+                    <tr className="hover:bg-gray-50 transition-colors">
+                      <td className="font-bold text-gray-800">Razorpay</td>
+                      <td>Payment processing</td>
+                      <td>Billing, Transaction Info</td>
+                    </tr>
+                    <tr className="hover:bg-gray-50 transition-colors">
+                      <td className="font-bold text-gray-800">Law Enforcement</td>
+                      <td>Legal compliance (where legally required)</td>
+                      <td>As legally compelled</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-              <Section title="13. Marketing and Communications">
-                <p>We may send communications related to the operation of our Services, including:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 list-none pl-0">
-                  <ListItem>Account notifications</ListItem>
-                  <ListItem>Security alerts</ListItem>
-                  <ListItem>Service updates</ListItem>
-                  <ListItem>Product announcements</ListItem>
-                  <ListItem>Important changes to our Services</ListItem>
-                  <ListItem>Customer support communications</ListItem>
-                </ul>
-                <p>Where permitted by applicable law, we may also send promotional communications. Users may unsubscribe from promotional communications using the available unsubscribe option or by contacting us.</p>
-                <p>Important service, security, and account-related communications may still be sent when necessary.</p>
-              </Section>
+              <h2 className={elegant.className} id="subprocessors">12. Subprocessors</h2>
+              <p>Fixvil uses third-party service providers (subprocessors) to help deliver the Services. A list of authorized subprocessors may be provided upon request or maintained at a dedicated <Link href="/subprocessors">/subprocessors</Link> page.</p>
 
-              <Section title="14. Children's Privacy">
-                <p>Our Services are intended for businesses and their authorized users. Our Services are not directed toward children.</p>
-                <p>We do not knowingly collect personal information directly from children in violation of applicable law. If you believe that a child has provided personal information to us improperly, please contact us so that we can investigate and take appropriate action.</p>
-              </Section>
+              <h2 className={elegant.className} id="international-transfers">13. International Data Transfers</h2>
+              <p>Data may be processed in countries other than your country depending on our infrastructure. For GDPR-covered transfers, we will use appropriate lawful transfer mechanisms where required, such as Standard Contractual Clauses or adequacy decisions.</p>
 
-              <Section title="15. International Data Processing">
-                <p>Our Platform and service providers may process information in countries other than the country where you are located.</p>
-                <p>Where required by applicable law, we will take reasonable measures to protect personal information when it is transferred or processed internationally.</p>
-              </Section>
+              <h2 className={elegant.className} id="security">14. Data Security</h2>
+              <p>We implement reasonable and appropriate technical and organisational measures designed to protect Personal Data, which may include encryption in transit, authentication controls, and access logging. However, we cannot guarantee absolute security.</p>
 
-              <Section title="16. Your Privacy Rights">
-                <p>Depending on your location and applicable law, you may have certain rights relating to your personal information, including:</p>
-                <ul className="grid grid-cols-1 gap-2 list-none pl-0 mb-6">
-                  <ListItem>The right to request access to your information</ListItem>
-                  <ListItem>The right to request correction of inaccurate information</ListItem>
-                  <ListItem>The right to request deletion of information</ListItem>
-                  <ListItem>The right to request restriction of certain processing</ListItem>
-                  <ListItem>The right to object to certain processing</ListItem>
-                  <ListItem>The right to request data portability where applicable</ListItem>
-                  <ListItem>The right to withdraw consent where applicable</ListItem>
-                  <ListItem>The right to lodge a complaint with a relevant privacy authority</ListItem>
-                </ul>
-                <p>To exercise applicable rights, contact us at:</p>
-                <p><strong>Email:</strong> <a href="mailto:fixvilgrow@gmail.com" className="no-underline text-[#16a34a] hover:text-[#15803d]">fixvilgrow@gmail.com</a></p>
-                <p>We may need to verify your identity before processing certain requests.</p>
-              </Section>
+              <h2 className={elegant.className} id="breach">15. Data Breach / Security Incident Response</h2>
+              <p>Fixvil maintains procedures intended to identify, investigate, contain, and respond to security incidents. Where legally required, we will notify affected users and relevant authorities within legally required timeframes.</p>
 
-              <Section title="17. Third-Party Websites">
-                <p>Our Services may contain links to third-party websites, applications, or services.</p>
-                <p>We are not responsible for the privacy practices, security, or content of third-party websites or services. Users should review the privacy policies of third-party services before providing personal information to them.</p>
-              </Section>
+              <h2 className={elegant.className} id="retention">16. Data Retention and Deletion</h2>
+              <p>We retain data only for as long as reasonably necessary for providing Services, fulfilling contractual obligations, resolving disputes, and complying with legal obligations. Upon account closure, data may be deleted or anonymized subject to a retention period of [RETENTION PERIOD], backup cycles, and legal requirements.</p>
 
-              <Section title="18. Changes to This Privacy Policy">
-                <p>We may update this Privacy Policy from time to time due to:</p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 list-none pl-0 mb-6">
-                  <ListItem>Changes to our Services</ListItem>
-                  <ListItem>New features</ListItem>
-                  <ListItem>Changes in technology</ListItem>
-                  <ListItem>Changes in applicable laws</ListItem>
-                  <ListItem>Changes in our business practices</ListItem>
-                  <ListItem>Security improvements</ListItem>
-                </ul>
-                <p>When material changes are made, we may notify users through our website, application, email, or other appropriate methods. The "Last Updated" date at the beginning of this Privacy Policy indicates when it was most recently updated.</p>
-              </Section>
+              <h2 className={elegant.className} id="user-rights">17. User Privacy Rights</h2>
+              <p>Depending on your jurisdiction, you may have rights to access, correct, delete, restrict processing of, or export your Personal Data. You may also have the right to withdraw consent or lodge a complaint. To exercise these rights, contact our Privacy Team.</p>
 
-              <Section title="19. Contact Us">
-                <p>If you have questions, concerns, complaints, or requests regarding this Privacy Policy or the way we handle personal information, please contact us.</p>
-                
-                <div className="bg-[#0b1110] p-6 rounded-2xl border border-gray-800 mt-6 grid gap-4 sm:grid-cols-2">
+              <h2 className={elegant.className} id="india-dpdp">18. India / DPDP Rights</h2>
+              <p>For users in India, rights and obligations are subject to the Digital Personal Data Protection Act, 2023, and applicable rules as they come into force. Data Principals have rights regarding access, correction, erasure, and grievance redressal concerning the Data Fiduciary.</p>
+
+              <h2 className={elegant.className} id="gdpr">19. GDPR Rights Where Applicable</h2>
+              <p>If Fixvil processes Personal Data of individuals in the EU/EEA/UK and the GDPR applies, you may exercise rights including access, rectification, erasure, restriction, portability, and objection.</p>
+
+              <h2 className={elegant.className} id="ccpa">20. California Privacy Rights Where Applicable</h2>
+              <p>If the California Consumer Privacy Act (CCPA) applies, California residents have the right to know, delete, correct, and opt out of the sale/sharing of Personal Information. Fixvil does not sell Personal Information as a business model.</p>
+
+              <h2 className={elegant.className} id="cookies">21. Cookies and Tracking Technologies</h2>
+              <p>We use essential cookies for authentication and security, and preferences cookies to improve functionality. You can control cookies through your browser settings, though disabling essential cookies may affect Service functionality.</p>
+
+              <h2 className={elegant.className} id="marketing">22. Marketing Communications</h2>
+              <p>We send transactional communications (e.g., billing, security alerts) which cannot be opted out of. You may unsubscribe from optional marketing communications at any time.</p>
+
+              <h2 className={elegant.className} id="children">23. Children's Privacy</h2>
+              <p>Our SaaS Services are intended for businesses and are not directed to children under the age of [MINIMUM AGE]. We do not knowingly collect Personal Data from children.</p>
+
+              <h2 className={elegant.className} id="ai">24. Automated Processing / AI Features</h2>
+              <p>Where AI features are enabled for automation, prompt data and workflow instructions are processed to generate outputs. Fixvil does not use your Customer Data to train proprietary foundation models unless explicitly permitted by your agreement.</p>
+
+              <h2 className={elegant.className} id="user-content">25. User-Generated Content</h2>
+              <p>Users retain applicable rights in their messages, contacts, files, and automation workflows, subject to the agreements necessary for Fixvil to operate the service.</p>
+
+              <h2 className={elegant.className} id="changes">26. Changes to this Privacy Policy</h2>
+              <p>We may update this Privacy Policy periodically. The "Last Updated" date indicates the latest revision. Material changes may receive additional notice where appropriate. We encourage you to review this policy regularly.</p>
+
+              <h2 className={elegant.className} id="contact">27. Contact Us & Grievances</h2>
+              <p>If you have a privacy request, grievance, or question, please contact us:</p>
+              
+              <div className="bg-white p-8 rounded-2xl border border-gray-200 mt-8 shadow-sm">
+                <div className="grid gap-8 md:grid-cols-2 text-sm">
                   <div>
-                    <h4 className="text-white font-semibold mb-1">Fixvil</h4>
-                    <p className="text-sm">Automation Solutions</p>
+                    <h4 className="text-gray-900 font-bold text-base mb-4 flex items-center gap-2">
+                      <svg className="w-5 h-5 text-[#00a884]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+                      Privacy Team
+                    </h4>
+                    <address className="not-italic space-y-1 text-gray-600">
+                      <p className="font-bold text-gray-800">[LEGAL ENTITY NAME]</p>
+                      <p>[REGISTERED OFFICE ADDRESS]</p>
+                      <p>[COUNTRY/JURISDICTION]</p>
+                    </address>
                   </div>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="text-[#16a34a] bg-[#16a34a]/10 p-2 rounded-lg">📧</span>
-                      <a href="mailto:fixvilgrow@gmail.com" className="no-underline hover:text-white transition-colors">fixvilgrow@gmail.com</a>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-[#16a34a] bg-[#16a34a]/10 p-2 rounded-lg">🌐</span>
-                      <a href="https://fixvil.com" target="_blank" rel="noopener noreferrer" className="no-underline hover:text-white transition-colors">fixvil.com</a>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <span className="text-[#16a34a] bg-[#16a34a]/10 p-2 rounded-lg">📍</span>
-                      <span>India</span>
+                  <div className="space-y-4">
+                    <h4 className="text-gray-900 font-bold text-base mb-4 flex items-center gap-2">
+                      <svg className="w-5 h-5 text-[#00a884]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                      Contact Information
+                    </h4>
+                    <div className="space-y-3">
+                      <div>
+                        <span className="block text-gray-500 text-xs uppercase tracking-wider font-semibold mb-1">Privacy Email</span>
+                        <a href="mailto:[PRIVACY EMAIL]" className="text-[#00a884] font-medium hover:text-[#008069] transition-colors">[PRIVACY EMAIL]</a>
+                      </div>
+                      <div>
+                        <span className="block text-gray-500 text-xs uppercase tracking-wider font-semibold mb-1">Grievance Officer</span>
+                        <a href="mailto:[GRIEVANCE OFFICER EMAIL]" className="text-[#00a884] font-medium hover:text-[#008069] transition-colors">[GRIEVANCE OFFICER EMAIL]</a>
+                      </div>
+                      <div>
+                        <span className="block text-gray-500 text-xs uppercase tracking-wider font-semibold mb-1">DPO (if applicable)</span>
+                        <a href="mailto:[DATA PROTECTION OFFICER EMAIL]" className="text-[#00a884] font-medium hover:text-[#008069] transition-colors">[DATA PROTECTION OFFICER EMAIL]</a>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </Section>
-
-              <div className="mt-16 pt-8 border-t border-gray-800/50 text-sm text-gray-500">
-                <h4 className="text-gray-400 font-semibold mb-2">Important Notice</h4>
-                <p>This Privacy Policy is a general privacy policy for our Services. Additional privacy requirements may apply depending on the country where our users or their customers are located, the type of information processed, the WhatsApp/Meta services used, and the third-party integrations connected to the Platform. We recommend having this Privacy Policy reviewed by a qualified legal professional before publishing it as the final legal policy for your business.</p>
               </div>
 
             </div>
           </div>
         </div>
+        
+        {/* LEGAL CENTER FOOTER */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24">
+          <div className="border-t border-gray-200 pt-16 pb-8">
+            <h3 className="text-gray-900 font-bold text-lg mb-8 text-center">Fixvil Legal Center</h3>
+            <div className="flex flex-wrap justify-center gap-3 md:gap-4 text-sm font-semibold">
+              <Link href="/privacy-policy" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Privacy Policy</Link>
+              <Link href="/terms-and-conditions" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Terms of Service</Link>
+              <Link href="/cookie-policy" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Cookie Policy</Link>
+              <Link href="/refund-policy" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Refund Policy</Link>
+              <Link href="/data-processing-addendum" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Data Processing Addendum</Link>
+              <Link href="/subprocessors" className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 rounded-full transition-colors border border-transparent hover:border-gray-300">Subprocessors</Link>
+            </div>
+            <p className="text-center text-gray-500 text-xs mt-12 max-w-2xl mx-auto leading-relaxed">
+              This Privacy Policy requires review by qualified legal counsel before being relied upon as the company's final legal policy. Fixvil does not claim legal certification without verified evidence.
+            </p>
+          </div>
+        </div>
+
       </main>
 
       <Footer />
     </div>
   );
-};
-
-const Section = ({ title, children }: { title: string, children: React.ReactNode }) => (
-  <section className="mb-12 scroll-mt-32">
-    <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
-      <span className="w-1.5 h-6 bg-[#16a34a] rounded-full inline-block" />
-      {title}
-    </h2>
-    <div className="space-y-4">
-      {children}
-    </div>
-  </section>
-);
-
-const ListItem = ({ children }: { children: React.ReactNode }) => (
-  <li className="flex items-start gap-3 text-gray-400 m-0 !p-0">
-    <svg className="w-5 h-5 text-[#16a34a] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-    <span className="leading-relaxed">{children}</span>
-  </li>
-);
-
-export default PrivacyPolicy;
+}
