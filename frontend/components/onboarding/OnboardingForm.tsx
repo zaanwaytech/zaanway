@@ -7,14 +7,8 @@ import { FiBriefcase, FiUser, FiCheckCircle, FiArrowRight, FiArrowLeft, FiTag } 
 import Link from "next/link";
 
 const categories = [
-  "E-commerce & Retail",
-  "Real Estate",
-  "Healthcare & Wellness",
-  "Education & Coaching",
-  "Software & Technology",
-  "Food & Restaurant",
-  "Travel & Tourism",
-  "Other"
+  "Clinic",
+  "Turf"
 ];
 
 export default function OnboardingForm() {
