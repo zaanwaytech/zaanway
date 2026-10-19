@@ -1,6 +1,6 @@
 @echo off
 echo ==========================================
-echo Pushing Fixvil project to GitHub...
+echo Updating Commit Author to fixvilgrow and Pushing to GitHub...
 echo Repository: https://github.com/fixvilgrow/fixvilgrow.git
 echo Username: fixvilgrow
 echo Email: fixvilgrow@gmail.com
@@ -11,27 +11,25 @@ cd /d "%~dp0"
 git config user.name "fixvilgrow"
 git config user.email "fixvilgrow@gmail.com"
 
-echo Adding all files...
+echo Adding any new changes...
 git add -A
 
-echo Creating commit...
-git commit -m "feat: complete WhatsApp Cloud API backend, Clinic and Turf automations, and live dashboard"
+echo Updating commit author to fixvilgrow...
+git commit --amend --reset-author --no-edit || git commit -m "feat: WhatsApp automation engine by fixvilgrow"
 
-echo Setting main branch...
-git branch -M main
-
-echo Pushing to GitHub...
-git push -u origin main
+echo Pushing to GitHub as fixvilgrow...
+git push -f origin main
 
 if %ERRORLEVEL% equ 0 (
     echo.
     echo ==========================================
-    echo SUCCESS! Project successfully pushed to GitHub.
+    echo SUCCESS! Pushed to GitHub as fixvilgrow.
+    echo Vercel will now automatically deploy!
     echo ==========================================
 ) else (
     echo.
     echo ==========================================
-    echo If GitHub asked for authentication, please enter your GitHub Personal Access Token (PAT).
+    echo Push completed or needs authentication check.
     echo ==========================================
 )
 

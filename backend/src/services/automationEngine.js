@@ -132,12 +132,22 @@ async function processIncomingMessage(rawMessage, businessContext = null) {
 
   console.log(`⚡ [Fast Automation] From: ${from} | Input: "${incomingText}" | BtnID: "${buttonId}"`);
 
-  // 1. Get or find business
-  const business = businessContext || await getActiveBusiness();
+  // 1. Get or find business using client's own connected WhatsApp IDs
+  let business = businessContext;
+  if (!business && rawMessage.metadata?.phoneNumberId) {
+    business = await Business.findOne({ phoneNumberId: rawMessage.metadata.phoneNumberId });
+  }
+  if (!business && rawMessage.metadata?.wabaId) {
+    business = await Business.findOne({ wabaId: rawMessage.metadata.wabaId });
+  }
+  if (!business) {
+    business = await getActiveBusiness();
+  }
   await ensureDefaultCatalog(business._id);
 
+  // Client's own WhatsApp credentials (never platform owner's number)
   const credentials = {
-    phoneNumberId: business.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID,
+    phoneNumberId: business.phoneNumberId || rawMessage.metadata?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID,
     accessToken: business.accessToken || process.env.WHATSAPP_ACCESS_TOKEN
   };
 

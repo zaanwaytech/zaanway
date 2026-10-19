@@ -118,7 +118,13 @@ export async function GET() {
           maxFreeMessages: 2500,
           contactsUsed: totalCustomers,
           messagesUsed: business.messagesSentCount || messagesToday,
-          whatsappConnected: true
+          whatsappConnected: Boolean(business.phoneNumberId || business.phone)
+        },
+        connectedWhatsApp: {
+          phone: business.phone || "",
+          phoneNumberId: business.phoneNumberId || "",
+          wabaId: business.wabaId || "",
+          isConnected: Boolean(business.phoneNumberId || business.phone)
         },
         recentAutomations
       }

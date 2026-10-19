@@ -44,13 +44,22 @@ router.post('/', async (req, res) => {
 
     const message = messages[0];
     const contact = changes?.contacts?.[0];
+    const metadata = changes?.metadata;
+    const wabaId = entry?.id;
 
-    // Attach profile name if available
+    // Attach profile and client's own WhatsApp ID
     if (contact?.profile?.name) {
       message.profile = { name: contact.profile.name };
     }
+    if (metadata) {
+      message.metadata = {
+        phoneNumberId: metadata.phone_number_id,
+        displayPhoneNumber: metadata.display_phone_number,
+        wabaId: wabaId
+      };
+    }
 
-    // Process message ultra-fast
+    // Process message ultra-fast with client-specific context
     setImmediate(async () => {
       try {
         await processIncomingMessage(message);

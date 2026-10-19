@@ -25,6 +25,25 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [businessInfo, setBusinessInfo] = useState<{ name: string; category: string } | null>(null);
+
+  useEffect(() => {
+    async function getWorkspace() {
+      try {
+        const res = await fetch("/api/dashboard/stats");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data) {
+            setBusinessInfo({
+              name: json.data.businessName || "My Business",
+              category: json.data.businessCategory || "Workspace"
+            });
+          }
+        }
+      } catch (e) {}
+    }
+    getWorkspace();
+  }, []);
 
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -133,12 +152,16 @@ export default function DashboardLayout({
             </button>
             
             <div className="flex items-center gap-3 cursor-pointer p-1.5 rounded-full hover:bg-slate-50 transition-colors pr-4">
-              <div className="w-9 h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold">
-                A
+              <div className="w-9 h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold uppercase">
+                {businessInfo?.name ? businessInfo.name.charAt(0) : "W"}
               </div>
               <div className="hidden sm:block">
-                <p className="text-sm font-bold text-slate-900 leading-none mb-1">Admin User</p>
-                <p className="text-xs text-slate-500 leading-none">ID: #1029</p>
+                <p className="text-sm font-bold text-slate-900 leading-none mb-1">
+                  {businessInfo?.name || "Fixvil Workspace"}
+                </p>
+                <p className="text-xs text-slate-500 leading-none capitalize">
+                  {businessInfo?.category ? `${businessInfo.category} Plan` : "Starter Active"}
+                </p>
               </div>
             </div>
           </div>

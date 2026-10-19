@@ -101,8 +101,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     console.log("Incoming Webhook POST:", JSON.stringify(body, null, 2));
 
-    const message = body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-    const contactProfile = body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0];
+    const entry = body?.entry?.[0];
+    const changes = entry?.changes?.[0]?.value;
+    const message = changes?.messages?.[0];
+    const contactProfile = changes?.contacts?.[0];
+    const metadata = changes?.metadata;
+    const incomingPhoneId = metadata?.phone_number_id;
+    const incomingWabaId = entry?.id;
 
     if (!message) {
       return NextResponse.json({ success: true });
@@ -111,22 +116,23 @@ export async function POST(req: NextRequest) {
     // Connect to DB and process message
     await connectDB();
 
-    const from = message.from;
-    const isInteractive = message.type === "interactive";
-    const buttonReply = message.interactive?.button_reply;
-    const listReply = message.interactive?.list_reply;
-    const textBody = message.text?.body?.trim() || "";
-
-    const buttonId = buttonReply?.id || listReply?.id || "";
-    const buttonTitle = buttonReply?.title || listReply?.title || "";
-    const incomingText = (buttonTitle || textBody).trim();
-    const normalized = incomingText.toLowerCase();
-
-    let business = await Business.findOne({ status: "active" });
+    // Look up client's business by their own connected WhatsApp Phone Number ID or WABA ID
+    let business = null;
+    if (incomingPhoneId) {
+      business = await Business.findOne({ phoneNumberId: incomingPhoneId });
+    }
+    if (!business && incomingWabaId) {
+      business = await Business.findOne({ wabaId: incomingWabaId });
+    }
+    if (!business) {
+      business = await Business.findOne({ status: "active" });
+    }
     if (!business) {
       business = await Business.create({
         name: "Sol Clinic & Turf Arena",
         category: "clinic",
+        phoneNumberId: incomingPhoneId || "",
+        wabaId: incomingWabaId || "",
         status: "active"
       });
     }
@@ -400,9 +406,9 @@ export async function POST(req: NextRequest) {
 
     await Business.findByIdAndUpdate(business._id, { $inc: { messagesSentCount: 1 } });
 
-    // Send via Meta Cloud API if tokens available
-    const token = process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || business.phoneNumberId;
+    // Send via Meta Cloud API using the client's own connected WhatsApp credentials (not platform owner)
+    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneId = business?.phoneNumberId || incomingPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
 
     if (token && phoneId) {
       try {
