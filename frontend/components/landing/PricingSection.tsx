@@ -14,10 +14,11 @@ const PricingSection = () => {
     {
       name: "Starter",
       description: "Perfect for small businesses just getting started.",
-      priceMonthly: "999",
-      priceYearly: "799",
+      priceMonthly: "899",
+      priceYearly: "719",
       features: [
         "Up to 2,000 Contacts",
+        "2,500 Free Messages",
         "1 WhatsApp Number",
         "Basic Automations",
         "Email Support",
@@ -143,11 +144,8 @@ const PricingSection = () => {
               
               <button 
                 onClick={() => {
-                  if (!session) {
-                    router.push('/login');
-                  } else {
-                    console.log('Proceed to trial');
-                  }
+                  // Direct bypass of login as requested: proceed directly to onboarding
+                  router.push(`/onboarding?plan=${plan.name.toLowerCase()}`);
                 }}
                 className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all duration-200 shadow-sm ${
                   plan.popular 
