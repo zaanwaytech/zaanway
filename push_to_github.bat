@@ -2,14 +2,14 @@
 echo ==========================================
 echo Pushing Fixvil project to GitHub...
 echo Repository: https://github.com/fixvilgrow/fixvilgrow.git
-echo Username: midlaj99
-echo Email: muhammedmidlaj561@gmail.com
+echo Username: fixvilgrow
+echo Email: fixvilgrow@gmail.com
 echo ==========================================
 
 cd /d "%~dp0"
 
-git config user.name "midlaj99"
-git config user.email "muhammedmidlaj561@gmail.com"
+git config user.name "fixvilgrow"
+git config user.email "fixvilgrow@gmail.com"
 
 echo Adding all files...
 git add -A
