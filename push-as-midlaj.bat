@@ -13,12 +13,12 @@ echo 2. Staging any pending changes...
 git add -A
 
 echo.
-echo 3. Updating latest commit author to midlaj99...
-git commit --amend --author="midlaj99 <muhammedmidlaj561@gmail.com>" --no-edit
+echo 3. Creating commit as midlaj99...
+git commit -m "fix: remove vercel cron to resolve hobby plan daily limit and push latest updates"
 
 echo.
 echo 4. Pushing to origin main (fixvilgrow/fixvilgrow)...
-git push origin main --force
+git push origin main
 
 echo.
 echo Done! Check your Vercel Deployments dashboard now.
