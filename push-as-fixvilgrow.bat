@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "feat: complete webhook diagnostics, simulate inbound messages, waba subscription, and simple automation ui"
+git commit -m "fix: add mark as read for blue ticks, disable trailing slash redirect, and update webhook pipeline"
 
 echo.
 echo [4/4] Pushing to origin main...

@@ -182,6 +182,27 @@ export async function POST(req: NextRequest) {
 
     await ensureCatalog(business._id);
 
+    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneId = business?.phoneNumberId || incomingPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+    // Immediately Mark Message as Read (Turns gray double ticks to BLUE TICKS / SEEN on customer's phone!)
+    if (token && phoneId && message?.id) {
+      try {
+        fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            status: "read",
+            message_id: message.id
+          })
+        }).catch((e) => console.warn("Mark read error:", e.message));
+      } catch (markErr) {}
+    }
+
     // Load or create conversation
     let conv = await Conversation.findOne({ customerPhone: from, businessId: business._id });
     if (!conv) {
