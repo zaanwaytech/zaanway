@@ -17,7 +17,15 @@ import {
   Link2,
   Activity,
   ArrowRight,
-  ExternalLink
+  Clock,
+  User,
+  Stethoscope,
+  Trophy,
+  Calendar,
+  DollarSign,
+  Layers,
+  Sparkles,
+  Info
 } from "lucide-react";
 
 interface AutomationRule {
@@ -27,13 +35,34 @@ interface AutomationRule {
   enabled: boolean;
 }
 
+interface TurfSlotItem {
+  _id: string;
+  pitchName: string;
+  slotTime: string;
+  label: string;
+  price: number;
+  isActive: boolean;
+}
+
+interface DoctorItem {
+  _id: string;
+  name: string;
+  specialty: string;
+  timings: string;
+  timeSlots: string[];
+  fee: number;
+  isActive: boolean;
+}
+
 export default function AutomationPage() {
+  const [activeTab, setActiveTab] = useState<"turf" | "clinic" | "messages" | "test">("turf");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [simulating, setSimulating] = useState(false);
-  const [linkingWaba, setLinkingWaba] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Business Category & Mode
+  const [businessCategory, setBusinessCategory] = useState<"turf" | "clinic" | "both">("turf");
+  const [businessName, setBusinessName] = useState("Fixvil Client");
 
   // Automation state
   const [welcomeMessage, setWelcomeMessage] = useState("");
@@ -42,14 +71,36 @@ export default function AutomationPage() {
   const [automationActive, setAutomationActive] = useState(true);
   const [whatsappInfo, setWhatsappInfo] = useState<any>(null);
 
+  // Turf Slots State
+  const [turfSlots, setTurfSlots] = useState<TurfSlotItem[]>([]);
+  const [loadingTurf, setLoadingTurf] = useState(false);
+  const [newPitchName, setNewPitchName] = useState("Main Pitch (7v7)");
+  const [newSlotTime, setNewSlotTime] = useState("06:00 PM - 07:00 PM");
+  const [newSlotLabel, setNewSlotLabel] = useState("Evening Match");
+  const [newSlotPrice, setNewSlotPrice] = useState("1200");
+  const [addingSlot, setAddingSlot] = useState(false);
+
+  // Clinic Doctors State
+  const [doctors, setDoctors] = useState<DoctorItem[]>([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(false);
+  const [newDocName, setNewDocName] = useState("Dr. Sarah");
+  const [newDocSpecialty, setNewDocSpecialty] = useState("General Physician");
+  const [newDocTimings, setNewDocTimings] = useState("11:00 AM - 03:00 PM");
+  const [newDocSlots, setNewDocSlots] = useState("11:30 AM, 12:30 PM, 01:30 PM, 02:30 PM");
+  const [newDocFee, setNewDocFee] = useState("500");
+  const [addingDoctor, setAddingDoctor] = useState(false);
+
   // Token update state
   const [accessTokenInput, setAccessTokenInput] = useState("");
   const [showTokenInput, setShowTokenInput] = useState(false);
 
   // Live Test State
   const [testPhone, setTestPhone] = useState("8943139694");
+  const [testing, setTesting] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [linkingWaba, setLinkingWaba] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [simulateResult, setSimulateResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [simulateResult, setSimulateResult] = useState<{ success: boolean; message: string; details?: any } | null>(null);
 
   // New Rule Form State
   const [showAddRule, setShowAddRule] = useState(false);
@@ -58,7 +109,7 @@ export default function AutomationPage() {
 
   const showToast = (type: "success" | "error", text: string) => {
     setToastMessage({ type, text });
-    setTimeout(() => setToastMessage(null), 4000);
+    setTimeout(() => setToastMessage(null), 4500);
   };
 
   const fetchAutomations = async () => {
@@ -71,6 +122,8 @@ export default function AutomationPage() {
           setFallbackMessage(json.data.fallbackMessage || "");
           setRules(json.data.rules || []);
           setAutomationActive(json.data.automationActive ?? true);
+          setBusinessCategory(json.data.category || "turf");
+          setBusinessName(json.data.businessName || "Fixvil Client");
           setWhatsappInfo(json.data.whatsapp || {});
           if (json.data.whatsapp?.phone) {
             setTestPhone(json.data.whatsapp.phone.replace(/\D/g, ""));
@@ -84,14 +137,48 @@ export default function AutomationPage() {
     }
   };
 
+  const fetchTurfSlots = async () => {
+    setLoadingTurf(true);
+    try {
+      const res = await fetch("/api/turf/slots");
+      if (res.ok) {
+        const json = await res.json();
+        if (json.data) setTurfSlots(json.data);
+      }
+    } catch (e: any) {
+      console.error("Fetch turf slots error:", e);
+    } finally {
+      setLoadingTurf(false);
+    }
+  };
+
+  const fetchDoctors = async () => {
+    setLoadingDoctors(true);
+    try {
+      const res = await fetch("/api/clinic/doctors");
+      if (res.ok) {
+        const json = await res.json();
+        if (json.data) setDoctors(json.data);
+      }
+    } catch (e: any) {
+      console.error("Fetch doctors error:", e);
+    } finally {
+      setLoadingDoctors(false);
+    }
+  };
+
   useEffect(() => {
     fetchAutomations();
+    fetchTurfSlots();
+    fetchDoctors();
   }, []);
 
+  // Save General Automation Settings
   const handleSaveAll = async () => {
     setSaving(true);
     try {
       const payload: any = {
+        category: businessCategory,
         welcomeMessage,
         fallbackMessage,
         rules,
@@ -110,7 +197,7 @@ export default function AutomationPage() {
 
       const json = await res.json();
       if (json.success) {
-        showToast("success", "✅ Automation rules & messages saved successfully!");
+        showToast("success", "✅ Automation settings saved successfully!");
         setShowTokenInput(false);
         setAccessTokenInput("");
         fetchAutomations();
@@ -124,6 +211,115 @@ export default function AutomationPage() {
     }
   };
 
+  // Add Turf Slot
+  const handleAddTurfSlot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSlotTime.trim()) {
+      showToast("error", "Please provide a slot time (e.g. 06:00 PM - 07:00 PM)");
+      return;
+    }
+
+    setAddingSlot(true);
+    try {
+      const res = await fetch("/api/turf/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pitchName: newPitchName.trim() || "Main Pitch (7v7)",
+          slotTime: newSlotTime.trim(),
+          label: newSlotLabel.trim() || "Standard Match",
+          price: Number(newSlotPrice) || 1200
+        })
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        showToast("success", `⚽ Time Slot "${newSlotTime}" added to Turf arena!`);
+        fetchTurfSlots();
+      } else {
+        showToast("error", json.error || "Failed to add turf slot");
+      }
+    } catch (e: any) {
+      showToast("error", e.message || "Network error while adding slot");
+    } finally {
+      setAddingSlot(false);
+    }
+  };
+
+  // Delete Turf Slot
+  const handleDeleteTurfSlot = async (id: string, time: string) => {
+    try {
+      const res = await fetch(`/api/turf/slots?id=${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (json.success) {
+        showToast("success", `Slot "${time}" removed.`);
+        setTurfSlots(turfSlots.filter((s) => s._id !== id));
+      } else {
+        showToast("error", json.error || "Failed to delete slot");
+      }
+    } catch (e: any) {
+      showToast("error", e.message || "Failed to delete slot");
+    }
+  };
+
+  // Add Doctor
+  const handleAddDoctor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDocName.trim()) {
+      showToast("error", "Please enter doctor's name (e.g. Dr. Sarah)");
+      return;
+    }
+
+    setAddingDoctor(true);
+    try {
+      const slotsArray = newDocSlots
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const res = await fetch("/api/clinic/doctors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newDocName.trim(),
+          specialty: newDocSpecialty.trim() || "General Physician",
+          timings: newDocTimings.trim() || "11:00 AM - 03:00 PM",
+          timeSlots: slotsArray.length > 0 ? slotsArray : ["11:30 AM", "12:30 PM", "01:30 PM", "02:30 PM"],
+          fee: Number(newDocFee) || 500
+        })
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        showToast("success", `🩺 ${newDocName} added to Clinic doctors!`);
+        fetchDoctors();
+      } else {
+        showToast("error", json.error || "Failed to add doctor");
+      }
+    } catch (e: any) {
+      showToast("error", e.message || "Network error while adding doctor");
+    } finally {
+      setAddingDoctor(false);
+    }
+  };
+
+  // Delete Doctor
+  const handleDeleteDoctor = async (id: string, name: string) => {
+    try {
+      const res = await fetch(`/api/clinic/doctors?id=${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (json.success) {
+        showToast("success", `${name} removed from clinic.`);
+        setDoctors(doctors.filter((d) => d._id !== id));
+      } else {
+        showToast("error", json.error || "Failed to delete doctor");
+      }
+    } catch (e: any) {
+      showToast("error", e.message || "Failed to delete doctor");
+    }
+  };
+
+  // Keyword rules handlers
   const handleAddRule = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTrigger.trim() || !newReply.trim()) return;
@@ -139,20 +335,19 @@ export default function AutomationPage() {
     setNewTrigger("");
     setNewReply("");
     setShowAddRule(false);
-    showToast("success", "New rule added! Click 'Save Changes' to apply.");
+    showToast("success", "New keyword condition added! Click 'Save All Changes' to apply.");
   };
 
   const handleDeleteRule = (id: string) => {
     setRules(rules.filter((r) => r.id !== id));
-    showToast("success", "Rule removed. Click 'Save Changes' to apply.");
+    showToast("success", "Rule removed. Click 'Save All Changes' to apply.");
   };
 
   const handleToggleRule = (id: string) => {
-    setRules(
-      rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
-    );
+    setRules(rules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
   };
 
+  // Send real test message to WhatsApp
   const handleSendTestMessage = async () => {
     setTesting(true);
     setTestResult(null);
@@ -189,7 +384,8 @@ export default function AutomationPage() {
     }
   };
 
-  const handleSimulateWebhook = async () => {
+  // Simulate inbound message or button click
+  const handleSimulateAction = async (actionText: string, buttonId?: string) => {
     setSimulating(true);
     setSimulateResult(null);
 
@@ -199,20 +395,23 @@ export default function AutomationPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           senderPhone: testPhone || "918943139694",
-          text: "hi"
+          text: actionText,
+          buttonId: buttonId || undefined
         })
       });
 
       const json = await res.json();
       if (json.success) {
+        const reply = json.webhookResult?.reply || "Webhook response received";
         setSimulateResult({
           success: true,
-          message: `✅ Webhook executed perfectly! Incoming 'hi' was processed and saved into your Inbox.`
+          message: `✅ Bot successfully replied to "${actionText}":\n\n${reply}`,
+          details: json.webhookResult
         });
       } else {
         setSimulateResult({
           success: false,
-          message: `❌ Webhook error: ${json.error}`
+          message: `❌ Webhook simulation error: ${json.error}`
         });
       }
     } catch (e: any) {
@@ -235,7 +434,7 @@ export default function AutomationPage() {
       });
       const json = await res.json();
       if (json.success) {
-        showToast("success", "✅ Meta WABA successfully linked to Webhook! Incoming messages will now arrive.");
+        showToast("success", "✅ Meta WABA successfully linked to Webhook!");
       } else {
         showToast("error", json.error || "Failed to link WABA. Check Access Token.");
       }
@@ -247,12 +446,11 @@ export default function AutomationPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
-      
+    <div className="max-w-6xl mx-auto space-y-6 font-sans pb-20">
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed top-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border text-xs font-bold animate-in fade-in ${
+          className={`fixed top-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border text-xs font-bold animate-in fade-in slide-in-from-top-2 ${
             toastMessage.type === "success"
               ? "bg-slate-900 text-emerald-400 border-slate-700"
               : "bg-rose-950 text-rose-300 border-rose-800"
@@ -267,32 +465,32 @@ export default function AutomationPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+      {/* Main Top Header */}
+      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-black text-slate-900">WhatsApp Automation Engine</h1>
+            <h1 className="text-2xl font-black text-slate-900">WhatsApp Automation &amp; Booking Engine</h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
               Starter Plan (₹899)
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Set your automated welcome reply for &quot;hi&quot;, customize keyword conditions, and test message delivery.
+            Easily manage Turf match slots, Clinic doctors &amp; consultation hours, automated replies, and conflict prevention.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold">
-            <span className="text-slate-600">Engine:</span>
+            <span className="text-slate-500">Bot Engine:</span>
             <button
               type="button"
               onClick={() => setAutomationActive(!automationActive)}
               className="flex items-center gap-1.5 text-xs font-bold"
             >
               {automationActive ? (
-                <span className="text-emerald-600 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Active (Auto-Replying)
+                <span className="text-emerald-600 flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Active &amp; Replying
                 </span>
               ) : (
                 <span className="text-slate-400">Paused</span>
@@ -312,27 +510,26 @@ export default function AutomationPage() {
         </div>
       </div>
 
-      {/* WhatsApp Cloud API Status & Token Verification */}
-      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-slate-50 p-5 rounded-2xl border border-emerald-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
+      {/* WhatsApp Connected Phone Strip */}
+      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-slate-50 p-4 rounded-2xl border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center font-bold shadow-sm">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-900">
-                Connected Number: {whatsappInfo?.phone || "8943139694"}
+                WhatsApp: {whatsappInfo?.phone || "8943139694"}
               </span>
               <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                Phone ID: {whatsappInfo?.phoneNumberId || "104928374829102"}
+                Phone ID: {whatsappInfo?.phoneNumberId || "1390548524140017"}
+              </span>
+              <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                Double Ticks Active
               </span>
             </div>
             <p className="text-[11px] text-slate-600 mt-0.5">
-              {whatsappInfo?.hasToken ? (
-                <span className="text-emerald-700 font-semibold">● Meta Access Token is active &amp; ready to dispatch replies.</span>
-              ) : (
-                <span className="text-amber-700 font-semibold">⚠️ Meta Access Token missing. Paste token below so your bot can reply to customers.</span>
-              )}
+              Meta Cloud API is connected. Incoming &quot;hi&quot; replies automatically with booking options.
             </p>
           </div>
         </div>
@@ -345,21 +542,19 @@ export default function AutomationPage() {
           >
             {showTokenInput ? "Cancel" : "Update Meta Token"}
           </button>
-
           <button
             type="button"
             onClick={handleLinkWaba}
             disabled={linkingWaba}
-            title="Subscribes your WABA so Meta sends incoming messages to Fixvil"
             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
           >
             <Link2 className="w-3.5 h-3.5" />
-            <span>{linkingWaba ? "Linking..." : "Link WABA to Webhook"}</span>
+            <span>{linkingWaba ? "Linking..." : "Link WABA"}</span>
           </button>
         </div>
       </div>
 
-      {/* Meta Token Input Drawer */}
+      {/* Meta Token Drawer */}
       {showTokenInput && (
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
@@ -382,7 +577,7 @@ export default function AutomationPage() {
               type="button"
               onClick={handleSaveAll}
               disabled={saving || !accessTokenInput.trim()}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50"
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl disabled:opacity-50"
             >
               Save Token
             </button>
@@ -390,205 +585,761 @@ export default function AutomationPage() {
         </div>
       )}
 
-      {/* Main Automation Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left 2 Cols: Greeting Message & Conditions List */}
-        <div className="lg:col-span-2 space-y-6">
+      {/* 4 Clean Navigation Tabs - Super Simple for Any Age */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-200/60 p-1.5 rounded-2xl border border-slate-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab("turf")}
+          className={`py-3 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            activeTab === "turf"
+              ? "bg-white text-emerald-700 shadow-sm border border-slate-200"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Trophy className="w-4 h-4 text-emerald-600" />
+          <span>⚽ Turf Time Slots</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-800">
+            {turfSlots.length}
+          </span>
+        </button>
 
-          {/* CARD 1: Automated Greeting Message ("hi") */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-                  💬
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-sm">
-                    Automated Welcome Message (When Customer Sends &quot;hi&quot;)
-                  </h3>
-                  <p className="text-[11px] text-slate-500">Triggered on: &quot;hi&quot;, &quot;hello&quot;, &quot;hey&quot;, &quot;start&quot;, &quot;menu&quot;</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                Primary Bot Reply
-              </span>
-            </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab("clinic")}
+          className={`py-3 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            activeTab === "clinic"
+              ? "bg-white text-blue-700 shadow-sm border border-slate-200"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Stethoscope className="w-4 h-4 text-blue-600" />
+          <span>🩺 Clinic Doctors</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-100 text-blue-800">
+            {doctors.length}
+          </span>
+        </button>
 
-            <div>
-              <textarea
-                rows={4}
-                value={welcomeMessage}
-                onChange={(e) => setWelcomeMessage(e.target.value)}
-                placeholder="Type your automated welcome message here..."
-                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-800 leading-relaxed font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">
-                Tip: Use WhatsApp markdown formatting like *bold* text and bullet points to keep replies clean.
+        <button
+          type="button"
+          onClick={() => setActiveTab("messages")}
+          className={`py-3 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            activeTab === "messages"
+              ? "bg-white text-indigo-700 shadow-sm border border-slate-200"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <MessageSquare className="w-4 h-4 text-indigo-600" />
+          <span>💬 Reply Messages</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("test")}
+          className={`py-3 px-4 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
+            activeTab === "test"
+              ? "bg-white text-amber-700 shadow-sm border border-slate-200"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Zap className="w-4 h-4 text-amber-500" />
+          <span>🧪 Live Bot Test</span>
+        </button>
+      </div>
+
+      {/* ============================================================ */}
+      {/* TAB 1: ⚽ TURF TIME SLOTS MANAGEMENT                        */}
+      {/* ============================================================ */}
+      {activeTab === "turf" && (
+        <div className="space-y-6">
+          {/* Explanation Banner */}
+          <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="font-extrabold text-emerald-950 text-sm flex items-center gap-2">
+                <Trophy className="w-4.5 h-4.5 text-emerald-700" />
+                Turf Slot Booking Engine &amp; 30-Minute Reminder
+              </h3>
+              <p className="text-xs text-emerald-800 leading-relaxed">
+                Add your turf match hours below. When a customer books a slot (e.g. <strong>06:00 PM - 07:00 PM</strong>),
+                Fixvil automatically <strong>hides that slot for other players</strong> today so no double-booking can happen!
+                The bot immediately sends: <em>&quot;Thanks for booking! We will remind you 30 minutes before your match! ⚽🔥&quot;</em>
               </p>
+            </div>
+            <div className="px-3.5 py-1.5 bg-white border border-emerald-200 rounded-xl text-xs font-extrabold text-emerald-800 shrink-0">
+              🛡️ Concurrency Protected
             </div>
           </div>
 
-          {/* CARD 2: Keyword Automation Conditions */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
-                  ⚡
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-sm">
-                    Automation Conditions (Keyword Triggers)
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    When incoming message contains specific keywords, bot replies instantly with these messages.
-                  </p>
-                </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Form to Add New Slot */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="border-b border-slate-100 pb-3">
+                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-emerald-600" /> Add New Turf Time Slot
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Set pitch, start &amp; end time, and price.
+                </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddRule(!showAddRule)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-all border border-emerald-200"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Condition</span>
-              </button>
-            </div>
-
-            {/* Add New Rule Form */}
-            {showAddRule && (
-              <form onSubmit={handleAddRule} className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-extrabold text-emerald-900">Create New Keyword Condition</h4>
-                  <button type="button" onClick={() => setShowAddRule(false)} className="text-slate-400 text-xs font-bold">Cancel</button>
-                </div>
-
+              <form onSubmit={handleAddTurfSlot} className="space-y-3.5">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Trigger Keywords (comma separated):
+                    Pitch / Ground Name:
                   </label>
                   <input
                     type="text"
                     required
-                    value={newTrigger}
-                    onChange={(e) => setNewTrigger(e.target.value)}
-                    placeholder="e.g. price, cost, rate, fee"
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    value={newPitchName}
+                    onChange={(e) => setNewPitchName(e.target.value)}
+                    placeholder="e.g. Main Pitch (7v7) or Pitch 2 (5v5)"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Automated Reply Text:
+                    Match Time Slot (Start - End):
                   </label>
-                  <textarea
-                    rows={2}
+                  <input
+                    type="text"
                     required
-                    value={newReply}
-                    onChange={(e) => setNewReply(e.target.value)}
-                    placeholder="e.g. Our starter package is ₹899/month with 2,500 messages included."
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    value={newSlotTime}
+                    onChange={(e) => setNewSlotTime(e.target.value)}
+                    placeholder="e.g. 06:00 PM - 07:00 PM"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+
+                  {/* Quick-Pick Chips */}
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {[
+                      "06:00 PM - 07:00 PM",
+                      "07:00 PM - 08:00 PM",
+                      "08:00 PM - 09:00 PM",
+                      "09:00 PM - 10:00 PM",
+                      "10:00 PM - 11:00 PM"
+                    ].map((timeChip) => (
+                      <button
+                        key={timeChip}
+                        type="button"
+                        onClick={() => setNewSlotTime(timeChip)}
+                        className="px-2 py-1 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 rounded-lg text-[10px] font-semibold text-slate-600 transition-colors"
+                      >
+                        {timeChip.split(" - ")[0]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Slot Label:
+                    </label>
+                    <input
+                      type="text"
+                      value={newSlotLabel}
+                      onChange={(e) => setNewSlotLabel(e.target.value)}
+                      placeholder="e.g. Evening Match"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Price (₹ / hr):
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      value={newSlotPrice}
+                      onChange={(e) => setNewSlotPrice(e.target.value)}
+                      placeholder="1200"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={addingSlot}
+                  className="w-full py-3 bg-[#009b5a] hover:bg-[#00854d] text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 pt-3"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{addingSlot ? "Adding Slot..." : "+ Add Turf Time Slot"}</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Existing Slots List */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm">
+                      Current Turf Time Slots ({turfSlots.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      These are the slots your customers see when they message &quot;hi&quot; or click &quot;⚽ Book Turf Slot&quot;.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    Auto-Hides When Booked
+                  </span>
+                </div>
+
+                {loadingTurf ? (
+                  <div className="py-10 text-center text-xs text-slate-400 font-semibold">
+                    Loading turf slots...
+                  </div>
+                ) : turfSlots.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-400">
+                    No turf slots added yet. Add your first slot on the left!
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {turfSlots.map((slot) => (
+                      <div
+                        key={slot._id}
+                        className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl flex flex-col justify-between hover:border-emerald-300 transition-all space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider block">
+                              {slot.pitchName}
+                            </span>
+                            <h4 className="text-sm font-black text-slate-900 mt-0.5 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-slate-500" />
+                              {slot.slotTime}
+                            </h4>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTurfSlot(slot._id, slot.slotTime)}
+                            title="Delete this slot"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
+                          <span className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[10px] font-bold text-slate-600">
+                            {slot.label}
+                          </span>
+                          <span className="text-xs font-black text-slate-900">
+                            ₹{slot.price} <span className="text-[10px] text-slate-400 font-normal">/hr</span>
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Bot Confirmation Message Preview */}
+              <div className="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-2 border border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider">
+                    🤖 Live Bot Confirmation Message
+                  </span>
+                  <span className="text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded-full">
+                    Sent Instantly on WhatsApp
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-800/80 rounded-xl text-xs font-mono text-slate-200 leading-relaxed">
+                  🎉 *Thanks for booking!*<br />
+                  🏟️ *Pitch:* Main Pitch (7v7)<br />
+                  ⏰ *Slot:* 06:00 PM - 07:00 PM<br />
+                  📅 *Date:* Today<br />
+                  🔖 *Booking ID:* #TRF-4912<br />
+                  🔔 *Thanks for booking! We will remind you 30 minutes before your match! ⚽🔥*
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 2: 🩺 CLINIC DOCTORS & CONSULTATION HOURS                */}
+      {/* ============================================================ */}
+      {activeTab === "clinic" && (
+        <div className="space-y-6">
+          {/* Explanation Banner */}
+          <div className="bg-blue-50 border border-blue-200 p-5 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="font-extrabold text-blue-950 text-sm flex items-center gap-2">
+                <Stethoscope className="w-4.5 h-4.5 text-blue-700" />
+                Clinic Appointment Engine &amp; Doctor Hours
+              </h3>
+              <p className="text-xs text-blue-800 leading-relaxed">
+                When a customer sends &quot;hi&quot;, the bot shows <strong>[🩺 Book Doctor]</strong> and <strong>[ℹ️ Clinic Enquiry]</strong>.
+                When they select a doctor, the bot shows available consultation slots (e.g. <strong>11:00 AM - 03:00 PM</strong>) and
+                <strong>hides slots already booked today</strong> so no two patients get the same slot!
+                Bot confirms: <em>&quot;Your booking is confirmed! We will inform you before your appointment.&quot;</em>
+              </p>
+            </div>
+            <div className="px-3.5 py-1.5 bg-white border border-blue-200 rounded-xl text-xs font-extrabold text-blue-800 shrink-0">
+              🛡️ Slot Lock Active
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Form to Add Doctor */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="border-b border-slate-100 pb-3">
+                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-blue-600" /> Add Doctor to Clinic
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Set doctor name, specialty, consultation hours, and fee.
+                </p>
+              </div>
+
+              <form onSubmit={handleAddDoctor} className="space-y-3.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Doctor Name:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newDocName}
+                    onChange={(e) => setNewDocName(e.target.value)}
+                    placeholder="e.g. Dr. Sarah"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-700"
-                  >
-                    Add Condition Rule
-                  </button>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Specialty / Department:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newDocSpecialty}
+                    onChange={(e) => setNewDocSpecialty(e.target.value)}
+                    placeholder="e.g. General Physician, Pediatrician, Cardiologist"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
-              </form>
-            )}
 
-            {/* Conditions List */}
-            <div className="space-y-3">
-              {rules.map((rule, idx) => (
-                <div
-                  key={rule.id || idx}
-                  className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-start justify-between gap-3 ${
-                    rule.enabled
-                      ? "bg-slate-50 border-slate-200/90"
-                      : "bg-slate-100/50 border-slate-200 opacity-60"
-                  }`}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Consultation Hours (Working Timings):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newDocTimings}
+                    onChange={(e) => setNewDocTimings(e.target.value)}
+                    placeholder="e.g. 11:00 AM - 03:00 PM or 09:00 AM - 01:00 PM"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Consultation Fee (₹):
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={newDocFee}
+                    onChange={(e) => setNewDocFee(e.target.value)}
+                    placeholder="500"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Consultation Slots (comma separated):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newDocSlots}
+                    onChange={(e) => setNewDocSlots(e.target.value)}
+                    placeholder="11:30 AM, 12:30 PM, 01:30 PM, 02:30 PM"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={addingDoctor}
+                  className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 pt-3"
                 >
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        When customer sends:
-                      </span>
-                      {rule.trigger.split(",").map((tag, tIdx) => (
-                        <span
-                          key={tIdx}
-                          className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono font-bold text-slate-800"
-                        >
-                          &quot;{tag.trim()}&quot;
-                        </span>
-                      ))}
-                    </div>
+                  <Plus className="w-4 h-4" />
+                  <span>{addingDoctor ? "Adding Doctor..." : "+ Add Doctor to Clinic"}</span>
+                </button>
+              </form>
+            </div>
 
-                    <div className="pt-1">
-                      <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider block mb-0.5">
-                        Bot Replies:
-                      </span>
+            {/* Existing Doctors List */}
+            <div className="lg:col-span-2 space-y-4">
+              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm">
+                      Active Clinic Doctors ({doctors.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Available for patient bookings via WhatsApp.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+                    Excluded When Booked
+                  </span>
+                </div>
+
+                {loadingDoctors ? (
+                  <div className="py-10 text-center text-xs text-slate-400 font-semibold">
+                    Loading clinic doctors...
+                  </div>
+                ) : doctors.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-400">
+                    No doctors added yet. Add a doctor on the left!
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {doctors.map((doc) => (
+                      <div
+                        key={doc._id}
+                        className="p-4 bg-slate-50 border border-slate-200/90 rounded-2xl flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:border-blue-300 transition-all"
+                      >
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-black text-slate-900 text-sm">{doc.name}</h4>
+                            <span className="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-md text-[10px] font-bold">
+                              {doc.specialty}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                            <span className="flex items-center gap-1 font-semibold text-slate-700">
+                              <Clock className="w-3.5 h-3.5 text-blue-600" />
+                              Available: {doc.timings}
+                            </span>
+                            <span className="font-bold text-emerald-700">
+                              Fee: ₹{doc.fee}
+                            </span>
+                          </div>
+
+                          <div className="pt-1 flex flex-wrap gap-1.5">
+                            {(doc.timeSlots || []).map((slot, sIdx) => (
+                              <span
+                                key={sIdx}
+                                className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-mono font-semibold text-slate-800"
+                              >
+                                {slot}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDoctor(doc._id, doc.name)}
+                          title="Delete doctor"
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors self-start shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Bot Confirmation Preview */}
+              <div className="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-2 border border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold text-blue-400 uppercase tracking-wider">
+                    🤖 Clinic Booking Confirmation Message
+                  </span>
+                  <span className="text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-800 px-2 py-0.5 rounded-full">
+                    Sent Instantly on WhatsApp
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-800/80 rounded-xl text-xs font-mono text-slate-200 leading-relaxed">
+                  🎉 *Booking Confirmed!*<br />
+                  📋 *Booking ID:* #CLN-8392<br />
+                  🩺 *Doctor:* Dr. Sarah<br />
+                  ⏰ *Time Slot:* 11:30 AM<br />
+                  📅 *Date:* Today<br />
+                  🔔 *Your booking is confirmed! We will inform you before your appointment.*
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 3: 💬 REPLY MESSAGES & AUTOMATION RULES                 */}
+      {/* ============================================================ */}
+      {activeTab === "messages" && (
+        <div className="space-y-6">
+          {/* Active Business Mode Selection */}
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm">
+                  Active WhatsApp Portal Mode
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Select which automated buttons appear when a customer sends &quot;hi&quot; or &quot;hello&quot;.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl">
+                Current: {businessCategory.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setBusinessCategory("turf")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  businessCategory === "turf"
+                    ? "bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20"
+                    : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-black text-xs text-slate-900">
+                  <Trophy className="w-4 h-4 text-emerald-600" />
+                  <span>⚽ Turf Arena Mode</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Shows [Book Turf Slot], [Turf Rates], &amp; [Location].
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBusinessCategory("clinic")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  businessCategory === "clinic"
+                    ? "bg-blue-50 border-blue-500 ring-2 ring-blue-500/20"
+                    : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-black text-xs text-slate-900">
+                  <Stethoscope className="w-4 h-4 text-blue-600" />
+                  <span>🩺 Healthcare Clinic Mode</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Shows [Book Doctor], [Clinic Enquiry], &amp; [Timings].
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBusinessCategory("both")}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  businessCategory === "both"
+                    ? "bg-purple-50 border-purple-500 ring-2 ring-purple-500/20"
+                    : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-black text-xs text-slate-900">
+                  <Layers className="w-4 h-4 text-purple-600" />
+                  <span>🌟 Both (Arena &amp; Clinic)</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Combined portal showing both Turf slots and Clinic appointments.
+                </p>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Card 1: Welcome Greeting Message */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                    💬
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm">
+                      Automated Welcome Reply
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Sent when customer messages &quot;hi&quot;, &quot;hello&quot;, &quot;start&quot;, or &quot;menu&quot;.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <textarea
+                  rows={4}
+                  value={welcomeMessage}
+                  onChange={(e) => setWelcomeMessage(e.target.value)}
+                  placeholder="Type your automated welcome message here..."
+                  className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-800 leading-relaxed font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Tip: Keep it short and friendly. Interactive buttons are automatically added below your text!
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Fallback Message (When message isn&apos;t understood):
+                </label>
+                <input
+                  type="text"
+                  value={fallbackMessage}
+                  onChange={(e) => setFallbackMessage(e.target.value)}
+                  placeholder="Thanks for your message! Type 'hi' to see options."
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            {/* Card 2: Keyword Automation Conditions */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                    ⚡
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm">
+                      Keyword Condition Rules
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Instant replies when message contains specific words.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAddRule(!showAddRule)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-all border border-emerald-200"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Condition</span>
+                </button>
+              </div>
+
+              {showAddRule && (
+                <form onSubmit={handleAddRule} className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-200 space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Trigger Keywords (comma separated):
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newTrigger}
+                      onChange={(e) => setNewTrigger(e.target.value)}
+                      placeholder="e.g. price, cost, rate, fee"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Automated Reply Text:
+                    </label>
+                    <textarea
+                      rows={2}
+                      required
+                      value={newReply}
+                      onChange={(e) => setNewReply(e.target.value)}
+                      placeholder="e.g. Turf rates start from ₹1000/hr. Clinic consultations start at ₹500."
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddRule(false)}
+                      className="px-3 py-1.5 text-slate-500 text-xs font-bold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700"
+                    >
+                      Save Rule
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                {rules.map((rule, idx) => (
+                  <div
+                    key={rule.id || idx}
+                    className={`p-3 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
+                      rule.enabled ? "bg-slate-50 border-slate-200" : "bg-slate-100 opacity-60"
+                    }`}
+                  >
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <div className="flex flex-wrap gap-1">
+                        {rule.trigger.split(",").map((tag, tIdx) => (
+                          <span
+                            key={tIdx}
+                            className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono font-bold text-slate-800"
+                          >
+                            &quot;{tag.trim()}&quot;
+                          </span>
+                        ))}
+                      </div>
                       <p className="text-xs text-slate-800 font-medium whitespace-pre-line leading-relaxed">
                         {rule.replyText}
                       </p>
                     </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleRule(rule.id)}
+                        className="text-[10px] font-bold px-2 py-1 rounded-lg border bg-white text-slate-600"
+                      >
+                        {rule.enabled ? "Active" : "Off"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRule(rule.id)}
+                        className="p-1 text-slate-400 hover:text-rose-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-2 pt-2 sm:pt-0 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleRule(rule.id)}
-                      className="text-xs font-bold px-2 py-1 rounded-lg border bg-white hover:bg-slate-50 text-slate-600"
-                    >
-                      {rule.enabled ? "Enabled" : "Disabled"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteRule(rule.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                      title="Delete rule"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Fallback Message Setting */}
-            <div className="pt-4 border-t border-slate-100">
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Fallback Message (When no keyword matches):
-              </label>
-              <input
-                type="text"
-                value={fallbackMessage}
-                onChange={(e) => setFallbackMessage(e.target.value)}
-                placeholder="Thanks for your message! Type 'hi' to see options."
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              />
+                ))}
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Right 1 Col: Live Test & Verification Console */}
-        <div className="space-y-6">
-
-          {/* Test WhatsApp Bot on Phone Card */}
+      {/* ============================================================ */}
+      {/* TAB 4: 🧪 LIVE BOT TEST CONSOLE                             */}
+      {/* ============================================================ */}
+      {activeTab === "test" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Card 1: Dispatch Test to WhatsApp Phone */}
           <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">
-                  Step 1: Test Outgoing Reply
+                  Test On Real WhatsApp Device
                 </span>
-                <h4 className="text-lg font-extrabold text-white flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-emerald-400" /> Send WhatsApp Test
+                <h4 className="text-base font-extrabold text-white flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-emerald-400" /> Send Test Message
                 </h4>
               </div>
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -598,7 +1349,7 @@ export default function AutomationPage() {
               Dispatches your automated welcome message directly to your phone via Meta Cloud API.
             </p>
 
-            <div className="space-y-2 pt-1">
+            <div className="space-y-1.5 pt-1">
               <label className="block text-[11px] font-bold text-slate-300">
                 Recipient WhatsApp Number:
               </label>
@@ -618,7 +1369,7 @@ export default function AutomationPage() {
               className="w-full py-3 bg-[#25D366] hover:bg-[#20b858] text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
-              <span>{testing ? "Dispatching via Meta API..." : "Send Test Message to WhatsApp"}</span>
+              <span>{testing ? "Dispatching via Meta API..." : "Send Test to WhatsApp"}</span>
             </button>
 
             {testResult && (
@@ -634,38 +1385,70 @@ export default function AutomationPage() {
             )}
           </div>
 
-          {/* Simulate Inbound Webhook Test Card */}
+          {/* Card 2: Interactive Inbound Webhook Simulator */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">
-                  Step 2: Test Inbound Webhook
+                <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-0.5">
+                  Instant Simulation
                 </span>
                 <h4 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <Activity className="w-4.5 h-4.5 text-indigo-600" /> Simulate &quot;Hi&quot; Message
+                  <Activity className="w-4.5 h-4.5 text-indigo-600" /> Simulate Bot Response
                 </h4>
               </div>
+              <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">
+                No SMS Cost
+              </span>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              Simulates receiving an incoming message from a customer. This verifies that Fixvil creates the conversation in your Inbox and replies automatically.
+              Test how the bot replies to different user messages and buttons instantly right here:
             </p>
 
-            <button
-              type="button"
-              disabled={simulating}
-              onClick={handleSimulateWebhook}
-              className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              <span>{simulating ? "Processing Webhook..." : "Simulate Customer 'Hi' Message"}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                disabled={simulating}
+                onClick={() => handleSimulateAction("hi")}
+                className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 text-left transition-all"
+              >
+                💬 Send &quot;hi&quot;
+              </button>
+
+              <button
+                type="button"
+                disabled={simulating}
+                onClick={() => handleSimulateAction("book doctor", "btn_clinic_appt")}
+                className="p-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl text-xs font-bold text-blue-900 text-left transition-all"
+              >
+                🩺 Click &quot;Book Doctor&quot;
+              </button>
+
+              <button
+                type="button"
+                disabled={simulating}
+                onClick={() => handleSimulateAction("book turf", "btn_turf_book")}
+                className="p-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-900 text-left transition-all"
+              >
+                ⚽ Click &quot;Book Turf Slot&quot;
+              </button>
+
+              <button
+                type="button"
+                disabled={simulating}
+                onClick={() => handleSimulateAction("rates", "btn_turf_rates")}
+                className="p-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl text-xs font-bold text-amber-900 text-left transition-all"
+              >
+                💵 Click &quot;Turf Rates&quot;
+              </button>
+            </div>
 
             {simulateResult && (
-              <div className="space-y-2">
+              <div className="space-y-2 pt-2">
                 <div
-                  className={`p-3 rounded-xl text-xs font-medium border ${
+                  className={`p-4 rounded-2xl text-xs font-medium border whitespace-pre-line leading-relaxed ${
                     simulateResult.success
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      ? "bg-slate-900 text-slate-200 border-slate-800 font-mono"
                       : "bg-rose-50 border-rose-200 text-rose-800"
                   }`}
                 >
@@ -676,48 +1459,15 @@ export default function AutomationPage() {
                     href="/dashboard/inbox"
                     className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 justify-center pt-1"
                   >
-                    <span>View in Live Inbox</span>
+                    <span>View Conversation in Inbox</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
               </div>
             )}
           </div>
-
-          {/* Quick Setup Checklist */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3.5">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" /> Webhook Setup Checklist
-            </h4>
-
-            <div className="space-y-2 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Phone: <strong>{whatsappInfo?.phone || "8943139694"}</strong> (Double Ticks Active)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Webhook URL: <code>https://fixvil.com/api/webhook</code></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Verify Token: <code>fixvil123</code></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Subscribed field: <strong>messages</strong> in Meta</span>
-              </div>
-            </div>
-
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
-              👉 <strong>Critical:</strong> In Meta Developer Dashboard under <strong>WhatsApp &gt; Configuration</strong>, make sure you clicked <strong>Manage</strong> next to Webhook fields and checked <strong>messages</strong>!
-            </div>
-          </div>
-
         </div>
-
-      </div>
-
+      )}
     </div>
   );
 }

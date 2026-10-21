@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Doctor } from "@/models/Doctor";
+import { Business } from "@/models/Business";
 
 export async function GET() {
   try {
     await connectDB();
-    let doctors = await Doctor.find().lean();
+    const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    let doctors = await Doctor.find().sort({ createdAt: -1 }).lean();
     if (doctors.length === 0) {
       doctors = await Doctor.create([
         {
+          businessId: business?._id,
           name: "Dr. Sarah (Physician)",
           specialty: "General Medicine",
           timings: "09:00 AM - 01:00 PM",
@@ -17,6 +20,7 @@ export async function GET() {
           isActive: true
         },
         {
+          businessId: business?._id,
           name: "Dr. Ahmed (Pediatrician)",
           specialty: "Child Specialist",
           timings: "02:00 PM - 06:00 PM",
@@ -25,6 +29,7 @@ export async function GET() {
           isActive: true
         },
         {
+          businessId: business?._id,
           name: "Dr. Priya (Cardiologist)",
           specialty: "Heart & General",
           timings: "06:00 PM - 09:00 PM",
@@ -46,12 +51,29 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, specialty, timings, timeSlots, fee } = body;
 
+    if (!name || !name.trim()) {
+      return NextResponse.json({ success: false, error: "Doctor name is required (e.g. Dr. Sarah)" }, { status: 400 });
+    }
+
+    const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+
+    let parsedSlots: string[] = [];
+    if (Array.isArray(timeSlots)) {
+      parsedSlots = timeSlots.map((s) => String(s).trim()).filter(Boolean);
+    } else if (typeof timeSlots === "string") {
+      parsedSlots = timeSlots.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+    if (parsedSlots.length === 0) {
+      parsedSlots = ["10:00 AM", "11:00 AM", "12:00 PM", "02:00 PM"];
+    }
+
     const doctor = await Doctor.create({
-      name,
-      specialty: specialty || "General Physician",
-      timings: timings || "09:00 AM - 01:00 PM",
-      timeSlots: Array.isArray(timeSlots) && timeSlots.length > 0 ? timeSlots : ["09:30 AM", "10:30 AM", "11:30 AM", "12:30 PM"],
-      fee: fee || 500,
+      businessId: business?._id,
+      name: name.trim(),
+      specialty: specialty?.trim() || "General Medicine",
+      timings: timings?.trim() || "11:00 AM - 03:00 PM",
+      timeSlots: parsedSlots,
+      fee: Number(fee) || 500,
       isActive: true
     });
 
@@ -69,7 +91,7 @@ export async function DELETE(req: NextRequest) {
     if (!id) return NextResponse.json({ success: false, error: "ID required" }, { status: 400 });
 
     await Doctor.findByIdAndDelete(id);
-    return NextResponse.json({ success: true, message: "Doctor deleted" });
+    return NextResponse.json({ success: true, message: "Doctor deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

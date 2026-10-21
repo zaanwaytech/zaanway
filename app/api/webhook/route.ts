@@ -263,12 +263,14 @@ export async function POST(req: NextRequest) {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
         buttonsToSend = [
-          { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
+          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "ℹ️ Clinic Enquiry" },
           { id: "btn_menu", title: "🏠 Main Menu" }
         ];
       } else {
         buttonsToSend = [
-          { id: "btn_turf_rates", title: "⚽ Turf Slots" },
+          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
+          { id: "btn_turf_rates", title: "💵 Turf Rates" },
           { id: "btn_menu", title: "🏠 Main Menu" }
         ];
       }
@@ -280,62 +282,55 @@ export async function POST(req: NextRequest) {
 
       if (customGreeting && customGreeting.trim()) {
         replyText = customGreeting;
-        if (business.category === "clinic") {
-          buttonsToSend = [
-            { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
-            { id: "btn_clinic_timing", title: "📍 Timings & Info" }
-          ];
-        } else {
-          buttonsToSend = [
-            { id: "btn_turf_rates", title: "⚽ Turf Slots" },
-            { id: "btn_clinic_timing", title: "📍 Timings & Info" }
-          ];
-        }
       } else if (business.category === "clinic") {
         replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert medical care and seamless doctor appointments. How can we assist you today?`;
+      } else if (business.category === "turf") {
+        replyText = `⚽ Welcome to *${business.name}*!\n\nReserve your turf pitch, view available time slots, and get automated match reminders. How can we assist you today?`;
+      } else {
+        replyText = `👋 Welcome to *${business.name}*!\n\nWe provide seamless automated bookings for clinic appointments and turf match slots. Choose an option below:`;
+      }
+
+      if (business.category === "clinic") {
         buttonsToSend = [
-          { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
-          { id: "btn_clinic_enquiry", title: "ℹ️ Enquiries" },
+          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "ℹ️ Clinic Enquiry" },
           { id: "btn_clinic_timing", title: "📍 Timings & Info" }
         ];
+      } else if (business.category === "turf") {
+        buttonsToSend = [
+          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
+          { id: "btn_turf_rates", title: "💵 Turf Rates" },
+          { id: "btn_turf_location", title: "📍 Turf Location" }
+        ];
       } else {
-        // Turf business greeting
-        const booked = await Booking.find({
-          category: "turf",
-          bookingDate: todayStr,
-          status: "confirmed"
-        }).lean();
-        const bookedSlots = booked.map((b: any) => b.turfSlot);
-
-        let turfSlots = await TurfSlot.find({ isActive: true }).lean();
-        const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
-
-        if (openSlots.length === 0) {
-          replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today!`;
-          buttonsToSend = [{ id: "btn_turf_rates", title: "💵 Pricing" }];
-        } else {
-          replyText = `⚽ *Welcome to ${business.name}! Open Turf Slots Today (${todayStr}):*\nSelect a slot below to confirm your booking:`;
-          buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
-            id: `turf_slot_${s._id}`,
-            title: s.slotTime.split(" - ")[0]
-          }));
-          conv.sessionState = { step: "selecting_turf_slot" };
-        }
+        buttonsToSend = [
+          { id: "btn_turf_book", title: "⚽ Book Turf" },
+          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "ℹ️ Enquiries" }
+        ];
       }
     }
-    // 2. CLINIC: USER CLICKS "Dr Appointment"
+    // 2. CLINIC: USER CLICKS "Book Doctor"
     else if (
       buttonId === "btn_clinic_appt" ||
-      normalized.includes("appointment") ||
-      normalized.includes("doctor") ||
-      normalized.includes("dr appoinment")
+      (currentStep === "idle" && normalized === "1" && business.category === "clinic") ||
+      normalized === "doctor" ||
+      normalized === "dr" ||
+      normalized.includes("book doctor") ||
+      normalized.includes("doctor appointment") ||
+      normalized.includes("appointment")
     ) {
       const doctors = await Doctor.find({ isActive: true }).lean();
 
       replyText =
-        `🩺 *Available Doctors & Working Hours Today:*\n\n` +
-        doctors.map((d: any, i: number) => `*${i + 1}. ${d.name}*\n• Specialty: ${d.specialty}\n• Hours: ${d.timings}\n• Fee: ₹${d.fee}`).join("\n\n") +
-        `\n\n👇 Please select a doctor to see open consultation time slots:`;
+        `🩺 *Our Available Doctors & Consultation Hours Today (${todayStr}):*\n\n` +
+        doctors
+          .map(
+            (d: any, i: number) =>
+              `*${i + 1}. ${d.name}*\n• Specialty: ${d.specialty}\n• Available Hours: ${d.timings}\n• Fee: ₹${d.fee}`
+          )
+          .join("\n\n") +
+        `\n\n👇 *Please select a doctor to see open consultation time slots:*`;
 
       buttonsToSend = doctors.slice(0, 3).map((d: any) => ({
         id: `doc_${d._id}`,
@@ -346,15 +341,22 @@ export async function POST(req: NextRequest) {
     }
     // 3. CLINIC: USER SELECTS DOCTOR
     else if (buttonId.startsWith("doc_") || currentStep === "selecting_doctor") {
-      let doctor = null;
+      const doctors = await Doctor.find({ isActive: true }).lean();
+      let doctor: any = null;
+
       if (buttonId.startsWith("doc_")) {
-        doctor = await Doctor.findById(buttonId.replace("doc_", ""));
-      } else {
-        doctor = await Doctor.findOne({
-          name: { $regex: new RegExp(incomingText.replace(/[^a-zA-Z]/g, ""), "i") }
-        });
+        doctor = doctors.find((d: any) => String(d._id) === buttonId.replace("doc_", ""));
       }
-      if (!doctor) doctor = await Doctor.findOne({ isActive: true });
+      if (!doctor && (normalized === "1" || normalized === "2" || normalized === "3")) {
+        const idx = parseInt(normalized, 10) - 1;
+        if (doctors[idx]) doctor = doctors[idx];
+      }
+      if (!doctor) {
+        doctor = doctors.find((d: any) =>
+          d.name.toLowerCase().replace(/[^a-z0-9]/g, "").includes(normalized.replace(/[^a-z0-9]/g, ""))
+        );
+      }
+      if (!doctor && doctors.length > 0) doctor = doctors[0];
 
       if (doctor) {
         // Query booked slots for this doctor on today's date!
@@ -370,11 +372,19 @@ export async function POST(req: NextRequest) {
         const availableSlots = (doctor.timeSlots || []).filter((s: string) => !bookedSlots.includes(s));
 
         if (availableSlots.length === 0) {
-          replyText = `⚠️ All consultation slots for *${doctor.name}* are booked for today!`;
-          buttonsToSend = [{ id: "btn_clinic_appt", title: "🔄 Other Doctors" }];
+          replyText = `⚠️ All consultation slots for *${doctor.name}* are fully booked today (${todayStr})! Please choose another doctor.`;
+          buttonsToSend = [
+            { id: "btn_clinic_appt", title: "🩺 Other Doctors" },
+            { id: "btn_menu", title: "🏠 Main Menu" }
+          ];
           conv.sessionState = { step: "idle" };
         } else {
-          replyText = `✅ *${doctor.name}*\nWorking Hours: ${doctor.timings}\n\n👇 *Available Time Slots Today:*\nSelect your preferred time slot:`;
+          replyText =
+            `👨‍⚕️ *${doctor.name}* (${doctor.specialty})\n` +
+            `⏰ Consultation Hours: *${doctor.timings}*\n` +
+            `💵 Fee: ₹${doctor.fee}\n\n` +
+            `👇 *Available Consultation Slots Today (${todayStr}):*\nSelect your preferred time slot:`;
+
           buttonsToSend = availableSlots.slice(0, 3).map((s: string) => ({
             id: `slot_${s.replace(/[^a-zA-Z0-9]/g, "_")}`,
             title: s.slice(0, 20)
@@ -390,9 +400,33 @@ export async function POST(req: NextRequest) {
     // 4. CLINIC: USER PICKS A TIME SLOT
     else if (buttonId.startsWith("slot_") || currentStep === "selecting_clinic_slot") {
       const selectedDoctor = conv.sessionState?.selectedDoctor || "Dr. Sarah (Physician)";
-      const chosenSlot = buttonTitle || incomingText;
+      const doctor =
+        (await Doctor.findOne({ name: selectedDoctor, isActive: true })) || (await Doctor.findOne({ isActive: true }));
 
-      // Check if slot was booked by someone else
+      const booked = await Booking.find({
+        category: "clinic",
+        doctorName: selectedDoctor,
+        bookingDate: todayStr,
+        status: "confirmed"
+      }).lean();
+      const bookedSlots = booked.map((b: any) => b.timeSlot);
+      const availableSlots = (doctor?.timeSlots || []).filter((s: string) => !bookedSlots.includes(s));
+
+      let chosenSlot = "";
+      if (buttonId.startsWith("slot_")) {
+        const matched = availableSlots.find((s: string) => `slot_${s.replace(/[^a-zA-Z0-9]/g, "_")}` === buttonId);
+        chosenSlot = matched || buttonTitle || incomingText;
+      } else if (normalized === "1" || normalized === "2" || normalized === "3") {
+        const idx = parseInt(normalized, 10) - 1;
+        if (availableSlots[idx]) chosenSlot = availableSlots[idx];
+      } else {
+        chosenSlot =
+          availableSlots.find((s: string) =>
+            normalized.includes(s.toLowerCase().replace(/[^a-z0-9]/g, ""))
+          ) || incomingText;
+      }
+
+      // Check concurrency conflict - verify slot isn't already booked!
       const alreadyBooked = await Booking.findOne({
         category: "clinic",
         doctorName: selectedDoctor,
@@ -401,8 +435,8 @@ export async function POST(req: NextRequest) {
         status: "confirmed"
       });
 
-      if (alreadyBooked) {
-        replyText = `⚠️ Slot *${chosenSlot}* was just booked by another patient! Please pick another slot:`;
+      if (alreadyBooked || !chosenSlot) {
+        replyText = `⚠️ Slot *${chosenSlot || "selected"}* was just booked by another patient! Please pick another available slot:`;
         buttonsToSend = [{ id: "btn_clinic_appt", title: "🔄 Choose Slot" }];
       } else {
         const bookingRef = `CLN-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -424,31 +458,76 @@ export async function POST(req: NextRequest) {
         );
 
         replyText =
-          `🎉 *Appointment Confirmed!*\n\n` +
-          `📋 *Booking Ref:* #${bookingRef}\n` +
+          `🎉 *Booking Confirmed!*\n\n` +
+          `📋 *Booking ID:* #${bookingRef}\n` +
           `🩺 *Doctor:* ${selectedDoctor}\n` +
-          `📅 *Date:* Today (${todayStr})\n` +
-          `⏰ *Time Slot:* ${chosenSlot}\n\n` +
-          `Please arrive 10 minutes prior to your time. Thank you for choosing ${business.name}!`;
+          `⏰ *Time Slot:* ${chosenSlot}\n` +
+          `📅 *Date:* Today (${todayStr})\n\n` +
+          `🔔 *Your booking is confirmed! We will inform you before your appointment.* Thank you for choosing ${business.name}!`;
 
         buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
         conv.sessionState = { step: "idle" };
       }
     }
-    // 5. TURF: USER PICKS A TURF SLOT
+    // 5. TURF: USER CLICKS "Book Turf Slot"
+    else if (
+      buttonId === "btn_turf_book" ||
+      (currentStep === "idle" && normalized === "1" && business.category === "turf") ||
+      normalized === "turf" ||
+      normalized.includes("book turf") ||
+      normalized.includes("turf slot") ||
+      normalized.includes("football")
+    ) {
+      const booked = await Booking.find({
+        category: "turf",
+        bookingDate: todayStr,
+        status: "confirmed"
+      }).lean();
+      const bookedSlots = booked.map((b: any) => b.turfSlot);
+
+      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+      // EXCLUDE ALREADY BOOKED SLOTS!
+      const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
+
+      if (openSlots.length === 0) {
+        replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today (${todayStr})! Please check back tomorrow or contact our desk.`;
+        buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+        conv.sessionState = { step: "idle" };
+      } else {
+        replyText = `⚽ *Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
+        buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
+          id: `turf_slot_${s._id}`,
+          title: s.slotTime.slice(0, 20)
+        }));
+        conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
+      }
+    }
+    // 6. TURF: USER PICKS A TURF SLOT
     else if (buttonId.startsWith("turf_slot_") || currentStep === "selecting_turf_slot") {
+      const booked = await Booking.find({
+        category: "turf",
+        bookingDate: todayStr,
+        status: "confirmed"
+      }).lean();
+      const bookedSlots = booked.map((b: any) => b.turfSlot);
+      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+      const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
+
       let chosenSlot: any = null;
       if (buttonId.startsWith("turf_slot_")) {
-        chosenSlot = await TurfSlot.findById(buttonId.replace("turf_slot_", ""));
-      }
-      if (!chosenSlot) {
-        chosenSlot = await TurfSlot.findOne({
-          slotTime: { $regex: new RegExp(incomingText.replace(/[^a-zA-Z0-9]/g, ".*"), "i") }
-        });
+        chosenSlot = openSlots.find((s: any) => String(s._id) === buttonId.replace("turf_slot_", ""));
+        if (!chosenSlot) chosenSlot = await TurfSlot.findById(buttonId.replace("turf_slot_", ""));
+      } else if (normalized === "1" || normalized === "2" || normalized === "3") {
+        const idx = parseInt(normalized, 10) - 1;
+        if (openSlots[idx]) chosenSlot = openSlots[idx];
+      } else {
+        chosenSlot = openSlots.find((s: any) =>
+          normalized.includes(s.slotTime.toLowerCase().replace(/[^a-z0-9]/g, ""))
+        );
       }
 
       if (chosenSlot) {
-        // Concurrency conflict check
+        // Concurrency conflict check: verify slot isn't already booked today
         const alreadyBooked = await Booking.findOne({
           category: "turf",
           turfSlot: chosenSlot.slotTime,
@@ -457,8 +536,11 @@ export async function POST(req: NextRequest) {
         });
 
         if (alreadyBooked) {
-          replyText = `⚠️ *${chosenSlot.slotTime}* was just booked by another player! Please select another open slot:`;
-          buttonsToSend = [{ id: "btn_menu", title: "🔄 View Open Slots" }];
+          replyText = `⚠️ *${chosenSlot.slotTime}* was just booked by another player for today! Please select another open slot:`;
+          buttonsToSend = [
+            { id: "btn_turf_book", title: "🔄 Open Slots" },
+            { id: "btn_menu", title: "🏠 Main Menu" }
+          ];
         } else {
           const bookingRef = `TRF-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -496,34 +578,96 @@ export async function POST(req: NextRequest) {
             `🏟️ *Pitch:* ${chosenSlot.pitchName}\n` +
             `⏰ *Slot:* ${chosenSlot.slotTime}\n` +
             `📅 *Date:* Today (${todayStr})\n` +
-            `🔖 *Booking Ref:* #${bookingRef}\n\n` +
-            `🔔 *We will remind you 30 minutes before your time.* See you on the pitch! ⚽`;
+            `🔖 *Booking ID:* #${bookingRef}\n\n` +
+            `🔔 *Thanks for booking! We will remind you 30 minutes before your match! ⚽🔥*`;
 
           buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
           conv.sessionState = { step: "idle" };
         }
+      } else {
+        replyText = `⚠️ We couldn't recognize that slot. Please select one of today's open slots:`;
+        buttonsToSend = [
+          { id: "btn_turf_book", title: "⚽ View Slots" },
+          { id: "btn_menu", title: "🏠 Main Menu" }
+        ];
       }
     }
-    // 6. CLINIC ENQUIRIES / TIMINGS
-    else if (buttonId === "btn_clinic_timing" || normalized.includes("timing") || normalized.includes("hour")) {
+    // 7. TURF RATES
+    else if (
+      buttonId === "btn_turf_rates" ||
+      (currentStep === "idle" && normalized === "2" && business.category === "turf") ||
+      normalized.includes("rate") ||
+      normalized.includes("price") ||
+      normalized.includes("cost")
+    ) {
+      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+      replyText =
+        `⚽ *${business.name} Turf Rates:*\n\n` +
+        turfSlots
+          .map((s: any) => `• *${s.pitchName}* (${s.slotTime})\n  Rate: ₹${s.price}/hr (${s.label})`)
+          .join("\n\n") +
+        `\n\n👇 Click below to reserve an open slot:`;
+      buttonsToSend = [
+        { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
+        { id: "btn_menu", title: "🏠 Main Menu" }
+      ];
+    }
+    // 8. TURF LOCATION
+    else if (
+      buttonId === "btn_turf_location" ||
+      (currentStep === "idle" && normalized === "3" && business.category === "turf") ||
+      normalized.includes("ground") ||
+      normalized.includes("where")
+    ) {
+      replyText =
+        `📍 *${business.name} Turf Arena:*\n\n` +
+        `• FIFA-grade turf pitch with LED floodlights\n` +
+        `• Changing rooms, parking, & beverage desk\n` +
+        `📍 Address: ${business.settings?.address || "City Turf Sports Arena, Main Road"}\n` +
+        `📞 Phone: ${business.phone || "+91 89431 39694"}`;
+      buttonsToSend = [
+        { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
+        { id: "btn_menu", title: "🏠 Main Menu" }
+      ];
+    }
+    // 9. CLINIC ENQUIRIES / TIMINGS
+    else if (
+      buttonId === "btn_clinic_timing" ||
+      (currentStep === "idle" && normalized === "3" && business.category === "clinic") ||
+      normalized.includes("timing") ||
+      normalized.includes("hour")
+    ) {
       replyText =
         `⏰ *${business.name} Timings & Address:*\n\n` +
         `• Monday - Saturday: 08:30 AM - 09:30 PM\n` +
         `• Sunday: 09:00 AM - 01:00 PM\n` +
-        `📍 Address: ${business.settings?.address || "City Centre Clinic Arena"}\n` +
-        `📞 Contact: ${business.phone || "+91 9876543210"}`;
+        `📍 Address: ${business.settings?.address || "City Centre Healthcare Arena, Main Road"}\n` +
+        `📞 Contact: ${business.phone || "+91 89431 39694"}`;
       buttonsToSend = [
-        { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
+        { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
         { id: "btn_menu", title: "🏠 Main Menu" }
       ];
-    } else if (buttonId === "btn_clinic_enquiry" || normalized.includes("enquir")) {
-      replyText = `🏥 *${business.name} Medical Inquiries:*\n\nOur medical desk is available for lab reports, doctor consultations, and health inquiries. Click below or send your query:`;
+    } else if (
+      buttonId === "btn_clinic_enquiry" ||
+      (currentStep === "idle" && normalized === "2" && business.category === "clinic") ||
+      normalized.includes("enquir")
+    ) {
+      replyText =
+        `🏥 *${business.name} Medical Desk & Enquiries:*\n\n` +
+        `• Doctor Consultations & Follow-up\n` +
+        `• Blood Tests, Pharmacy & Lab Reports\n` +
+        `• Patient Records & Appointment Desk\n\n` +
+        `📞 Desk Phone: ${business.phone || "+91 89431 39694"}\n` +
+        `📍 Address: ${business.settings?.address || "City Centre Healthcare Clinic"}\n\n` +
+        `Click below to book a doctor consultation:`;
       buttonsToSend = [
-        { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
+        { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
         { id: "btn_clinic_timing", title: "📍 Timings & Info" }
       ];
     } else {
-      replyText = business.automations?.fallbackMessage || `Thanks for messaging *${business.name}*! Type *"hi"* to book an appointment or view available slots.`;
+      replyText =
+        business.automations?.fallbackMessage ||
+        `Thanks for messaging *${business.name}*! Type *"hi"* to book an appointment or view available slots.`;
       buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
     }
 
@@ -582,6 +726,16 @@ export async function POST(req: NextRequest) {
 
         // Plain text send or fallback
         if (!sentSuccessfully) {
+          let textBody = replyText;
+          if (buttonsToSend && buttonsToSend.length > 0) {
+            textBody +=
+              "\n\n👉 *Reply with:*\n" +
+              buttonsToSend
+                .slice(0, 3)
+                .map((b, i) => `• *${i + 1}* for *${b.title}*`)
+                .join("\n");
+          }
+
           const txtRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -589,7 +743,7 @@ export async function POST(req: NextRequest) {
               messaging_product: "whatsapp",
               to: from,
               type: "text",
-              text: { body: replyText }
+              text: { body: textBody }
             })
           });
           const txtJson = await txtRes.json();

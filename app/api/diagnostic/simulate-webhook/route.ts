@@ -8,10 +8,29 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const senderPhone = body.senderPhone || "918943139694";
     const text = body.text || "hi";
+    const buttonId = body.buttonId;
+    const buttonTitle = body.buttonTitle || text;
 
     let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
     const phoneId = business?.phoneNumberId || "104928374829102";
     const wabaId = business?.wabaId || "1405070211688783";
+
+    const messageObj: any = {
+      from: senderPhone,
+      id: `sim_${Date.now()}`,
+      timestamp: String(Math.floor(Date.now() / 1000))
+    };
+
+    if (buttonId) {
+      messageObj.type = "interactive";
+      messageObj.interactive = {
+        type: "button_reply",
+        button_reply: { id: buttonId, title: buttonTitle }
+      };
+    } else {
+      messageObj.type = "text";
+      messageObj.text = { body: text };
+    }
 
     // Build standard Meta WhatsApp Cloud API webhook payload
     const simulatedMetaPayload = {
@@ -33,15 +52,7 @@ export async function POST(req: NextRequest) {
                     wa_id: senderPhone
                   }
                 ],
-                messages: [
-                  {
-                    from: senderPhone,
-                    id: `sim_${Date.now()}`,
-                    timestamp: String(Math.floor(Date.now() / 1000)),
-                    text: { body: text },
-                    type: "text"
-                  }
-                ]
+                messages: [messageObj]
               },
               field: "messages"
             }

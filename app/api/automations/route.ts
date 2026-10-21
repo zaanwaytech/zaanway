@@ -18,6 +18,8 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        businessName: business.name || "Fixvil Client",
+        category: business.category || "turf",
         welcomeMessage: business.automations?.welcomeMessage || "👋 Welcome to Fixvil! How can we assist you today?",
         fallbackMessage: business.automations?.fallbackMessage || "Thanks for your message! Type 'hi' for options.",
         rules: business.automations?.rules || [],
@@ -54,6 +56,12 @@ export async function POST(req: NextRequest) {
       };
     }
 
+    if (body.businessName !== undefined) {
+      business.name = body.businessName.trim();
+    }
+    if (body.category !== undefined) {
+      business.category = body.category;
+    }
     if (body.welcomeMessage !== undefined) {
       business.automations.welcomeMessage = body.welcomeMessage;
     }
@@ -82,6 +90,8 @@ export async function POST(req: NextRequest) {
       success: true,
       message: "Automations saved successfully!",
       data: {
+        businessName: business.name,
+        category: business.category,
         welcomeMessage: business.automations.welcomeMessage,
         fallbackMessage: business.automations.fallbackMessage,
         rules: business.automations.rules,
