@@ -228,13 +228,49 @@ export async function POST(req: NextRequest) {
     let buttonsToSend: Array<{ id: string; title: string }> | null = null;
     const currentStep = conv.sessionState?.step || "idle";
 
-    // 1. GREETING ("hi", "hello", "start", "menu")
+    // Check custom rules saved by the user in the Automation section
+    const activeRules = (business.automations?.rules || []).filter((r: any) => r.enabled !== false);
+    const matchedRule = activeRules.find((r: any) => {
+      const triggers = (r.trigger || "").toLowerCase().split(",").map((t: string) => t.trim()).filter(Boolean);
+      return triggers.some((t: string) => normalized.includes(t) || normalized === t);
+    });
+
+    // 1. GREETING ("hi", "hello", "start", "menu") or Matched Custom Rule
     const isGreeting = ["hi", "hello", "hey", "start", "menu", "help"].includes(normalized);
 
-    if (isGreeting || buttonId === "btn_menu") {
+    if (matchedRule && !isGreeting && buttonId !== "btn_menu") {
+      replyText = matchedRule.replyText;
+      if (business.category === "clinic") {
+        buttonsToSend = [
+          { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
+          { id: "btn_menu", title: "🏠 Main Menu" }
+        ];
+      } else {
+        buttonsToSend = [
+          { id: "btn_turf_rates", title: "⚽ Turf Slots" },
+          { id: "btn_menu", title: "🏠 Main Menu" }
+        ];
+      }
+    } else if (isGreeting || buttonId === "btn_menu") {
       conv.sessionState = { step: "idle" };
 
-      if (business.category === "clinic") {
+      // Use user's customized welcome message from the Automation section if configured
+      const customGreeting = business.automations?.welcomeMessage;
+
+      if (customGreeting && customGreeting.trim()) {
+        replyText = customGreeting;
+        if (business.category === "clinic") {
+          buttonsToSend = [
+            { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
+            { id: "btn_clinic_timing", title: "📍 Timings & Info" }
+          ];
+        } else {
+          buttonsToSend = [
+            { id: "btn_turf_rates", title: "⚽ Turf Slots" },
+            { id: "btn_clinic_timing", title: "📍 Timings & Info" }
+          ];
+        }
+      } else if (business.category === "clinic") {
         replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert medical care and seamless doctor appointments. How can we assist you today?`;
         buttonsToSend = [
           { id: "btn_clinic_appt", title: "🩺 Dr Appointment" },
@@ -466,7 +502,7 @@ export async function POST(req: NextRequest) {
         { id: "btn_clinic_timing", title: "📍 Timings & Info" }
       ];
     } else {
-      replyText = `Thanks for messaging *${business.name}*! Type *"hi"* to book an appointment or view available slots.`;
+      replyText = business.automations?.fallbackMessage || `Thanks for messaging *${business.name}*! Type *"hi"* to book an appointment or view available slots.`;
       buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
     }
 

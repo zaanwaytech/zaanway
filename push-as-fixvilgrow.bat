@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "feat: complete jilu auth, client whatsapp details card, disconnect option, and meta double ticks registration"
+git commit -m "feat: simple intuitive automation UI, customizable welcome and keyword conditions, and live test console"
 
 echo.
 echo [4/4] Pushing to origin main...
@@ -22,7 +22,7 @@ git push origin main
 
 echo.
 echo =======================================================
-echo  SUCCESS: All fixes and features pushed to GitHub!
+echo  SUCCESS: All updates pushed to GitHub!
 echo  Check your Vercel Deployments dashboard now.
 echo =======================================================
 pause
