@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { FiBriefcase, FiUser, FiCheckCircle, FiArrowRight, FiArrowLeft, FiLock } from "react-icons/fi";
+import { FiBriefcase, FiUser, FiCheckCircle, FiArrowRight, FiArrowLeft, FiLock, FiSmartphone, FiKey } from "react-icons/fi";
 import Link from "next/link";
 
 const categories = [
@@ -18,10 +18,11 @@ export default function OnboardingForm() {
     businessName: "",
     clientName: "",
     businessCategory: "clinic",
-    phoneNumber: "",
+    phoneNumber: "8943139694",
     phoneNumberId: "",
     wabaId: "",
-    accessToken: ""
+    accessToken: "",
+    pin: "123456"
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [connectMethod, setConnectMethod] = useState<"embedded" | "direct">("embedded");
@@ -31,7 +32,7 @@ export default function OnboardingForm() {
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
   const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1405070211688783";
 
-  // Check if running on HTTPS
+  // Check if running on HTTPS and init FB SDK
   useEffect(() => {
     if (typeof window !== "undefined") {
       const isSecure = window.location.protocol === "https:";
@@ -52,21 +53,52 @@ export default function OnboardingForm() {
         js.src = "https://connect.facebook.net/en_US/sdk.js";
         document.body.appendChild(js);
       }
+
+      // Listen for Meta Embedded Signup message events to capture phone_number_id & waba_id
+      const handleMetaMessage = (event: MessageEvent) => {
+        if (
+          event.origin !== "https://www.facebook.com" &&
+          event.origin !== "https://web.facebook.com"
+        ) {
+          return;
+        }
+
+        try {
+          const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+          if (data.type === "WA_EMBEDDED_SIGNUP") {
+            console.log("📡 [Meta Embedded Signup Message Event]", data);
+            if (data.event === "FINISH") {
+              const { phone_number_id, waba_id, current_step } = data.data || {};
+              if (phone_number_id) {
+                setFormData((prev) => ({
+                  ...prev,
+                  phoneNumberId: String(phone_number_id),
+                  wabaId: String(waba_id || prev.wabaId)
+                }));
+              }
+            }
+          }
+        } catch (e) {}
+      };
+
+      window.addEventListener("message", handleMetaMessage);
+      return () => window.removeEventListener("message", handleMetaMessage);
     }
   }, [META_APP_ID]);
 
-  // Launch Meta Embedded Signup or Dev Fallback
+  // Launch Meta Embedded Signup or Direct fallback
   const launchMetaEmbeddedSignup = () => {
     setIsSubmitting(true);
-    setStatusMessage("Connecting Meta WhatsApp Engine...");
+    setStatusMessage("Opening Meta WhatsApp Connect window...");
 
     const isCurrentHttps = typeof window !== "undefined" && window.location.protocol === "https:";
 
-    // Case 1: Running on HTTPS (Production https://fixvil.com)
+    // Case 1: Running on HTTPS (Production)
     if (isCurrentHttps && typeof window !== "undefined" && (window as any).FB) {
       try {
         (window as any).FB.login(
           function (response: any) {
+            console.log("📡 [FB.login response]", response);
             if (response?.authResponse?.code) {
               const code = response.authResponse.code;
               completeOnboarding({
@@ -94,44 +126,37 @@ export default function OnboardingForm() {
       }
     }
 
-    // Case 2: Running on HTTP (Local dev)
-    if (typeof window !== "undefined") {
-      try {
-        const redirectUri = encodeURIComponent("https://fixvil.com/api/meta/callback");
-        const oauthUrl = `https://www.facebook.com/v23.0/dialog/oauth?client_id=${META_APP_ID}&config_id=${META_CONFIG_ID}&response_type=code&redirect_uri=${redirectUri}`;
-        window.open(oauthUrl, "MetaWhatsAppLogin", "width=600,height=750");
-      } catch (e) {
-        console.warn("Popup blocked:", e);
-      }
-    }
-
     completeOnboarding({ devBypass: true });
   };
 
   const completeOnboarding = async (metaPayload: any = {}) => {
     setIsSubmitting(true);
-    setStatusMessage("Saving business & initializing Starter Plan (₹899)...");
+    setStatusMessage("Registering WhatsApp on Meta Cloud API & Initializing Starter Plan (₹899)...");
 
     try {
       const payload = {
         businessName: formData.businessName || formData.clientName || "Fixvil Workspace",
         clientName: formData.clientName || "Business Admin",
         category: formData.businessCategory,
-        phoneNumber: formData.phoneNumber || "+91 9876543210",
+        phoneNumber: formData.phoneNumber || "8943139694",
         phoneNumberId: formData.phoneNumberId,
         wabaId: formData.wabaId,
         accessToken: formData.accessToken,
         metaCode: metaPayload.metaCode,
+        pin: formData.pin || "123456",
         plan: "Starter (₹899)",
         maxContacts: 2000,
         maxFreeMessages: 2500
       };
 
-      await fetch("/api/onboarding", {
+      const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+
+      const resJson = await res.json();
+      console.log("✅ Onboarding API Response:", resJson);
 
       setStep(3);
       setIsSubmitting(false);
@@ -143,58 +168,44 @@ export default function OnboardingForm() {
   };
 
   const handleNext = () => {
-    if (step === 1 && !formData.businessName) return;
-    if (step === 2 && !formData.businessCategory) return;
-    setStep(step + 1);
+    if (step === 1 && formData.businessName.trim()) {
+      setStep(2);
+    }
   };
 
   const handleBack = () => {
-    if (step > 1) setStep(step - 1);
+    if (step === 2) setStep(1);
   };
 
   return (
-    <div className="min-h-screen bg-[#f3faeb] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans">
-      <div className="w-full max-w-2xl bg-white rounded-[2rem] shadow-2xl overflow-hidden relative z-10 min-h-[540px] flex flex-col border border-emerald-100">
+    <div className="min-h-screen bg-[#f3faeb] flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
         
-        {/* Header */}
-        <div className="bg-[#009b5a] p-8 text-white text-center relative overflow-hidden">
-          <div className="relative z-10 flex flex-col items-center">
-            <Link href="/" className="flex items-center gap-2 mb-4 bg-white/20 px-4 py-1.5 rounded-xl backdrop-blur-md border border-white/30">
-              <span className="font-extrabold text-xl tracking-tight text-white">Fixvil</span>
-            </Link>
-
-            <span className="text-[11px] font-bold uppercase tracking-wider bg-emerald-700/60 px-3 py-1 rounded-full mb-2">
-              Starter Plan • ₹899 / mo (2,000 Contacts • 2,500 Messages)
-            </span>
-
-            <h2 className="text-2xl sm:text-3xl font-extrabold">
-              {step === 1 && "Step 1: Enter Business Details"}
-              {step === 2 && "Step 2: Choose Business Category"}
-              {step === 3 && "You're All Set!"}
-            </h2>
-            <p className="text-emerald-100 text-sm mt-1">
-              {step === 1 && "What is your business name and owner contact?"}
-              {step === 2 && "Select Clinic or Turf to activate specialized automation flows."}
-              {step === 3 && "WhatsApp automated engine configured successfully."}
-            </p>
-          </div>
-
-          {step < 3 && (
-            <div className="relative z-10 mt-6 w-full max-w-xs mx-auto bg-black/10 rounded-full h-1.5 overflow-hidden">
-              <motion.div
-                className="h-full bg-white rounded-full"
-                animate={{ width: step === 1 ? "50%" : "100%" }}
-                transition={{ duration: 0.3 }}
-              />
+        {/* Progress Bar */}
+        <div className="bg-slate-50 border-b border-slate-100 px-8 py-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-white font-black text-sm">
+                FV
+              </div>
+              <span className="font-extrabold text-slate-800 text-lg tracking-tight">Fixvil Onboarding</span>
             </div>
-          )}
+
+            <div className="flex items-center gap-2">
+              <div className={`w-3 h-3 rounded-full transition-all ${step >= 1 ? "bg-emerald-600 ring-4 ring-emerald-100" : "bg-slate-200"}`}></div>
+              <div className={`w-8 h-1 rounded-full transition-all ${step >= 2 ? "bg-emerald-600" : "bg-slate-200"}`}></div>
+              <div className={`w-3 h-3 rounded-full transition-all ${step >= 2 ? "bg-emerald-600 ring-4 ring-emerald-100" : "bg-slate-200"}`}></div>
+              <div className={`w-8 h-1 rounded-full transition-all ${step >= 3 ? "bg-emerald-600" : "bg-slate-200"}`}></div>
+              <div className={`w-3 h-3 rounded-full transition-all ${step >= 3 ? "bg-emerald-600 ring-4 ring-emerald-100" : "bg-slate-200"}`}></div>
+            </div>
+          </div>
         </div>
 
-        {/* Content Area */}
-        <div className="p-6 sm:p-10 flex-grow flex flex-col justify-center">
+        {/* Content Body */}
+        <div className="p-8 sm:p-10">
           <AnimatePresence mode="wait">
             
-            {/* STEP 1: BUSINESS NAME */}
+            {/* STEP 1: BUSINESS NAME & OWNER */}
             {step === 1 && (
               <motion.div
                 key="step1"
@@ -203,6 +214,14 @@ export default function OnboardingForm() {
                 exit={{ opacity: 0, x: -20 }}
                 className="space-y-5 max-w-md mx-auto w-full"
               >
+                <div>
+                  <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                    Step 1 of 2: Business Profile
+                  </span>
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-2 mb-1">Set Up Your Account</h2>
+                  <p className="text-slate-500 text-xs">Enter your business name to personalize customer bookings and reminders.</p>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                     Business / Clinic / Turf Name <span className="text-rose-500">*</span>
@@ -216,7 +235,7 @@ export default function OnboardingForm() {
                       required
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                      placeholder="e.g. Sol Clinic or Soccer Point Turf"
+                      placeholder="e.g. City Health Clinic or Goal Turf Arena"
                       className="block w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 font-medium"
                     />
                   </div>
@@ -234,7 +253,7 @@ export default function OnboardingForm() {
                       type="text"
                       value={formData.clientName}
                       onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
-                      placeholder="e.g. Dr. Roy or Alex"
+                      placeholder="e.g. Jilu"
                       className="block w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 font-medium"
                     />
                   </div>
@@ -247,7 +266,7 @@ export default function OnboardingForm() {
                     disabled={!formData.businessName.trim()}
                     className="flex items-center gap-2 py-3 px-6 rounded-xl shadow-md text-sm font-bold text-white bg-[#009b5a] hover:bg-[#00854d] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>Next: Select Category</span>
+                    <span>Next: Connect WhatsApp</span>
                     <FiArrowRight />
                   </button>
                 </div>
@@ -264,8 +283,16 @@ export default function OnboardingForm() {
                 className="space-y-6 max-w-lg mx-auto w-full"
               >
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
-                    Select Your Business Category <span className="text-rose-500">*</span>
+                  <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                    Step 2 of 2: Connect Number
+                  </span>
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-2 mb-1">Select Category &amp; Connect</h2>
+                  <p className="text-slate-500 text-xs">Choose automation flow and connect your WhatsApp Business number.</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    Business Category <span className="text-rose-500">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {categories.map((c) => (
@@ -294,18 +321,6 @@ export default function OnboardingForm() {
                   </div>
                 </div>
 
-                {!isHttps && (
-                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-start gap-2.5">
-                    <FiLock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold">Development Mode:</span>
-                      <p className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
-                        Meta Embedded Signup requires SSL/HTTPS. In development, click <strong>Connect WhatsApp</strong> to link your business automatically. In production on <strong>https://fixvil.com</strong>, the native Meta popup will open.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -314,7 +329,7 @@ export default function OnboardingForm() {
                       </div>
                       <div>
                         <h4 className="font-bold text-slate-900 text-sm">Meta WhatsApp Cloud Integration</h4>
-                        <p className="text-[11px] text-slate-500">App ID: {META_APP_ID} • Config ID: {META_CONFIG_ID}</p>
+                        <p className="text-[11px] text-slate-500">Starter Plan (₹899) • 2,000 Contacts</p>
                       </div>
                     </div>
 
@@ -335,14 +350,14 @@ export default function OnboardingForm() {
                           connectMethod === "direct" ? "bg-emerald-600 text-white" : "text-slate-600"
                         }`}
                       >
-                        Phone ID
+                        Phone ID / Direct
                       </button>
                     </div>
                   </div>
 
                   {connectMethod === "embedded" && (
                     <div className="text-[11px] text-slate-600 bg-slate-100/70 p-2.5 rounded-xl border border-slate-200">
-                      💡 <strong>Tip:</strong> If Meta shows <em>&quot;JSSDK unknown host domain&quot;</em>, ensure <code>https://fixvil.com</code> is added under Meta App Dashboard &gt; Facebook Login &gt; Settings &gt; Allowed Domains for JavaScript SDK, or switch to the <strong>Phone ID</strong> tab above to connect directly.
+                      💡 <strong>Note:</strong> Connects your business number using Meta popup. If you already have your <strong>Phone Number ID</strong>, switch to the <strong>Phone ID / Direct</strong> tab for instant 10-second setup.
                     </div>
                   )}
 
@@ -354,19 +369,20 @@ export default function OnboardingForm() {
                           type="tel"
                           value={formData.phoneNumber}
                           onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                          placeholder="e.g. +91 9876543210"
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          placeholder="e.g. 8943139694 or +91 8943139694"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-medium"
                         />
                       </div>
                       <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Meta Phone Number ID</label>
+                        <label className="block font-semibold text-slate-700 mb-1">Meta Phone Number ID <span className="text-rose-500">*</span></label>
                         <input
                           type="text"
                           value={formData.phoneNumberId}
                           onChange={(e) => setFormData({ ...formData, phoneNumberId: e.target.value })}
                           placeholder="e.g. 104928374829102"
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                         />
+                        <p className="text-[10px] text-slate-500 mt-0.5">Found under Meta WhatsApp &gt; API Setup in your dashboard.</p>
                       </div>
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1">WhatsApp Business Account ID (WABA ID) (Optional)</label>
@@ -375,7 +391,7 @@ export default function OnboardingForm() {
                           value={formData.wabaId}
                           onChange={(e) => setFormData({ ...formData, wabaId: e.target.value })}
                           placeholder="e.g. 109283748291029"
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                         />
                       </div>
                       <div>
@@ -385,7 +401,18 @@ export default function OnboardingForm() {
                           value={formData.accessToken}
                           onChange={(e) => setFormData({ ...formData, accessToken: e.target.value })}
                           placeholder="Bearer EAABwz..."
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">Two-Step PIN (For Double Ticks Registration)</label>
+                        <input
+                          type="text"
+                          maxLength={6}
+                          value={formData.pin}
+                          onChange={(e) => setFormData({ ...formData, pin: e.target.value })}
+                          placeholder="123456"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                         />
                       </div>
                     </div>
@@ -450,22 +477,32 @@ export default function OnboardingForm() {
                     Welcome, {formData.businessName || "Partner"}!
                   </h3>
                   <p className="text-slate-600 text-sm max-w-sm mx-auto">
-                    Your <span className="font-bold text-emerald-700 uppercase">{formData.businessCategory}</span> automation is active on your <strong>Starter Plan (₹899)</strong>.
+                    Your WhatsApp number <strong className="text-emerald-700">{formData.phoneNumber || "8943139694"}</strong> is connected on your <strong>Starter Plan (₹899)</strong>.
                   </p>
                 </div>
 
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 max-w-sm w-full space-y-2 text-left">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 max-w-sm w-full space-y-2.5 text-left">
                   <div className="flex justify-between font-semibold">
-                    <span>Contact Limit:</span>
-                    <span className="text-slate-900">2,000 Contacts</span>
+                    <span>Connected Number:</span>
+                    <span className="text-emerald-700 font-bold">{formData.phoneNumber || "+91 8943139694"}</span>
+                  </div>
+                  {formData.phoneNumberId && (
+                    <div className="flex justify-between font-semibold">
+                      <span>Phone Number ID:</span>
+                      <span className="text-slate-900 font-mono text-[11px]">{formData.phoneNumberId}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-semibold">
+                    <span>Active Plan:</span>
+                    <span className="text-slate-900">Starter (₹899 / month)</span>
                   </div>
                   <div className="flex justify-between font-semibold">
-                    <span>Free Messages:</span>
-                    <span className="text-slate-900">2,500 Messages</span>
+                    <span>Contact &amp; Message Limits:</span>
+                    <span className="text-slate-900">2,000 Contacts • 2,500 Msgs</span>
                   </div>
                   <div className="flex justify-between font-semibold">
-                    <span>Automation Type:</span>
-                    <span className="text-emerald-700 font-bold capitalize">{formData.businessCategory} Flow</span>
+                    <span>Automation Flow:</span>
+                    <span className="text-emerald-700 font-bold capitalize">{formData.businessCategory} Bot Flow</span>
                   </div>
                 </div>
 

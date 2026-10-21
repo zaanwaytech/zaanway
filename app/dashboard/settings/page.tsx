@@ -9,15 +9,17 @@ import {
   Key, 
   Package, 
   RotateCw, 
-  Save,
-  Building,
-  Info
+  Save, 
+  Building, 
+  Info,
+  Trash2
 } from "lucide-react";
 
 export default function SettingsPage() {
   const [businessData, setBusinessData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Form fields
@@ -29,7 +31,7 @@ export default function SettingsPage() {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const fetchSettings = async () => {
@@ -69,7 +71,8 @@ export default function SettingsPage() {
           category,
           phoneNumber,
           phoneNumberId,
-          wabaId
+          wabaId,
+          pin: "123456"
         })
       });
 
@@ -81,6 +84,25 @@ export default function SettingsPage() {
       console.error("Save settings error:", err);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!confirm("Are you sure you want to disconnect this WhatsApp number? Automations will be paused.")) return;
+    setDisconnecting(true);
+    try {
+      const res = await fetch("/api/dashboard/whatsapp/disconnect", { method: "POST" });
+      if (res.ok) {
+        showToast("WhatsApp disconnected successfully.");
+        setPhoneNumber("");
+        setPhoneNumberId("");
+        setWabaId("");
+        fetchSettings();
+      }
+    } catch (e) {
+      console.error("Disconnect error:", e);
+    } finally {
+      setDisconnecting(false);
     }
   };
 
@@ -118,64 +140,57 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Business / Brand Name
+                    Business Name
                   </label>
                   <input
                     type="text"
                     required
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Sol Clinic or Soccer Point"
+                    placeholder="e.g. City Health Clinic or Turf Arena"
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Category (Automation Flow)
+                    Industry Category
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   >
-                    <option value="clinic">🏥 Clinic (Doctor Appointments &amp; Consultations)</option>
-                    <option value="turf">⚽ Turf (Pitch Slots &amp; 30-min Reminders)</option>
+                    <option value="clinic">Clinic (Doctor Appointments &amp; Consultations)</option>
+                    <option value="turf">Turf (Sports Slots &amp; 30-Min Reminders)</option>
+                    <option value="both">Both (Combined Workspace)</option>
                   </select>
                 </div>
               </div>
             </div>
 
-            {/* Section 2: Connected WhatsApp Number & Meta IDs */}
-            <div className="space-y-4 pt-2">
+            {/* Section 2: Connected WhatsApp Account (Client Credentials) */}
+            <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <Smartphone className="w-5 h-5 text-emerald-600" />
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">Client WhatsApp Connection</h3>
-                    <p className="text-[11px] text-slate-500">Your customers interact directly with these specific IDs.</p>
-                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm">Client WhatsApp Account Credentials</h3>
                 </div>
-
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
-                  businessData?.connectedWhatsApp?.isConnected 
-                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300" 
-                    : "bg-amber-100 text-amber-800 border border-amber-300"
-                }`}>
-                  {businessData?.connectedWhatsApp?.isConnected ? "🟢 Connected" : "🟡 Setup Pending"}
+                <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-100">
+                  Starter Plan (₹899)
                 </span>
               </div>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Your WhatsApp Phone Number
+                    Connected WhatsApp Phone Number
                   </label>
                   <input
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="e.g. +91 98765 43210"
+                    placeholder="e.g. +91 8943139694"
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
                   />
                   <p className="text-[10px] text-slate-400 mt-1">The public phone number your customers message.</p>
@@ -213,7 +228,22 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end pt-3">
+            {/* Actions */}
+            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+              {phoneNumberId ? (
+                <button
+                  type="button"
+                  onClick={handleDisconnect}
+                  disabled={disconnecting}
+                  className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{disconnecting ? "Disconnecting..." : "Disconnect WhatsApp Number"}</span>
+                </button>
+              ) : (
+                <div />
+              )}
+
               <button
                 type="submit"
                 disabled={saving}

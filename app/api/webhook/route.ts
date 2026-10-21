@@ -490,8 +490,10 @@ export async function POST(req: NextRequest) {
 
     if (token && phoneId) {
       try {
+        let sentSuccessfully = false;
+
         if (buttonsToSend && buttonsToSend.length > 0) {
-          await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
+          const btnRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -511,8 +513,19 @@ export async function POST(req: NextRequest) {
               }
             })
           });
-        } else {
-          await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
+
+          const btnJson = await btnRes.json();
+          if (btnJson.messages && btnJson.messages.length > 0) {
+            sentSuccessfully = true;
+            console.log(`✅ [Meta API] Interactive reply sent to ${from}`);
+          } else {
+            console.warn(`⚠️ [Meta API] Interactive buttons failed (${JSON.stringify(btnJson?.error || btnJson)}), attempting text fallback...`);
+          }
+        }
+
+        // Plain text send or fallback
+        if (!sentSuccessfully) {
+          const txtRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -522,10 +535,18 @@ export async function POST(req: NextRequest) {
               text: { body: replyText }
             })
           });
+          const txtJson = await txtRes.json();
+          if (txtJson.messages && txtJson.messages.length > 0) {
+            console.log(`✅ [Meta API] Text reply sent successfully to ${from}`);
+          } else {
+            console.error(`❌ [Meta API Error] Text reply failed:`, txtJson.error || txtJson);
+          }
         }
-      } catch (sendErr) {
-        console.error("Meta API send error:", sendErr);
+      } catch (sendErr: any) {
+        console.error("Meta API send error:", sendErr.message);
       }
+    } else {
+      console.warn(`⚠️ [Meta Webhook] Cannot send reply: token or phoneId missing (token=${Boolean(token)}, phoneId=${phoneId})`);
     }
 
     return NextResponse.json({ success: true, reply: replyText });
