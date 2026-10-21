@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "feat: simple intuitive automation UI, customizable welcome and keyword conditions, and live test console"
+git commit -m "feat: complete webhook diagnostics, simulate inbound messages, waba subscription, and simple automation ui"
 
 echo.
 echo [4/4] Pushing to origin main...

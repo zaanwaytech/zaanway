@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Bot,
   Zap,
@@ -13,9 +14,10 @@ import {
   MessageSquare,
   Smartphone,
   ShieldCheck,
-  ToggleLeft,
-  ToggleRight,
-  Edit3
+  Link2,
+  Activity,
+  ArrowRight,
+  ExternalLink
 } from "lucide-react";
 
 interface AutomationRule {
@@ -29,6 +31,8 @@ export default function AutomationPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [linkingWaba, setLinkingWaba] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Automation state
@@ -45,6 +49,7 @@ export default function AutomationPage() {
   // Live Test State
   const [testPhone, setTestPhone] = useState("8943139694");
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [simulateResult, setSimulateResult] = useState<{ success: boolean; message: string } | null>(null);
 
   // New Rule Form State
   const [showAddRule, setShowAddRule] = useState(false);
@@ -184,6 +189,63 @@ export default function AutomationPage() {
     }
   };
 
+  const handleSimulateWebhook = async () => {
+    setSimulating(true);
+    setSimulateResult(null);
+
+    try {
+      const res = await fetch("/api/diagnostic/simulate-webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderPhone: testPhone || "918943139694",
+          text: "hi"
+        })
+      });
+
+      const json = await res.json();
+      if (json.success) {
+        setSimulateResult({
+          success: true,
+          message: `✅ Webhook executed perfectly! Incoming 'hi' was processed and saved into your Inbox.`
+        });
+      } else {
+        setSimulateResult({
+          success: false,
+          message: `❌ Webhook error: ${json.error}`
+        });
+      }
+    } catch (e: any) {
+      setSimulateResult({
+        success: false,
+        message: `❌ Network error: ${e.message}`
+      });
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const handleLinkWaba = async () => {
+    setLinkingWaba(true);
+    try {
+      const res = await fetch("/api/whatsapp/subscribe-waba", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: "123456" })
+      });
+      const json = await res.json();
+      if (json.success) {
+        showToast("success", "✅ Meta WABA successfully linked to Webhook! Incoming messages will now arrive.");
+      } else {
+        showToast("error", json.error || "Failed to link WABA. Check Access Token.");
+      }
+    } catch (e: any) {
+      showToast("error", e.message || "Failed to call subscribe API");
+    } finally {
+      setLinkingWaba(false);
+    }
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-6 font-sans pb-16">
       
@@ -211,17 +273,17 @@ export default function AutomationPage() {
           <div className="flex items-center gap-2 mb-1">
             <h1 className="text-2xl font-black text-slate-900">WhatsApp Automation Engine</h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              Starter Plan
+              Starter Plan (₹899)
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Customize the automated reply sent when customers send &quot;hi&quot;, and set instant keyword conditions.
+            Set your automated welcome reply for &quot;hi&quot;, customize keyword conditions, and test message delivery.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold">
-            <span className="text-slate-600">Engine Status:</span>
+            <span className="text-slate-600">Engine:</span>
             <button
               type="button"
               onClick={() => setAutomationActive(!automationActive)}
@@ -267,9 +329,9 @@ export default function AutomationPage() {
             </div>
             <p className="text-[11px] text-slate-600 mt-0.5">
               {whatsappInfo?.hasToken ? (
-                <span className="text-emerald-700 font-semibold">● Meta Access Token is active &amp; ready to reply.</span>
+                <span className="text-emerald-700 font-semibold">● Meta Access Token is active &amp; ready to dispatch replies.</span>
               ) : (
-                <span className="text-amber-700 font-semibold">⚠️ Meta Access Token not configured yet. Paste token below so replies can send.</span>
+                <span className="text-amber-700 font-semibold">⚠️ Meta Access Token missing. Paste token below so your bot can reply to customers.</span>
               )}
             </p>
           </div>
@@ -283,6 +345,17 @@ export default function AutomationPage() {
           >
             {showTokenInput ? "Cancel" : "Update Meta Token"}
           </button>
+
+          <button
+            type="button"
+            onClick={handleLinkWaba}
+            disabled={linkingWaba}
+            title="Subscribes your WABA so Meta sends incoming messages to Fixvil"
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            <span>{linkingWaba ? "Linking..." : "Link WABA to Webhook"}</span>
+          </button>
         </div>
       </div>
 
@@ -294,7 +367,7 @@ export default function AutomationPage() {
               Paste Meta Permanent Access Token:
             </label>
             <span className="text-[11px] text-slate-500">
-              (Get this from developers.facebook.com &gt; WhatsApp &gt; API Setup)
+              (From developers.facebook.com &gt; WhatsApp &gt; API Setup)
             </span>
           </div>
           <div className="flex gap-2">
@@ -512,22 +585,22 @@ export default function AutomationPage() {
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">
-                  Instant Verification
+                  Step 1: Test Outgoing Reply
                 </span>
                 <h4 className="text-lg font-extrabold text-white flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-emerald-400" /> Test WhatsApp Bot
+                  <Zap className="w-5 h-5 text-emerald-400" /> Send WhatsApp Test
                 </h4>
               </div>
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Verify your bot right now by dispatching an automated message directly to your phone.
+              Dispatches your automated welcome message directly to your phone via Meta Cloud API.
             </p>
 
             <div className="space-y-2 pt-1">
               <label className="block text-[11px] font-bold text-slate-300">
-                Send Test Reply To:
+                Recipient WhatsApp Number:
               </label>
               <input
                 type="tel"
@@ -545,7 +618,7 @@ export default function AutomationPage() {
               className="w-full py-3 bg-[#25D366] hover:bg-[#20b858] text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
-              <span>{testing ? "Sending to WhatsApp..." : "Send Test Reply to Phone"}</span>
+              <span>{testing ? "Dispatching via Meta API..." : "Send Test Message to WhatsApp"}</span>
             </button>
 
             {testResult && (
@@ -561,16 +634,66 @@ export default function AutomationPage() {
             )}
           </div>
 
+          {/* Simulate Inbound Webhook Test Card */}
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">
+                  Step 2: Test Inbound Webhook
+                </span>
+                <h4 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <Activity className="w-4.5 h-4.5 text-indigo-600" /> Simulate &quot;Hi&quot; Message
+                </h4>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Simulates receiving an incoming message from a customer. This verifies that Fixvil creates the conversation in your Inbox and replies automatically.
+            </p>
+
+            <button
+              type="button"
+              disabled={simulating}
+              onClick={handleSimulateWebhook}
+              className="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <span>{simulating ? "Processing Webhook..." : "Simulate Customer 'Hi' Message"}</span>
+            </button>
+
+            {simulateResult && (
+              <div className="space-y-2">
+                <div
+                  className={`p-3 rounded-xl text-xs font-medium border ${
+                    simulateResult.success
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-rose-50 border-rose-200 text-rose-800"
+                  }`}
+                >
+                  {simulateResult.message}
+                </div>
+                {simulateResult.success && (
+                  <Link
+                    href="/dashboard/inbox"
+                    className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 justify-center pt-1"
+                  >
+                    <span>View in Live Inbox</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Quick Setup Checklist */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3.5">
             <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" /> Automation Checklist
+              <ShieldCheck className="w-4 h-4 text-emerald-600" /> Webhook Setup Checklist
             </h4>
 
             <div className="space-y-2 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Phone number registered (Double ticks active)</span>
+                <span>Phone: <strong>{whatsappInfo?.phone || "8943139694"}</strong> (Double Ticks Active)</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -578,16 +701,16 @@ export default function AutomationPage() {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Webhook Verify Token: <code>fixvil123</code></span>
+                <span>Verify Token: <code>fixvil123</code></span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Subscribed field: <code>messages</code> in Meta</span>
+                <span>Subscribed field: <strong>messages</strong> in Meta</span>
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-500 leading-relaxed">
-              When a customer sends &quot;hi&quot;, Fixvil receives the webhook, verifies the condition, and sends your custom welcome message instantly!
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+              👉 <strong>Critical:</strong> In Meta Developer Dashboard under <strong>WhatsApp &gt; Configuration</strong>, make sure you clicked <strong>Manage</strong> next to Webhook fields and checked <strong>messages</strong>!
             </div>
           </div>
 

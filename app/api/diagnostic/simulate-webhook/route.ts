@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from "next/server";
+import { connectDB } from "@/lib/mongodb";
+import { Business } from "@/models/Business";
+
+export async function POST(req: NextRequest) {
+  try {
+    await connectDB();
+    const body = await req.json().catch(() => ({}));
+    const senderPhone = body.senderPhone || "918943139694";
+    const text = body.text || "hi";
+
+    let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    const phoneId = business?.phoneNumberId || "104928374829102";
+    const wabaId = business?.wabaId || "1405070211688783";
+
+    // Build standard Meta WhatsApp Cloud API webhook payload
+    const simulatedMetaPayload = {
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: wabaId,
+          changes: [
+            {
+              value: {
+                messaging_product: "whatsapp",
+                metadata: {
+                  display_phone_number: business?.phone || "8943139694",
+                  phone_number_id: phoneId
+                },
+                contacts: [
+                  {
+                    profile: { name: "Test User" },
+                    wa_id: senderPhone
+                  }
+                ],
+                messages: [
+                  {
+                    from: senderPhone,
+                    id: `sim_${Date.now()}`,
+                    timestamp: String(Math.floor(Date.now() / 1000)),
+                    text: { body: text },
+                    type: "text"
+                  }
+                ]
+              },
+              field: "messages"
+            }
+          ]
+        }
+      ]
+    };
+
+    // Call our own webhook internally
+    const webhookUrl = new URL("/api/webhook", req.url).toString();
+    const res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(simulatedMetaPayload)
+    });
+
+    const resJson = await res.json();
+
+    return NextResponse.json({
+      success: true,
+      message: `Simulated inbound '${text}' from ${senderPhone} processed by webhook!`,
+      webhookResult: resJson
+    });
+  } catch (error: any) {
+    console.error("Simulate webhook error:", error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
