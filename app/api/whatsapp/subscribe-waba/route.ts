@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
       console.log("📡 [WABA Subscription Result]:", subJson);
     }
 
-    // 2. Only call Phone Registration if explicit PIN was requested
-    if (phoneId && pin && pin !== "123456") {
+    // 2. Register Phone with Meta Cloud API to activate Double Ticks
+    if (phoneId) {
       console.log(`📡 [Phone Registration] Registering Phone ID ${phoneId} on Meta Cloud API with PIN...`);
       const regRes = await fetch(
         `https://graph.facebook.com/${META_API_VERSION}/${phoneId}/register`,
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
           },
           body: JSON.stringify({
             messaging_product: "whatsapp",
-            pin: String(pin)
+            pin: String(pin || "123456")
           })
         }
       );

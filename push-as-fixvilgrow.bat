@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "fix: await mark-as-read, auto-heal credentials, subscribe WABA without dummy PIN, add diagnostic fix"
+git commit -m "fix: restore double ticks via Meta phone registration, auto-healing, and full automation flows"
 
 echo.
 echo [4/4] Pushing to origin main...

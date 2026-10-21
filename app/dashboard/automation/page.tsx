@@ -546,10 +546,11 @@ export default function AutomationPage() {
             type="button"
             onClick={handleLinkWaba}
             disabled={linkingWaba}
-            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
+            title="Registers Phone ID 1390548524140017 with Meta Cloud API and activates double ticks"
           >
-            <Link2 className="w-3.5 h-3.5" />
-            <span>{linkingWaba ? "Linking..." : "Link WABA"}</span>
+            <Zap className="w-3.5 h-3.5 text-yellow-300" />
+            <span>{linkingWaba ? "Activating..." : "Activate Double Ticks & Link WABA"}</span>
           </button>
         </div>
       </div>

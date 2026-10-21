@@ -324,14 +324,30 @@ export async function POST(req: NextRequest) {
           { id: "btn_clinic_timing", title: "📍 Timings & Info" }
         ];
       } else if (business.category === "turf") {
-        buttonsToSend = [
-          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
-          { id: "btn_turf_rates", title: "💵 Turf Rates" },
-          { id: "btn_turf_location", title: "📍 Turf Location" }
-        ];
+        const booked = await Booking.find({
+          category: "turf",
+          bookingDate: todayStr,
+          status: "confirmed"
+        }).lean();
+        const bookedSlots = booked.map((b: any) => b.turfSlot);
+
+        let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+        const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
+
+        if (openSlots.length === 0) {
+          replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today (${todayStr})! Check back tomorrow or contact us.`;
+          buttonsToSend = [{ id: "btn_turf_rates", title: "💵 Turf Rates" }];
+        } else {
+          replyText = `⚽ *Welcome to ${business.name}! Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
+          buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
+            id: `turf_slot_${s._id}`,
+            title: s.slotTime.slice(0, 20)
+          }));
+          conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
+        }
       } else {
         buttonsToSend = [
-          { id: "btn_turf_book", title: "⚽ Book Turf" },
+          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
           { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
           { id: "btn_clinic_enquiry", title: "ℹ️ Enquiries" }
         ];
