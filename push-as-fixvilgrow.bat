@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "feat: add clean Turf slots & Clinic doctors automation management with dynamic slot exclusion and 30-min reminders"
+git commit -m "fix: remove duplicate token and phoneId declarations in webhook"
 
 echo.
 echo [4/4] Pushing to origin main...

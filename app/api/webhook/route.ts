@@ -686,9 +686,6 @@ export async function POST(req: NextRequest) {
     await Business.findByIdAndUpdate(business._id, { $inc: { messagesSentCount: 1 } });
 
     // Send via Meta Cloud API using the client's own connected WhatsApp credentials (not platform owner)
-    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId = business?.phoneNumberId || incomingPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
-
     if (token && phoneId) {
       try {
         let sentSuccessfully = false;
