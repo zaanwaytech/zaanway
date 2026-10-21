@@ -9,12 +9,15 @@ export async function POST(req: NextRequest) {
     await connectDB();
     const body = await req.json().catch(() => ({}));
 
-    let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    let business =
+      (await Business.findOne({ accessToken: { $exists: true, $ne: "" } })) ||
+      (await Business.findOne({ status: "active" })) ||
+      (await Business.findOne());
 
-    const wabaId = body.wabaId || business?.wabaId || "1405070211688783";
-    const phoneId = body.phoneNumberId || business?.phoneNumberId || "104928374829102";
+    const wabaId = body.wabaId || business?.wabaId || "4474921252776291";
+    const phoneId = body.phoneNumberId || business?.phoneNumberId || "1390548524140017";
     const token = body.accessToken || business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
-    const pin = body.pin || "123456";
+    const pin = body.pin;
 
     if (!token) {
       return NextResponse.json({
@@ -40,9 +43,9 @@ export async function POST(req: NextRequest) {
       console.log("📡 [WABA Subscription Result]:", subJson);
     }
 
-    // 2. Ensure Phone Number is Registered for Double Ticks
-    if (phoneId) {
-      console.log(`📡 [Phone Registration] Registering Phone ID ${phoneId} on Meta Cloud API...`);
+    // 2. Only call Phone Registration if explicit PIN was requested
+    if (phoneId && pin && pin !== "123456") {
+      console.log(`📡 [Phone Registration] Registering Phone ID ${phoneId} on Meta Cloud API with PIN...`);
       const regRes = await fetch(
         `https://graph.facebook.com/${META_API_VERSION}/${phoneId}/register`,
         {
@@ -65,9 +68,11 @@ export async function POST(req: NextRequest) {
     // 3. Save validated credentials to DB
     if (business) {
       if (token) business.accessToken = token;
-      if (wabaId) business.wabaId = wabaId;
-      if (phoneId) business.phoneNumberId = phoneId;
+      business.wabaId = wabaId;
+      business.phoneNumberId = phoneId;
+      business.phone = business.phone || "8943139694";
       business.automationActive = true;
+      business.status = "active";
       await business.save();
     }
 

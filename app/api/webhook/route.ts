@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Properly extract from and message content with zero undefined variables
-    const from = String(message.from || "919876543210");
+    const from = String(message.from || "919876543210").replace(/\D/g, "");
     let incomingText = "";
     let buttonId = "";
     let buttonTitle = "";
@@ -158,20 +158,24 @@ export async function POST(req: NextRequest) {
     // Look up client's business by their own connected WhatsApp Phone Number ID or WABA ID
     let business = null;
     if (incomingPhoneId) {
-      business = await Business.findOne({ phoneNumberId: incomingPhoneId });
+      business = await Business.findOne({ phoneNumberId: String(incomingPhoneId) });
     }
     if (!business && incomingWabaId) {
-      business = await Business.findOne({ wabaId: incomingWabaId });
+      business = await Business.findOne({ wabaId: String(incomingWabaId) });
     }
     if (!business) {
-      business = await Business.findOne({ status: "active" });
+      business = await Business.findOne({ accessToken: { $exists: true, $ne: "" } });
+    }
+    if (!business) {
+      business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
     }
     if (!business) {
       business = await Business.create({
-        name: "Sol Clinic & Turf Arena",
-        category: "clinic",
-        phoneNumberId: incomingPhoneId || "",
-        wabaId: incomingWabaId || "",
+        name: "Babu Turf & Healthcare Clinic",
+        category: "turf",
+        phone: "8943139694",
+        phoneNumberId: incomingPhoneId || "1390548524140017",
+        wabaId: incomingWabaId || "4474921252776291",
         status: "active",
         plan: "Starter (₹899)",
         maxContacts: 2000,
@@ -180,15 +184,34 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Auto-heal real credentials if missing on matched business document
+    if (business && incomingPhoneId && (!business.phoneNumberId || business.phoneNumberId !== incomingPhoneId)) {
+      business.phoneNumberId = incomingPhoneId;
+      await business.save();
+    }
+    if (business && incomingWabaId && (!business.wabaId || business.wabaId !== incomingWabaId)) {
+      business.wabaId = incomingWabaId;
+      await business.save();
+    }
+
     await ensureCatalog(business._id);
 
-    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId = business?.phoneNumberId || incomingPhoneId || process.env.WHATSAPP_PHONE_NUMBER_ID;
+    // Guaranteed token and phoneId resolution across business documents
+    const token =
+      business?.accessToken ||
+      (await Business.findOne({ accessToken: { $exists: true, $ne: "" } }))?.accessToken ||
+      process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneId =
+      incomingPhoneId ||
+      business?.phoneNumberId ||
+      (await Business.findOne({ phoneNumberId: { $exists: true, $ne: "" } }))?.phoneNumberId ||
+      process.env.WHATSAPP_PHONE_NUMBER_ID ||
+      "1390548524140017";
 
-    // Immediately Mark Message as Read (Turns gray double ticks to BLUE TICKS / SEEN on customer's phone!)
+    // Immediately Mark Message as Read (AWAIT so Vercel doesn't kill the request - turns grey ticks to BLUE TICKS / SEEN!)
     if (token && phoneId && message?.id) {
       try {
-        fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
+        const markRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -199,8 +222,12 @@ export async function POST(req: NextRequest) {
             status: "read",
             message_id: message.id
           })
-        }).catch((e) => console.warn("Mark read error:", e.message));
-      } catch (markErr) {}
+        });
+        const markJson = await markRes.json();
+        console.log(`📡 [Meta Mark Read Status for ${message.id}]:`, markJson);
+      } catch (markErr: any) {
+        console.warn("Mark read error:", markErr.message);
+      }
     }
 
     // Load or create conversation
