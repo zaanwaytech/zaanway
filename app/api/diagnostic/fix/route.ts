@@ -6,6 +6,7 @@ const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 const PHONE_ID = "1390548524140017";
 const WABA_ID = "4474921252776291";
 const PHONE_NUMBER = "8943139694";
+const TEST_RECIPIENT = "919633663256";
 
 export async function GET(req: NextRequest) {
   return handleFix(req);
@@ -32,7 +33,7 @@ async function handleFix(req: NextRequest) {
       business = new Business();
     }
 
-    // 2. Ensure real credentials are restored and saved
+    // 2. Ensure real credentials are restored and saved in MongoDB
     business.name = business.name || "Babu Turf";
     business.phone = PHONE_NUMBER;
     business.phoneNumberId = PHONE_ID;
@@ -62,7 +63,7 @@ async function handleFix(req: NextRequest) {
       return NextResponse.json({ success: false, results });
     }
 
-    // 3. Test Meta Token Validity by querying the Phone Number on Meta Graph API
+    // 3. Query Phone Status on Meta Cloud API
     try {
       const phoneRes = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${PHONE_ID}`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -73,7 +74,7 @@ async function handleFix(req: NextRequest) {
       results.metaPhoneStatus = { error: phoneErr.message };
     }
 
-    // 4. Force Re-Subscribe WABA to Webhook Events on Meta
+    // 4. Re-Subscribe WABA to Webhook Events on Meta
     try {
       const subRes = await fetch(
         `https://graph.facebook.com/${META_API_VERSION}/${WABA_ID}/subscribed_apps`,
@@ -88,10 +89,10 @@ async function handleFix(req: NextRequest) {
       results.wabaSubscription = { error: subErr.message };
     }
 
-    // 5. Force Re-Register Phone with Meta Cloud API to activate Double Ticks!
+    // 5. Wake up WhatsApp session by sending outbound ping to tester
     try {
-      const regRes = await fetch(
-        `https://graph.facebook.com/${META_API_VERSION}/${PHONE_ID}/register`,
+      const wakeRes = await fetch(
+        `https://graph.facebook.com/${META_API_VERSION}/${PHONE_ID}/messages`,
         {
           method: "POST",
           headers: {
@@ -100,25 +101,32 @@ async function handleFix(req: NextRequest) {
           },
           body: JSON.stringify({
             messaging_product: "whatsapp",
-            pin: "123456"
+            recipient_type: "individual",
+            to: TEST_RECIPIENT,
+            type: "text",
+            text: {
+              body: "👋 Fixvil WhatsApp Bot is LIVE & Connected! Send 'hi' right now to test turf slots and doctor bookings."
+            }
           })
         }
       );
-      const regJson = await regRes.json();
-      results.phoneRegistration = regJson;
-    } catch (regErr: any) {
-      results.phoneRegistration = { error: regErr.message };
+      const wakeJson = await wakeRes.json();
+      results.outboundWakeup = wakeJson;
+    } catch (wakeErr: any) {
+      results.outboundWakeup = { error: wakeErr.message };
     }
 
     const tokenValid = !results.metaPhoneStatus?.error;
     const wabaSubscribed = results.wabaSubscription?.success === true;
-    const phoneRegistered = results.phoneRegistration?.success === true;
+    const outboundSent = Boolean(results.outboundWakeup?.messages?.[0]?.id);
 
     return NextResponse.json({
-      success: tokenValid && (wabaSubscribed || phoneRegistered),
-      message: tokenValid
-        ? "✅ Real credentials restored, Phone registered with Meta Cloud API (Double Ticks Active), and WABA linked!"
-        : `⚠️ Token error from Meta: ${results.metaPhoneStatus?.error?.message || "Token invalid or expired"}`,
+      success: tokenValid && wabaSubscribed,
+      message: outboundSent
+        ? "✅ WhatsApp Bot reconnected! Check your phone (+91 9633663256) for the wake-up ping, then reply 'hi'!"
+        : tokenValid
+        ? "✅ WABA subscribed to Webhook! Send 'hi' to +91 89431 39694."
+        : `⚠️ Meta error: ${results.metaPhoneStatus?.error?.message || "Check token"}`,
       results
     });
   } catch (error: any) {

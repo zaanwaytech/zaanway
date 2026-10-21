@@ -290,15 +290,15 @@ export async function POST(req: NextRequest) {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
         buttonsToSend = [
-          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "ℹ️ Clinic Enquiry" },
-          { id: "btn_menu", title: "🏠 Main Menu" }
+          { id: "btn_clinic_appt", title: "Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "Clinic Enquiry" },
+          { id: "btn_menu", title: "Main Menu" }
         ];
       } else {
         buttonsToSend = [
-          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
-          { id: "btn_turf_rates", title: "💵 Turf Rates" },
-          { id: "btn_menu", title: "🏠 Main Menu" }
+          { id: "btn_turf_book", title: "Book Turf Slot" },
+          { id: "btn_turf_rates", title: "Turf Rates" },
+          { id: "btn_menu", title: "Main Menu" }
         ];
       }
     } else if (isGreeting || buttonId === "btn_menu") {
@@ -319,9 +319,9 @@ export async function POST(req: NextRequest) {
 
       if (business.category === "clinic") {
         buttonsToSend = [
-          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "ℹ️ Clinic Enquiry" },
-          { id: "btn_clinic_timing", title: "📍 Timings & Info" }
+          { id: "btn_clinic_appt", title: "Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "Clinic Enquiry" },
+          { id: "btn_clinic_timing", title: "Timings & Info" }
         ];
       } else if (business.category === "turf") {
         const booked = await Booking.find({
@@ -336,20 +336,20 @@ export async function POST(req: NextRequest) {
 
         if (openSlots.length === 0) {
           replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today (${todayStr})! Check back tomorrow or contact us.`;
-          buttonsToSend = [{ id: "btn_turf_rates", title: "💵 Turf Rates" }];
+          buttonsToSend = [{ id: "btn_turf_rates", title: "Turf Rates" }];
         } else {
           replyText = `⚽ *Welcome to ${business.name}! Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
           buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
             id: `turf_slot_${s._id}`,
-            title: s.slotTime.slice(0, 20)
+            title: s.slotTime.split(" - ")[0]
           }));
           conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
         }
       } else {
         buttonsToSend = [
-          { id: "btn_turf_book", title: "⚽ Book Turf Slot" },
-          { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "ℹ️ Enquiries" }
+          { id: "btn_turf_book", title: "Book Turf Slot" },
+          { id: "btn_clinic_appt", title: "Book Doctor" },
+          { id: "btn_clinic_enquiry", title: "Enquiries" }
         ];
       }
     }

@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "fix: restore double ticks via Meta phone registration, auto-healing, and full automation flows"
+git commit -m "fix: remove register call causing error 2388001, add outbound wake-up ping, and restore double ticks"
 
 echo.
 echo [4/4] Pushing to origin main...
