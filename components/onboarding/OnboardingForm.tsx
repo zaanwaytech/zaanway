@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { FiBriefcase, FiUser, FiCheckCircle, FiArrowRight, FiArrowLeft, FiLock, FiSmartphone, FiKey } from "react-icons/fi";
@@ -31,6 +31,8 @@ export default function OnboardingForm() {
 
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
   const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1405070211688783";
+
+  const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
 
   // Check if running on HTTPS and init FB SDK
   useEffect(() => {
@@ -70,12 +72,16 @@ export default function OnboardingForm() {
             if (data.event === "FINISH") {
               const { phone_number_id, waba_id, current_step } = data.data || {};
               if (phone_number_id) {
-                setFormData((prev) => ({
-                  ...prev,
-                  phoneNumberId: String(phone_number_id),
-                  wabaId: String(waba_id || prev.wabaId)
-                }));
+                metaSessionDataRef.current.phoneNumberId = String(phone_number_id);
               }
+              if (waba_id) {
+                metaSessionDataRef.current.wabaId = String(waba_id);
+              }
+              setFormData((prev) => ({
+                ...prev,
+                phoneNumberId: String(phone_number_id || prev.phoneNumberId),
+                wabaId: String(waba_id || prev.wabaId)
+              }));
             }
           }
         } catch (e) {}
@@ -139,8 +145,8 @@ export default function OnboardingForm() {
         clientName: formData.clientName || "Business Admin",
         category: formData.businessCategory,
         phoneNumber: formData.phoneNumber || "8943139694",
-        phoneNumberId: formData.phoneNumberId,
-        wabaId: formData.wabaId,
+        phoneNumberId: metaSessionDataRef.current.phoneNumberId || formData.phoneNumberId,
+        wabaId: metaSessionDataRef.current.wabaId || formData.wabaId,
         accessToken: formData.accessToken,
         metaCode: metaPayload.metaCode,
         pin: formData.pin || "123456",
