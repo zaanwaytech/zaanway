@@ -24,7 +24,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [businessInfo, setBusinessInfo] = useState<{ name: string; category: string } | null>(null);
+  const [businessInfo, setBusinessInfo] = useState<{ name: string; category: string; plan?: string } | null>(null);
 
   useEffect(() => {
     async function getWorkspace() {
@@ -35,7 +35,8 @@ export default function DashboardLayout({
           if (json.data) {
             setBusinessInfo({
               name: json.data.businessName || "Sol Clinic & Turf",
-              category: json.data.businessCategory || "clinic"
+              category: json.data.businessCategory || "clinic",
+              plan: json.data.plan?.name ? `${json.data.plan.name} (₹${json.data.plan.price || 899}) Active` : "Starter Plan (₹899) Active"
             });
           }
         }
@@ -163,7 +164,7 @@ export default function DashboardLayout({
                   {businessInfo?.name || "Sol Clinic & Turf"}
                 </p>
                 <p className="text-xs text-slate-500 leading-none capitalize">
-                  Starter Plan (₹899) Active
+                  {businessInfo?.plan || "Starter Plan (₹899) Active"}
                 </p>
               </div>
             </div>

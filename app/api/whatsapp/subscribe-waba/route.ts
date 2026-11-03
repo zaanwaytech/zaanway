@@ -1,22 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
-
-const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
+import { subscribeWabaToApp, getWhatsAppCredentials } from "@/lib/whatsapp";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const body = await req.json().catch(() => ({}));
 
-    let business =
-      (await Business.findOne({ accessToken: { $exists: true, $ne: "" } })) ||
-      (await Business.findOne({ status: "active" })) ||
-      (await Business.findOne());
+    const creds = await getWhatsAppCredentials({
+      wabaId: body.wabaId,
+      phoneNumberId: body.phoneNumberId
+    });
 
-    const wabaId = body.wabaId || business?.wabaId || "4474921252776291";
-    const phoneId = body.phoneNumberId || business?.phoneNumberId || "1390548524140017";
-    const token = body.accessToken || business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
+    const wabaId = body.wabaId || creds.wabaId || "4474921252776291";
+    const phoneId = body.phoneNumberId || creds.phoneNumberId || "1390548524140017";
+    const token = body.accessToken || creds.accessToken;
 
     if (!token) {
       return NextResponse.json(
@@ -28,49 +27,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const results: Record<string, any> = {};
+    const subResult = await subscribeWabaToApp(wabaId, token);
 
-    // 1. Subscribe WABA to Webhook Events on Meta
-    if (wabaId) {
-      console.log(`📡 [WABA Subscription] Subscribing WABA ${wabaId} to App webhooks...`);
-      const subRes = await fetch(
-        `https://graph.facebook.com/${META_API_VERSION}/${wabaId}/subscribed_apps`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      );
-      const subJson = await subRes.json();
-      results.wabaSubscription = subJson;
-      console.log("📡 [WABA Subscription Result]:", subJson);
+    // Save validated credentials to DB
+    if (creds.businessId) {
+      await Business.findByIdAndUpdate(creds.businessId, {
+        accessToken: token,
+        wabaId,
+        phoneNumberId: phoneId,
+        automationActive: true,
+        status: "active"
+      });
     }
 
-    // 2. Save validated credentials to DB
-    if (business) {
-      if (token) business.accessToken = token;
-      business.wabaId = wabaId;
-      business.phoneNumberId = phoneId;
-      business.phone = business.phone || "8943139694";
-      business.automationActive = true;
-      business.status = "active";
-      await business.save();
-    }
-
-    const isSubscribed = results.wabaSubscription?.success === true;
-
-    if (isSubscribed) {
+    if (subResult.success) {
       return NextResponse.json({
         success: true,
         message: "✅ Successfully linked WABA to Webhook! Incoming messages will now reach Fixvil.",
-        details: results
+        details: subResult.details
       });
     }
 
     return NextResponse.json(
       {
         success: false,
-        error: results.wabaSubscription?.error?.message || "Meta API subscription check failed.",
-        details: results
+        error: subResult.message || "Meta API subscription check failed.",
+        details: subResult.details
       },
       { status: 400 }
     );

@@ -101,6 +101,10 @@ const BusinessSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+BusinessSchema.index({ phoneNumberId: 1 });
+BusinessSchema.index({ wabaId: 1 });
+BusinessSchema.index({ status: 1 });
+
 export const Business =
   mongoose.models.Business || mongoose.model<IBusiness>("Business", BusinessSchema);
 

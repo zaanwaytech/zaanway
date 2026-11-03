@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { Booking } from "@/models/Booking";
 import { Business } from "@/models/Business";
 import { Conversation } from "@/models/Conversation";
+import { sendWhatsAppText } from "@/lib/whatsapp";
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,16 +18,14 @@ export async function GET(req: NextRequest) {
       status: "confirmed",
       reminderSent: false,
       reminderTime: { $lte: dueTime }
-    }).limit(20);
+    }).limit(25);
 
     if (pendingReminders.length === 0) {
       return NextResponse.json({ success: true, message: "No pending reminders found", count: 0 });
     }
 
-    const business = await Business.findOne({ status: "active" }) || await Business.findOne();
-    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId = business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID;
-    const apiVersion = process.env.META_GRAPH_API_VERSION || "v23.0";
+    const business =
+      (await Business.findOne({ status: "active" })) || (await Business.findOne());
 
     let sentCount = 0;
 
@@ -39,30 +38,18 @@ export async function GET(req: NextRequest) {
         `📍 *Venue:* ${business?.settings?.address || "Fixvil Sports Arena"}\n\n` +
         `Please arrive 10-15 minutes before your slot to warm up. Have a great game! ⚽🔥`;
 
-      if (token && phoneId) {
-        try {
-          await fetch(`https://graph.facebook.com/${apiVersion}/${phoneId}/messages`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              recipient_type: "individual",
-              to: booking.customerPhone,
-              type: "text",
-              text: { body: reminderText }
-            })
-          });
-        } catch (apiErr: any) {
-          console.error("Cron WhatsApp API Error:", apiErr.message);
-        }
-      }
+      const conv = await Conversation.findOne({ customerPhone: booking.customerPhone });
+
+      await sendWhatsAppText(booking.customerPhone, reminderText, {
+        businessId: booking.businessId?.toString() || business?._id?.toString(),
+        conversationId: conv?._id?.toString()
+      });
 
       booking.reminderSent = true;
       await booking.save();
       sentCount++;
 
       // Log reminder in Conversation thread
-      const conv = await Conversation.findOne({ customerPhone: booking.customerPhone });
       if (conv) {
         conv.messages.push({
           sender: "bot",
@@ -70,7 +57,7 @@ export async function GET(req: NextRequest) {
           type: "text",
           timestamp: new Date()
         });
-        conv.lastMessage = `[30-Min Reminder Sent] Slot: ${booking.turfSlot}`;
+        conv.lastMessage = `[30-Min Reminder Sent] Slot: ${booking.turfSlot || booking.timeSlot}`;
         conv.lastMessageTime = new Date();
         await conv.save();
       }

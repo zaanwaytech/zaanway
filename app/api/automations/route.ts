@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
       business.phone = String(body.phoneNumber).replace(/\s+/g, "");
     }
 
+    business.markModified("automations");
     await business.save();
 
     return NextResponse.json({

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Conversation } from "@/models/Conversation";
 import { Business } from "@/models/Business";
+import { sendWhatsAppText } from "@/lib/whatsapp";
 
 export async function GET() {
   try {
@@ -68,26 +69,11 @@ export async function POST(req: NextRequest) {
 
     // Direct WhatsApp sending via Meta Cloud API using client's connected number
     const targetPhone = phone || conv?.customerPhone;
-    const business = await Business.findOne({ status: "active" }) || await Business.findOne();
-    const token = business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId = business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID;
-    const apiVersion = process.env.META_GRAPH_API_VERSION || "v23.0";
-
-    if (token && phoneId && targetPhone) {
-      try {
-        await fetch(`https://graph.facebook.com/${apiVersion}/${phoneId}/messages`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            to: targetPhone,
-            type: "text",
-            text: { body: text }
-          })
-        });
-      } catch (err: any) {
-        console.error("Direct WhatsApp send error:", err.message);
-      }
+    if (targetPhone) {
+      await sendWhatsAppText(targetPhone, text, {
+        businessId: conv?.businessId?.toString(),
+        conversationId: conv?._id?.toString()
+      });
     }
 
     return NextResponse.json({ success: true, message: "Message sent" });

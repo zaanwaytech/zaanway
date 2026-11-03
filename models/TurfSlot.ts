@@ -18,10 +18,12 @@ const TurfSlotSchema: Schema = new Schema(
     slotTime: { type: String, required: true },
     label: { type: String, default: "Standard Match" },
     price: { type: Number, default: 1200 },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true, index: true }
   },
   { timestamps: true }
 );
+
+TurfSlotSchema.index({ businessId: 1, isActive: 1 });
 
 export const TurfSlot =
   mongoose.models.TurfSlot || mongoose.model<ITurfSlot>("TurfSlot", TurfSlotSchema);

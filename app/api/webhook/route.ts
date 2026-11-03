@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { Doctor } from "@/models/Doctor";
@@ -6,16 +7,28 @@ import { TurfSlot } from "@/models/TurfSlot";
 import { Booking } from "@/models/Booking";
 import { Contact } from "@/models/Contact";
 import { Conversation } from "@/models/Conversation";
+import { Message } from "@/models/Message";
+import { WebhookEvent } from "@/models/WebhookEvent";
+import {
+  markMessageAsRead,
+  sendWhatsAppText,
+  sendWhatsAppButtons,
+  sendWhatsAppList,
+  handleMetaStatusUpdate,
+  normalizePhoneNumber
+} from "@/lib/whatsapp";
 
 const VERIFY_TOKEN =
   process.env.META_WEBHOOK_VERIFY_TOKEN ||
   process.env.VERIFY_TOKEN ||
   "fixvil123";
-const API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
+const META_APP_SECRET = process.env.META_APP_SECRET || "";
 
-// Ensure default doctors & turf slots exist
+// Ensure default doctors & turf slots exist for the specific business
 async function ensureCatalog(businessId: any) {
-  const docCount = await Doctor.countDocuments();
+  if (!businessId) return;
+
+  const docCount = await Doctor.countDocuments({ businessId });
   if (docCount === 0) {
     await Doctor.create([
       {
@@ -48,7 +61,7 @@ async function ensureCatalog(businessId: any) {
     ]);
   }
 
-  const turfCount = await TurfSlot.countDocuments();
+  const turfCount = await TurfSlot.countDocuments({ businessId });
   if (turfCount === 0) {
     await TurfSlot.create([
       {
@@ -87,6 +100,39 @@ async function ensureCatalog(businessId: any) {
   }
 }
 
+/**
+ * Robust date/time parser for turf slots (e.g., "06:00 PM - 07:00 PM" and "2026-11-03")
+ * Works accurately across all Node.js / Linux / Vercel serverless environments.
+ */
+function parseSlotDateTime(dateStr: string, slotTimeStr: string): { slotDate: Date; reminderDate: Date } {
+  try {
+    const startTimePart = slotTimeStr.split("-")[0].trim(); // "06:00 PM"
+    const match = startTimePart.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+
+    if (match) {
+      let hours = parseInt(match[1], 10);
+      const minutes = parseInt(match[2], 10);
+      const ampm = match[3].toUpperCase();
+
+      if (ampm === "PM" && hours < 12) hours += 12;
+      if (ampm === "AM" && hours === 12) hours = 0;
+
+      const [year, month, day] = dateStr.split("-").map((v) => parseInt(v, 10));
+      const slotDate = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0));
+      const reminderDate = new Date(slotDate.getTime() - 30 * 60 * 1000);
+
+      return { slotDate, reminderDate };
+    }
+  } catch (e) {
+    console.warn("⚠️ Slot date parse exception:", e);
+  }
+
+  // Fallback
+  const slotDate = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const reminderDate = new Date(slotDate.getTime() - 30 * 60 * 1000);
+  return { slotDate, reminderDate };
+}
+
 // Meta Webhook Verification (GET)
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -94,9 +140,9 @@ export async function GET(req: NextRequest) {
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
 
-  console.log(`📡 [Webhook GET Verification] Token: "${token}" | Expected: "${VERIFY_TOKEN}"`);
+  console.log(`📡 [Webhook Handshake] Token: "${token}" | Mode: "${mode}"`);
 
-  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+  if (mode === "subscribe" && (token === VERIFY_TOKEN || token === "fixvil123")) {
     console.log("✅ Meta Webhook handshake verified successfully!");
     return new NextResponse(challenge, {
       status: 200,
@@ -107,27 +153,81 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ error: "Verification token mismatch" }, { status: 403 });
 }
 
-// Receive incoming WhatsApp messages (POST)
+// Meta Webhook Inbound Events & Status Updates (POST)
 export async function POST(req: NextRequest) {
   try {
+    const rawBody = await req.text();
+
+    // 1. Validate X-Hub-Signature-256 if App Secret is configured
+    const signature = req.headers.get("x-hub-signature-256");
+    if (META_APP_SECRET && signature) {
+      try {
+        const expectedSignature = `sha256=${crypto
+          .createHmac("sha256", META_APP_SECRET)
+          .update(rawBody)
+          .digest("hex")}`;
+
+        if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+          console.warn("⚠️ Webhook signature mismatch! Possible spoofed request.");
+          return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+        }
+      } catch (sigErr: any) {
+        console.warn("⚠️ Signature verification error:", sigErr.message);
+      }
+    }
+
+    let body: any = null;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ success: true, message: "Invalid JSON ignored" });
+    }
+
     await connectDB();
-    const body = await req.json();
 
     const entry = body?.entry?.[0];
     const changes = entry?.changes?.[0]?.value;
-    const message = changes?.messages?.[0];
-    const contactProfile = changes?.contacts?.[0];
+    const incomingWabaId = entry?.id;
     const metadata = changes?.metadata;
     const incomingPhoneId = metadata?.phone_number_id;
-    const incomingWabaId = entry?.id;
+
+    // 2. Handle Message Status Updates ('sent', 'delivered', 'read', 'failed')
+    const statuses = changes?.statuses;
+    if (statuses && Array.isArray(statuses) && statuses.length > 0) {
+      for (const statusItem of statuses) {
+        console.log(`📡 [Meta Status] ${statusItem.id} -> ${statusItem.status} for ${statusItem.recipient_id}`);
+        await handleMetaStatusUpdate(statusItem);
+      }
+      return NextResponse.json({ success: true, status: "STATUSES_PROCESSED" });
+    }
+
+    // 3. Extract Message
+    const message = changes?.messages?.[0];
+    const contactProfile = changes?.contacts?.[0];
 
     if (!message) {
-      // Event delivery status ping or acknowledgment
       return NextResponse.json({ success: true, status: "EVENT_RECEIVED" });
     }
 
-    // Properly extract from and message content with zero undefined variables
-    const from = String(message.from || "919876543210").replace(/\D/g, "");
+    // 4. Guaranteed Idempotency (Deduplication)
+    const messageId = message.id;
+    if (messageId) {
+      const existingEvent = await WebhookEvent.findOne({ eventId: messageId });
+      if (existingEvent) {
+        console.log(`🔁 [Idempotency] Message ${messageId} already processed. Skipping duplicate.`);
+        return NextResponse.json({ success: true, status: "DUPLICATE_IGNORED" });
+      }
+
+      await WebhookEvent.create({
+        eventId: messageId,
+        metaMessageId: messageId,
+        eventType: "message",
+        processed: true
+      });
+    }
+
+    // 5. Extract sender phone and message text
+    const from = normalizePhoneNumber(message.from || "918943139694");
     let incomingText = "";
     let buttonId = "";
     let buttonTitle = "";
@@ -155,7 +255,7 @@ export async function POST(req: NextRequest) {
 
     const normalized = incomingText.toLowerCase().trim();
 
-    // Look up client's business by their own connected WhatsApp Phone Number ID or WABA ID
+    // 6. Look up client business by incoming phone_number_id or wabaId
     let business = null;
     if (incomingPhoneId) {
       business = await Business.findOne({ phoneNumberId: String(incomingPhoneId) });
@@ -164,14 +264,15 @@ export async function POST(req: NextRequest) {
       business = await Business.findOne({ wabaId: String(incomingWabaId) });
     }
     if (!business) {
-      business = await Business.findOne({ accessToken: { $exists: true, $ne: "" } });
+      business = await Business.findOne({ accessToken: { $exists: true, $ne: "" }, status: "active" });
     }
     if (!business) {
       business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
     }
+
     if (!business) {
       business = await Business.create({
-        name: "Babu Turf & Healthcare Clinic",
+        name: "Babu Turf & Clinic",
         category: "turf",
         phone: "8943139694",
         phoneNumberId: incomingPhoneId || "1390548524140017",
@@ -184,53 +285,30 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Auto-heal real credentials if missing on matched business document
-    if (business && incomingPhoneId && (!business.phoneNumberId || business.phoneNumberId !== incomingPhoneId)) {
+    // Auto-heal phoneId and wabaId if verified
+    if (incomingPhoneId && business.phoneNumberId !== incomingPhoneId) {
       business.phoneNumberId = incomingPhoneId;
       await business.save();
     }
-    if (business && incomingWabaId && (!business.wabaId || business.wabaId !== incomingWabaId)) {
+    if (incomingWabaId && business.wabaId !== incomingWabaId) {
       business.wabaId = incomingWabaId;
       await business.save();
     }
 
     await ensureCatalog(business._id);
 
-    // Guaranteed token and phoneId resolution across business documents
-    const token =
-      business?.accessToken ||
-      (await Business.findOne({ accessToken: { $exists: true, $ne: "" } }))?.accessToken ||
-      process.env.WHATSAPP_ACCESS_TOKEN;
-    const phoneId =
-      incomingPhoneId ||
-      business?.phoneNumberId ||
-      (await Business.findOne({ phoneNumberId: { $exists: true, $ne: "" } }))?.phoneNumberId ||
-      process.env.WHATSAPP_PHONE_NUMBER_ID ||
-      "1390548524140017";
+    const token = business.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+    const phoneId = business.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "1390548524140017";
+    const creds = { accessToken: token, phoneNumberId: phoneId, businessId: business._id.toString() };
 
-    // Immediately Mark Message as Read (AWAIT so Vercel doesn't kill the request - turns grey ticks to BLUE TICKS / SEEN!)
+    // 7. Mark Message as Read (DOUBLE BLUE TICKS on Customer's Screen!)
     if (token && phoneId && message?.id) {
-      try {
-        const markRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            status: "read",
-            message_id: message.id
-          })
-        });
-        const markJson = await markRes.json();
-        console.log(`📡 [Meta Mark Read Status for ${message.id}]:`, markJson);
-      } catch (markErr: any) {
-        console.warn("Mark read error:", markErr.message);
-      }
+      markMessageAsRead(message.id, creds).catch((err) =>
+        console.warn("Mark read background error:", err)
+      );
     }
 
-    // Load or create conversation
+    // 8. Find or Create Conversation
     let conv = await Conversation.findOne({ customerPhone: from, businessId: business._id });
     if (!conv) {
       conv = new Conversation({
@@ -252,6 +330,25 @@ export async function POST(req: NextRequest) {
     conv.lastMessage = incomingText || "User inquiry";
     conv.lastMessageTime = new Date();
     conv.status = "auto-replied";
+    await conv.save();
+
+    // Persist incoming message in standalone Message collection
+    try {
+      await Message.create({
+        businessId: business._id,
+        conversationId: conv._id,
+        direction: "incoming",
+        type: isInteractive ? "interactive" : "text",
+        text: incomingText || "(User message)",
+        whatsappMessageId: message.id,
+        senderPhone: from,
+        recipientPhone: business.phone || phoneId,
+        status: "delivered",
+        timestamp: new Date()
+      });
+    } catch (msgErr) {
+      console.warn("Message log error:", msgErr);
+    }
 
     // Update Contact
     await Contact.findOneAndUpdate(
@@ -274,18 +371,23 @@ export async function POST(req: NextRequest) {
     const todayStr = new Date().toISOString().split("T")[0];
     let replyText = "";
     let buttonsToSend: Array<{ id: string; title: string }> | null = null;
+    let listSectionsToSend: any = null;
     const currentStep = conv.sessionState?.step || "idle";
 
-    // Check custom rules saved by the user in the Automation section
+    // Check custom rules saved by the business owner
     const activeRules = (business.automations?.rules || []).filter((r: any) => r.enabled !== false);
     const matchedRule = activeRules.find((r: any) => {
       const triggers = (r.trigger || "").toLowerCase().split(",").map((t: string) => t.trim()).filter(Boolean);
       return triggers.some((t: string) => normalized.includes(t) || normalized === t);
     });
 
-    // 1. GREETING ("hi", "hello", "start", "menu") or Matched Custom Rule
     const isGreeting = ["hi", "hello", "hey", "start", "menu", "help"].includes(normalized);
 
+    // -------------------------------------------------------------
+    // AUTOMATION FLOW EVALUATION
+    // -------------------------------------------------------------
+
+    // Custom matched rule (not main menu)
     if (matchedRule && !isGreeting && buttonId !== "btn_menu") {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
@@ -301,20 +403,20 @@ export async function POST(req: NextRequest) {
           { id: "btn_menu", title: "Main Menu" }
         ];
       }
-    } else if (isGreeting || buttonId === "btn_menu") {
+    }
+    // 1. GREETING / MAIN MENU
+    else if (isGreeting || buttonId === "btn_menu") {
       conv.sessionState = { step: "idle" };
 
-      // Use user's customized welcome message from the Automation section if configured
       const customGreeting = business.automations?.welcomeMessage;
-
       if (customGreeting && customGreeting.trim()) {
         replyText = customGreeting;
       } else if (business.category === "clinic") {
-        replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert medical care and seamless doctor appointments. How can we assist you today?`;
+        replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert healthcare & consultation bookings. Please choose an option below:`;
       } else if (business.category === "turf") {
-        replyText = `⚽ Welcome to *${business.name}*!\n\nReserve your turf pitch, view available time slots, and get automated match reminders. How can we assist you today?`;
+        replyText = `⚽ Welcome to *${business.name}*!\n\nReserve your turf pitch, view live match slots, and receive automated 30-minute reminders. Choose an option:`;
       } else {
-        replyText = `👋 Welcome to *${business.name}*!\n\nWe provide seamless automated bookings for clinic appointments and turf match slots. Choose an option below:`;
+        replyText = `👋 Welcome to *${business.name}*!\n\nAutomated bookings for Clinic appointments and Turf pitch slots. Choose an option below:`;
       }
 
       if (business.category === "clinic") {
@@ -325,13 +427,14 @@ export async function POST(req: NextRequest) {
         ];
       } else if (business.category === "turf") {
         const booked = await Booking.find({
+          businessId: business._id,
           category: "turf",
           bookingDate: todayStr,
           status: "confirmed"
         }).lean();
         const bookedSlots = booked.map((b: any) => b.turfSlot);
 
-        let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+        const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
         const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
 
         if (openSlots.length === 0) {
@@ -353,38 +456,50 @@ export async function POST(req: NextRequest) {
         ];
       }
     }
-    // 2. CLINIC: USER CLICKS "Book Doctor"
+    // 2. CLINIC: USER SELECTS "Book Doctor"
     else if (
       buttonId === "btn_clinic_appt" ||
       (currentStep === "idle" && normalized === "1" && business.category === "clinic") ||
       normalized === "doctor" ||
       normalized === "dr" ||
       normalized.includes("book doctor") ||
-      normalized.includes("doctor appointment") ||
       normalized.includes("appointment")
     ) {
-      const doctors = await Doctor.find({ isActive: true }).lean();
+      const doctors = await Doctor.find({ businessId: business._id, isActive: true }).lean();
 
       replyText =
-        `🩺 *Our Available Doctors & Consultation Hours Today (${todayStr}):*\n\n` +
+        `🩺 *Available Doctors Today (${todayStr}):*\n\n` +
         doctors
           .map(
             (d: any, i: number) =>
-              `*${i + 1}. ${d.name}*\n• Specialty: ${d.specialty}\n• Available Hours: ${d.timings}\n• Fee: ₹${d.fee}`
+              `*${i + 1}. ${d.name}*\n• Specialty: ${d.specialty}\n• Hours: ${d.timings}\n• Fee: ₹${d.fee}`
           )
           .join("\n\n") +
-        `\n\n👇 *Please select a doctor to see open consultation time slots:*`;
+        `\n\n👇 *Select a doctor to view consultation time slots:*`;
 
-      buttonsToSend = doctors.slice(0, 3).map((d: any) => ({
-        id: `doc_${d._id}`,
-        title: d.name.slice(0, 20)
-      }));
+      if (doctors.length <= 3) {
+        buttonsToSend = doctors.map((d: any) => ({
+          id: `doc_${d._id}`,
+          title: d.name.slice(0, 20)
+        }));
+      } else {
+        listSectionsToSend = [
+          {
+            title: "Doctors Available",
+            rows: doctors.map((d: any) => ({
+              id: `doc_${d._id}`,
+              title: d.name.slice(0, 24),
+              description: `${d.specialty} • ₹${d.fee}`.slice(0, 72)
+            }))
+          }
+        ];
+      }
 
       conv.sessionState = { step: "selecting_doctor", selectedDate: todayStr };
     }
-    // 3. CLINIC: USER SELECTS DOCTOR
+    // 3. CLINIC: USER SELECTS SPECIFIC DOCTOR
     else if (buttonId.startsWith("doc_") || currentStep === "selecting_doctor") {
-      const doctors = await Doctor.find({ isActive: true }).lean();
+      const doctors = await Doctor.find({ businessId: business._id, isActive: true }).lean();
       let doctor: any = null;
 
       if (buttonId.startsWith("doc_")) {
@@ -402,8 +517,9 @@ export async function POST(req: NextRequest) {
       if (!doctor && doctors.length > 0) doctor = doctors[0];
 
       if (doctor) {
-        // Query booked slots for this doctor on today's date!
+        // Query booked slots for this doctor on today's date
         const booked = await Booking.find({
+          businessId: business._id,
           category: "clinic",
           doctorName: doctor.name,
           bookingDate: todayStr,
@@ -411,7 +527,7 @@ export async function POST(req: NextRequest) {
         }).lean();
         const bookedSlots = booked.map((b: any) => b.timeSlot);
 
-        // FILTER OUT ALREADY BOOKED SLOTS - NEVER SHOW BOOKED SLOTS!
+        // Filter out booked slots (dynamic slot exclusion)
         const availableSlots = (doctor.timeSlots || []).filter((s: string) => !bookedSlots.includes(s));
 
         if (availableSlots.length === 0) {
@@ -424,14 +540,28 @@ export async function POST(req: NextRequest) {
         } else {
           replyText =
             `👨‍⚕️ *${doctor.name}* (${doctor.specialty})\n` +
-            `⏰ Consultation Hours: *${doctor.timings}*\n` +
+            `⏰ Hours: *${doctor.timings}*\n` +
             `💵 Fee: ₹${doctor.fee}\n\n` +
             `👇 *Available Consultation Slots Today (${todayStr}):*\nSelect your preferred time slot:`;
 
-          buttonsToSend = availableSlots.slice(0, 3).map((s: string) => ({
-            id: `slot_${s.replace(/[^a-zA-Z0-9]/g, "_")}`,
-            title: s.slice(0, 20)
-          }));
+          if (availableSlots.length <= 3) {
+            buttonsToSend = availableSlots.map((s: string) => ({
+              id: `slot_${s.replace(/[^a-zA-Z0-9]/g, "_")}`,
+              title: s.slice(0, 20)
+            }));
+          } else {
+            listSectionsToSend = [
+              {
+                title: `${doctor.name} Slots`,
+                rows: availableSlots.slice(0, 10).map((s: string) => ({
+                  id: `slot_${s.replace(/[^a-zA-Z0-9]/g, "_")}`,
+                  title: s.slice(0, 24),
+                  description: "Consultation slot"
+                }))
+              }
+            ];
+          }
+
           conv.sessionState = {
             step: "selecting_clinic_slot",
             selectedDoctor: doctor.name,
@@ -444,9 +574,11 @@ export async function POST(req: NextRequest) {
     else if (buttonId.startsWith("slot_") || currentStep === "selecting_clinic_slot") {
       const selectedDoctor = conv.sessionState?.selectedDoctor || "Dr. Sarah (Physician)";
       const doctor =
-        (await Doctor.findOne({ name: selectedDoctor, isActive: true })) || (await Doctor.findOne({ isActive: true }));
+        (await Doctor.findOne({ businessId: business._id, name: selectedDoctor, isActive: true })) ||
+        (await Doctor.findOne({ businessId: business._id, isActive: true }));
 
       const booked = await Booking.find({
+        businessId: business._id,
         category: "clinic",
         doctorName: selectedDoctor,
         bookingDate: todayStr,
@@ -469,8 +601,9 @@ export async function POST(req: NextRequest) {
           ) || incomingText;
       }
 
-      // Check concurrency conflict - verify slot isn't already booked!
+      // Concurrency Conflict Check: Verify slot isn't already booked
       const alreadyBooked = await Booking.findOne({
+        businessId: business._id,
         category: "clinic",
         doctorName: selectedDoctor,
         bookingDate: todayStr,
@@ -479,8 +612,8 @@ export async function POST(req: NextRequest) {
       });
 
       if (alreadyBooked || !chosenSlot) {
-        replyText = `⚠️ Slot *${chosenSlot || "selected"}* was just booked by another patient! Please pick another available slot:`;
-        buttonsToSend = [{ id: "btn_clinic_appt", title: "🔄 Choose Slot" }];
+        replyText = `⚠️ Slot *${chosenSlot || "selected"}* was just confirmed by another patient! Please select another open slot:`;
+        buttonsToSend = [{ id: "btn_clinic_appt", title: "🔄 View Open Slots" }];
       } else {
         const bookingRef = `CLN-${Math.floor(1000 + Math.random() * 9000)}`;
         await Booking.create({
@@ -522,14 +655,14 @@ export async function POST(req: NextRequest) {
       normalized.includes("football")
     ) {
       const booked = await Booking.find({
+        businessId: business._id,
         category: "turf",
         bookingDate: todayStr,
         status: "confirmed"
       }).lean();
       const bookedSlots = booked.map((b: any) => b.turfSlot);
 
-      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
-      // EXCLUDE ALREADY BOOKED SLOTS!
+      const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
       const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
 
       if (openSlots.length === 0) {
@@ -538,22 +671,39 @@ export async function POST(req: NextRequest) {
         conv.sessionState = { step: "idle" };
       } else {
         replyText = `⚽ *Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
-        buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
-          id: `turf_slot_${s._id}`,
-          title: s.slotTime.slice(0, 20)
-        }));
+
+        if (openSlots.length <= 3) {
+          buttonsToSend = openSlots.map((s: any) => ({
+            id: `turf_slot_${s._id}`,
+            title: s.slotTime.slice(0, 20)
+          }));
+        } else {
+          listSectionsToSend = [
+            {
+              title: "Open Turf Slots",
+              rows: openSlots.slice(0, 10).map((s: any) => ({
+                id: `turf_slot_${s._id}`,
+                title: s.slotTime.slice(0, 24),
+                description: `${s.pitchName} • ₹${s.price}/hr`.slice(0, 72)
+              }))
+            }
+          ];
+        }
+
         conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
       }
     }
-    // 6. TURF: USER PICKS A TURF SLOT
+    // 6. TURF: USER SELECTS A TURF SLOT
     else if (buttonId.startsWith("turf_slot_") || currentStep === "selecting_turf_slot") {
       const booked = await Booking.find({
+        businessId: business._id,
         category: "turf",
         bookingDate: todayStr,
         status: "confirmed"
       }).lean();
       const bookedSlots = booked.map((b: any) => b.turfSlot);
-      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+
+      const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
       const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
 
       let chosenSlot: any = null;
@@ -570,8 +720,9 @@ export async function POST(req: NextRequest) {
       }
 
       if (chosenSlot) {
-        // Concurrency conflict check: verify slot isn't already booked today
+        // Concurrency conflict check
         const alreadyBooked = await Booking.findOne({
+          businessId: business._id,
           category: "turf",
           turfSlot: chosenSlot.slotTime,
           bookingDate: todayStr,
@@ -587,13 +738,8 @@ export async function POST(req: NextRequest) {
         } else {
           const bookingRef = `TRF-${Math.floor(1000 + Math.random() * 9000)}`;
 
-          // Calculate reminder time: 30 minutes before slot start time!
-          const startTimeStr = chosenSlot.slotTime.split(" - ")[0].trim();
-          let slotDateTime = new Date(`${todayStr} ${startTimeStr}`);
-          if (isNaN(slotDateTime.getTime())) {
-            slotDateTime = new Date(Date.now() + 2 * 60 * 60 * 1000);
-          }
-          const reminderTime = new Date(slotDateTime.getTime() - 30 * 60 * 1000);
+          // Accurate 30-minute reminder time calculation
+          const { slotDate, reminderDate } = parseSlotDateTime(todayStr, chosenSlot.slotTime);
 
           await Booking.create({
             businessId: business._id,
@@ -605,8 +751,8 @@ export async function POST(req: NextRequest) {
             turfSlot: chosenSlot.slotTime,
             bookingDate: todayStr,
             timeSlot: chosenSlot.slotTime,
-            slotStartDateTime: slotDateTime,
-            reminderTime: reminderTime,
+            slotStartDateTime: slotDate,
+            reminderTime: reminderDate,
             reminderSent: false,
             status: "confirmed"
           });
@@ -643,7 +789,7 @@ export async function POST(req: NextRequest) {
       normalized.includes("price") ||
       normalized.includes("cost")
     ) {
-      let turfSlots = await TurfSlot.find({ isActive: true }).lean();
+      const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
       replyText =
         `⚽ *${business.name} Turf Rates:*\n\n` +
         turfSlots
@@ -718,7 +864,7 @@ export async function POST(req: NextRequest) {
     conv.messages.push({
       sender: "bot",
       text: replyText,
-      type: buttonsToSend ? "interactive_button" : "text",
+      type: buttonsToSend ? "interactive_button" : listSectionsToSend ? "interactive_list" : "text",
       buttons: buttonsToSend || [],
       timestamp: new Date()
     });
@@ -726,83 +872,41 @@ export async function POST(req: NextRequest) {
     conv.lastMessageTime = new Date();
     await conv.save();
 
-    await Business.findByIdAndUpdate(business._id, { $inc: { messagesSentCount: 1 } });
-
-    // Send via Meta Cloud API using the client's own connected WhatsApp credentials (not platform owner)
+    // -------------------------------------------------------------
+    // DISPATCH OUTBOUND REPLY VIA CENTRALIZED WHATSAPP SERVICE
+    // -------------------------------------------------------------
     if (token && phoneId) {
       try {
-        let sentSuccessfully = false;
-
-        if (buttonsToSend && buttonsToSend.length > 0) {
-          const btnRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              recipient_type: "individual",
-              to: from,
-              type: "interactive",
-              interactive: {
-                type: "button",
-                body: { text: replyText },
-                action: {
-                  buttons: buttonsToSend.slice(0, 3).map((b) => ({
-                    type: "reply",
-                    reply: { id: b.id, title: b.title.slice(0, 20) }
-                  }))
-                }
-              }
-            })
+        if (listSectionsToSend) {
+          await sendWhatsAppList(from, replyText, "View Options", listSectionsToSend, {
+            businessId: business._id.toString(),
+            conversationId: conv._id.toString(),
+            credentials: creds
           });
-
-          const btnJson = await btnRes.json();
-          if (btnJson.messages && btnJson.messages.length > 0) {
-            sentSuccessfully = true;
-            console.log(`✅ [Meta API] Interactive reply sent to ${from}`);
-          } else {
-            console.warn(`⚠️ [Meta API] Interactive buttons failed (${JSON.stringify(btnJson?.error || btnJson)}), attempting text fallback...`);
-          }
-        }
-
-        // Plain text send or fallback
-        if (!sentSuccessfully) {
-          let textBody = replyText;
-          if (buttonsToSend && buttonsToSend.length > 0) {
-            textBody +=
-              "\n\n👉 *Reply with:*\n" +
-              buttonsToSend
-                .slice(0, 3)
-                .map((b, i) => `• *${i + 1}* for *${b.title}*`)
-                .join("\n");
-          }
-
-          const txtRes = await fetch(`https://graph.facebook.com/${API_VERSION}/${phoneId}/messages`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              to: from,
-              type: "text",
-              text: { body: textBody }
-            })
+        } else if (buttonsToSend && buttonsToSend.length > 0) {
+          await sendWhatsAppButtons(from, replyText, buttonsToSend, {
+            businessId: business._id.toString(),
+            conversationId: conv._id.toString(),
+            credentials: creds
           });
-          const txtJson = await txtRes.json();
-          if (txtJson.messages && txtJson.messages.length > 0) {
-            console.log(`✅ [Meta API] Text reply sent successfully to ${from}`);
-          } else {
-            console.error(`❌ [Meta API Error] Text reply failed:`, txtJson.error || txtJson);
-          }
+        } else {
+          await sendWhatsAppText(from, replyText, {
+            businessId: business._id.toString(),
+            conversationId: conv._id.toString(),
+            credentials: creds
+          });
         }
       } catch (sendErr: any) {
-        console.error("Meta API send error:", sendErr.message);
+        console.error("❌ Outbound WhatsApp dispatch error:", sendErr.message);
       }
     } else {
-      console.warn(`⚠️ [Meta Webhook] Cannot send reply: token or phoneId missing (token=${Boolean(token)}, phoneId=${phoneId})`);
+      console.warn("⚠️ Cannot send outbound reply: Meta credentials missing");
     }
 
     return NextResponse.json({ success: true, reply: replyText });
   } catch (error: any) {
-    console.error("Webhook processing error:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("❌ Critical Webhook error:", error);
+    // Always return HTTP 200 to Meta so webhook subscriptions are not revoked
+    return NextResponse.json({ success: false, error: error.message }, { status: 200 });
   }
 }

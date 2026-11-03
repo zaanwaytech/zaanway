@@ -23,10 +23,12 @@ const DoctorSchema: Schema = new Schema(
       default: ["09:30 AM", "10:30 AM", "11:30 AM", "12:30 PM"]
     },
     fee: { type: Number, default: 500 },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true, index: true }
   },
   { timestamps: true }
 );
+
+DoctorSchema.index({ businessId: 1, isActive: 1 });
 
 export const Doctor =
   mongoose.models.Doctor || mongoose.model<IDoctor>("Doctor", DoctorSchema);

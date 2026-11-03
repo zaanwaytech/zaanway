@@ -22,10 +22,15 @@ const ContactSchema: Schema = new Schema(
     tags: { type: [String], default: ["WhatsApp Lead"] },
     totalBookings: { type: Number, default: 0 },
     lastMessageText: { type: String, default: "" },
-    lastActive: { type: Date, default: Date.now }
+    lastActive: { type: Date, default: Date.now, index: true }
   },
   { timestamps: true }
 );
+
+// Prevent duplicate contacts per business & optimize lookups
+ContactSchema.index({ businessId: 1, phone: 1 }, { unique: true });
+ContactSchema.index({ phone: 1 });
+ContactSchema.index({ businessId: 1, lastActive: -1 });
 
 export const Contact =
   mongoose.models.Contact || mongoose.model<IContact>("Contact", ContactSchema);

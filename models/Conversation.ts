@@ -48,6 +48,11 @@ const ConversationSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+// Prevent duplicate conversation per customer per business
+ConversationSchema.index({ businessId: 1, customerPhone: 1 }, { unique: true });
+ConversationSchema.index({ customerPhone: 1 });
+ConversationSchema.index({ businessId: 1, lastMessageTime: -1 });
+
 export const Conversation =
   mongoose.models.Conversation ||
   mongoose.model<IConversation>("Conversation", ConversationSchema);

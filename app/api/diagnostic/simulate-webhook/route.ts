@@ -12,8 +12,8 @@ export async function POST(req: NextRequest) {
     const buttonTitle = body.buttonTitle || text;
 
     let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-    const phoneId = business?.phoneNumberId || "104928374829102";
-    const wabaId = business?.wabaId || "1405070211688783";
+    const phoneId = business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "1390548524140017";
+    const wabaId = business?.wabaId || process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || "4474921252776291";
 
     const messageObj: any = {
       from: senderPhone,

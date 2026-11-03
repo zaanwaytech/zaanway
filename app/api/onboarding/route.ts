@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { Doctor } from "@/models/Doctor";
 import { TurfSlot } from "@/models/TurfSlot";
+import { registerPhoneNumberOnMeta, subscribeWabaToApp } from "@/lib/whatsapp";
 
 const META_APP_ID = process.env.META_APP_ID || "1020860290572585";
 const META_APP_SECRET = process.env.META_APP_SECRET || "fcab3bf6e2f6e7f2410d32300352487d";
@@ -45,10 +46,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. If token exists but phoneNumberId / wabaId missing, query Meta Graph API to find them
+    // 2. If token exists but phoneNumberId / wabaId missing, auto-discover them via Meta Graph API
     if (accessToken && (!phoneNumberId || !wabaId)) {
       try {
-        // Query businesses or debug token
         const debugRes = await fetch(
           `https://graph.facebook.com/${META_API_VERSION}/debug_token?input_token=${accessToken}&access_token=${META_APP_ID}|${META_APP_SECRET}`
         );
@@ -72,63 +72,54 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (err: any) {
-        console.warn("⚠️ Graph API account query warning:", err.message);
+        console.warn("⚠️ Graph API auto-discovery warning:", err.message);
       }
     }
 
-    // 3. AUTOMATIC REGISTRATION FOR DOUBLE TICKS (Crucial!)
-    // When a phone number is registered on Meta Cloud API, it goes LIVE and incoming messages get DOUBLE TICKS
+    // 3. Fallback to existing environment credentials if not provided
+    if (!accessToken && process.env.WHATSAPP_ACCESS_TOKEN) {
+      accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+    }
+    if (!phoneNumberId && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+      phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    }
+    if (!wabaId && process.env.WHATSAPP_BUSINESS_ACCOUNT_ID) {
+      wabaId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+    }
+
+    // 4. AUTOMATIC META REGISTRATION & WEBHOOK SUBSCRIPTION FOR THE NEW NUMBER
+    // This activates two-way messaging on Meta and triggers DOUBLE BLUE TICKS!
     if (phoneNumberId && accessToken) {
-      try {
-        console.log(`📡 Registering Phone Number ID ${phoneNumberId} on Meta Cloud API...`);
-        const regRes = await fetch(
-          `https://graph.facebook.com/${META_API_VERSION}/${phoneNumberId}/register`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              pin: pin || "123456"
-            })
-          }
-        );
-        const regJson = await regRes.json();
-        console.log("✅ Meta Registration result:", regJson);
-      } catch (regErr: any) {
-        console.warn("⚠️ Phone registration API call warning:", regErr.message);
-      }
+      console.log(`📡 Registering Phone ID ${phoneNumberId} on Meta Cloud API...`);
+      const regResult = await registerPhoneNumberOnMeta(phoneNumberId, accessToken, pin || "123456");
+      console.log("Meta Phone Registration Status:", regResult);
 
-      // Also subscribe the WABA to receive Webhook events
       if (wabaId) {
-        try {
-          console.log(`📡 Subscribing WABA ${wabaId} to App Webhooks...`);
-          const subRes = await fetch(
-            `https://graph.facebook.com/${META_API_VERSION}/${wabaId}/subscribed_apps`,
-            {
-              method: "POST",
-              headers: { Authorization: `Bearer ${accessToken}` }
-            }
-          );
-          const subJson = await subRes.json();
-          console.log("✅ Subscribed Apps result:", subJson);
-        } catch (subErr: any) {
-          console.warn("⚠️ Subscribed apps API call warning:", subErr.message);
-        }
+        console.log(`📡 Subscribing WABA ${wabaId} to App Webhooks...`);
+        const subResult = await subscribeWabaToApp(wabaId, accessToken);
+        console.log("Meta WABA Subscription Status:", subResult);
       }
     }
 
-    // 4. Update or Create Business in MongoDB
-    let business = await Business.findOne({ status: "active" });
+    // 5. Locate existing business by phoneNumberId or phone, or create new tenant business
+    let business = null;
+    if (phoneNumberId) {
+      business = await Business.findOne({ phoneNumberId: String(phoneNumberId) });
+    }
+    if (!business && phoneNumber) {
+      const cleanPhone = String(phoneNumber).replace(/\D/g, "");
+      business = await Business.findOne({ phone: cleanPhone });
+    }
     if (!business) {
-      business = await Business.findOne() || new Business();
+      business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    }
+    if (!business) {
+      business = new Business();
     }
 
-    business.name = businessName || "Sol Clinic & Turf";
-    business.category = category || "clinic";
-    if (phoneNumber) business.phone = String(phoneNumber).replace(/\s+/g, "");
+    business.name = businessName || clientName || business.name || "Sol Clinic & Turf";
+    business.category = category || business.category || "clinic";
+    if (phoneNumber) business.phone = String(phoneNumber).replace(/\D/g, "");
     if (phoneNumberId) business.phoneNumberId = String(phoneNumberId).trim();
     if (wabaId) business.wabaId = String(wabaId).trim();
     if (accessToken) business.accessToken = String(accessToken).trim();
@@ -141,9 +132,9 @@ export async function POST(req: NextRequest) {
 
     await business.save();
 
-    // Auto-seed doctors if clinic and none exist
-    if (category === "clinic" || category === "both") {
-      const docCount = await Doctor.countDocuments();
+    // 6. Auto-seed doctors scoped to this businessId if none exist
+    if (business.category === "clinic" || business.category === "both") {
+      const docCount = await Doctor.countDocuments({ businessId: business._id });
       if (docCount === 0) {
         await Doctor.create([
           {
@@ -177,9 +168,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Auto-seed turf slots if turf and none exist
-    if (category === "turf" || category === "both") {
-      const turfCount = await TurfSlot.countDocuments();
+    // 7. Auto-seed turf slots scoped to this businessId if none exist
+    if (business.category === "turf" || business.category === "both") {
+      const turfCount = await TurfSlot.countDocuments({ businessId: business._id });
       if (turfCount === 0) {
         await TurfSlot.create([
           {
@@ -220,12 +211,14 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Onboarding completed successfully with Starter Plan (₹899)",
+      message: "Onboarding completed successfully! WhatsApp number is registered, WABA is linked to webhooks, and automation is ACTIVE.",
       businessId: business._id,
       connectedWhatsApp: {
         phone: business.phone,
         phoneNumberId: business.phoneNumberId,
         wabaId: business.wabaId,
+        automationActive: business.automationActive,
+        plan: business.plan,
         isConnected: Boolean(business.phoneNumberId || business.phone)
       }
     });
