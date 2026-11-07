@@ -2,41 +2,39 @@
 
 import React, { useState } from "react";
 import { FiCheck } from "react-icons/fi";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 const PricingSection = () => {
   const [isYearly, setIsYearly] = useState(false);
+  const { data: session } = useSession();
   const router = useRouter();
 
   const plans = [
     {
       name: "Starter",
-      description: "Perfect for clinics and turfs just getting started with WhatsApp automation.",
-      priceMonthly: "899",
-      priceYearly: "719",
+      description: "Perfect for small businesses just getting started.",
+      priceMonthly: "999",
+      priceYearly: "799",
       features: [
         "Up to 2,000 Contacts",
-        "2,500 Free Messages",
-        "1 WhatsApp Business Number",
-        "Clinic & Turf Automations",
-        "Live Booking & Calendar Sync",
-        "Instant Dynamic Slot Exclusion",
-        "Automated 30-Min Match Reminders",
-        "Email & Chat Support"
+        "1 WhatsApp Number",
+        "Basic Automations",
+        "Email Support",
       ],
-      buttonText: "Get Started Now",
+      buttonText: "Start Free Trial",
       popular: false,
     },
     {
       name: "Growth",
-      description: "For growing facilities that need more capacity and power.",
+      description: "For growing businesses that need more power.",
       priceMonthly: "1,499",
       priceYearly: "1,199",
       features: [
         "Up to 10,000 Contacts",
         "2 WhatsApp Numbers",
-        "Advanced Multi-Doctor & Pitch Automations",
-        "CRM & Contact Tagging",
+        "Advanced Automations",
+        "CRM & Pipeline",
         "Priority Support",
       ],
       buttonText: "Start Free Trial",
@@ -44,14 +42,14 @@ const PricingSection = () => {
     },
     {
       name: "Business",
-      description: "For busy clinics and multi-turf arenas scaling operations.",
+      description: "For businesses looking to scale operations.",
       priceMonthly: "2,999",
       priceYearly: "2,399",
       features: [
         "Up to 50,000 Contacts",
         "5 WhatsApp Numbers",
-        "Custom Automated Flows",
-        "Advanced Analytics & Exports",
+        "Advanced Automations",
+        "CRM & Pipeline",
         "Custom Integrations",
         "Priority Support",
       ],
@@ -60,14 +58,16 @@ const PricingSection = () => {
     },
     {
       name: "Enterprise",
-      description: "For enterprise sports chains & hospital networks.",
+      description: "For large businesses with custom needs.",
       priceMonthly: "Custom",
       priceYearly: "Custom",
       features: [
         "Unlimited Contacts",
         "Unlimited WhatsApp Numbers",
+        "Custom Automations",
+        "Advanced Integrations",
         "Dedicated Account Manager",
-        "Custom SLA & 24/7 Phone Support",
+        "24/7 Premium Support",
       ],
       buttonText: "Contact Sales",
       popular: false,
@@ -76,17 +76,21 @@ const PricingSection = () => {
 
   return (
     <section id="pricing" className="py-24 bg-[#FAFAFA] relative overflow-hidden font-sans">
+      
+      {/* Subtle Background Glow for MNC feel */}
       <div className="absolute top-0 inset-x-0 h-[500px] bg-gradient-to-b from-gray-100 to-transparent pointer-events-none" />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        
         <div className="text-center max-w-3xl mx-auto mb-20">
           <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 tracking-tight">
             Plans that scale with you
           </h2>
           <p className="text-lg text-gray-500 mb-10">
-            Simple, transparent pricing. Connect your own WhatsApp number and start automating in 2 minutes.
+            Simple, transparent pricing. No hidden fees. Cancel anytime.
           </p>
           
+          {/* Enterprise Grade Toggle */}
           <div className="inline-flex items-center p-1 bg-gray-200/50 rounded-full border border-gray-200/80 backdrop-blur-sm">
             <button 
               onClick={() => setIsYearly(false)}
@@ -139,7 +143,11 @@ const PricingSection = () => {
               
               <button 
                 onClick={() => {
-                  router.push(`/onboarding?plan=${plan.name.toLowerCase()}`);
+                  if (!session) {
+                    router.push('/login');
+                  } else {
+                    console.log('Proceed to trial');
+                  }
                 }}
                 className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all duration-200 shadow-sm ${
                   plan.popular 
@@ -152,7 +160,7 @@ const PricingSection = () => {
 
               <hr className="my-8 border-gray-100" />
               
-              <p className="text-xs font-semibold tracking-wider text-gray-900 uppercase mb-4 mt-auto">What&apos;s included</p>
+              <p className="text-xs font-semibold tracking-wider text-gray-900 uppercase mb-4 mt-auto">What's included</p>
               
               <ul className="space-y-4 flex-1">
                 {plan.features.map((feature, idx) => (
@@ -162,9 +170,11 @@ const PricingSection = () => {
                   </li>
                 ))}
               </ul>
+              
             </div>
           ))}
         </div>
+        
       </div>
     </section>
   );

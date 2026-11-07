@@ -18,7 +18,7 @@ const LogoTicker = () => {
     <section className="py-10 bg-white border-y border-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <p className="text-center text-sm font-medium text-gray-500 mb-8 uppercase tracking-wider">
-          Trusted by clinics, turf arenas &amp; fast-growing businesses
+          Trusted by growing businesses
         </p>
         <div className="overflow-hidden flex w-full relative group">
           <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>

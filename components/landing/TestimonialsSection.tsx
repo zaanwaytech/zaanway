@@ -8,36 +8,44 @@ const TestimonialsSection = () => {
   const testimonials = [
     {
       id: 1,
-      content: "Fixvil WhatsApp automation transformed our clinic. Patients book Dr. Sarah and Dr. Ahmed directly via WhatsApp. Double-booking is 100% prevented!",
-      author: "Dr. Ramesh K.",
-      role: "Director, Sol Clinic",
+      content: "Zaanway's automation has transformed our business. We save 20+ hours every week and our response time is faster than ever!",
+      author: "Ramesh K.",
+      role: "Owner, ABC Traders",
       avatarSeed: "20",
       rating: 5.0
     },
     {
       id: 2,
-      content: "Our turf pitch bookings skyrocketed. Players love getting the interactive slot buttons and the automated 30-minute reminder before kickoff!",
-      author: "Farhan M.",
-      role: "Manager, Champions Turf Arena",
+      content: "Their WhatsApp automation and AI agents are game-changers. Highly recommended for any growing business looking to scale efficiently.",
+      author: "Priya N.",
+      role: "Marketing Head, TechNova",
       avatarSeed: "45",
       rating: 5.0
     },
     {
       id: 3,
-      content: "The Starter plan at ₹899 gave us 2,000 contacts and 2,500 messages with the official Meta API. Instant replies and zero delay!",
+      content: "Professional team, great support, and amazing results. Our sales have increased by 2x within just the first three months of implementation!",
       author: "Anas P.",
-      role: "Founder, GreenLeaf Wellness",
+      role: "CEO, GreenLeaf Organics",
       avatarSeed: "12",
       rating: 5.0
     },
     {
       id: 4,
-      content: "Connecting our own WhatsApp Business number was effortless. Our customers see our business brand, never any third-party numbers.",
-      author: "Priya N.",
-      role: "Operations Head, HealthFirst",
+      content: "The custom workflows they built for us are flawless. It feels like we hired an entire operations team, but without the massive overhead.",
+      author: "Sarah L.",
+      role: "Operations Manager, FastTrack",
       avatarSeed: "9",
       rating: 5.0
-    }
+    },
+    {
+      id: 5,
+      content: "Incredible service. We went from chaotic spreadsheets to a perfectly automated CRM in just days. The visibility we have now is unbelievable.",
+      author: "David M.",
+      role: "Founder, Peak Solutions",
+      avatarSeed: "2",
+      rating: 5.0
+    },
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -47,7 +55,10 @@ const TestimonialsSection = () => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
+    
+    // Initial check
     handleResize();
+    
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -64,15 +75,18 @@ const TestimonialsSection = () => {
     );
   };
 
+  // Optional: Auto-play functionality
   useEffect(() => {
     const interval = setInterval(() => {
       nextTestimonial();
-    }, 4500);
+    }, 4000);
     return () => clearInterval(interval);
   }, [currentIndex]);
 
   const getCardStyle = (index: number) => {
     const difference = index - currentIndex;
+    
+    // Determine standard positions for wrap-around
     let offset = difference;
     if (difference > testimonials.length / 2) {
       offset = difference - testimonials.length;
@@ -81,11 +95,17 @@ const TestimonialsSection = () => {
     }
 
     const isCenter = offset === 0;
+    
+    // On mobile, reduce translation to avoid horizontal scroll and overlap nicely
     const translateMultiplier = isMobile ? 35 : 65;
+    
+    // Exact overlap matching the image
     const scale = isCenter ? 1 : isMobile ? 0.9 : 0.85;
     const translateX = offset * translateMultiplier; 
     const zIndex = isCenter ? 20 : 10 - Math.abs(offset);
-    const visibleCards = 1; 
+    
+    // Show less cards on mobile to prevent clutter
+    const visibleCards = isMobile ? 1 : 1; 
     const opacity = Math.abs(offset) > visibleCards ? 0 : 1; 
 
     return {
@@ -104,15 +124,17 @@ const TestimonialsSection = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-8 md:mb-16">
         <div className="text-center max-w-3xl mx-auto">
           <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
-            Loved by Clinics &amp; Turfs
+            Loved by Businesses
           </h2>
           <p className="text-base md:text-lg text-gray-600">
-            Real feedback from businesses running on Fixvil&apos;s WhatsApp automation.
+            See what our customers have to say about us.
           </p>
         </div>
       </div>
 
       <div className="relative w-full max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center min-h-[500px] px-2 md:px-12">
+        
+        {/* Navigation Buttons for Desktop (Absolute sides) */}
         <button
           onClick={prevTestimonial}
           className="hidden md:flex absolute left-4 md:left-8 z-30 w-12 h-12 md:w-14 md:h-14 items-center justify-center rounded-full bg-white text-emerald-600 border border-emerald-100 shadow-xl hover:bg-emerald-50 hover:scale-110 transition-all duration-300"
@@ -129,6 +151,7 @@ const TestimonialsSection = () => {
           <FaChevronRight className="w-5 h-5 mr-[-2px]" />
         </button>
 
+        {/* Carousel Cards */}
         <div className="relative w-full max-w-[300px] sm:max-w-[360px] md:max-w-[420px] h-[440px] md:h-[480px] flex justify-center items-center mt-4 md:mt-0">
           <AnimatePresence initial={false}>
             {testimonials.map((testimonial, index) => {
@@ -177,7 +200,7 @@ const TestimonialsSection = () => {
                   </div>
                   
                   <p className="text-gray-600 text-sm md:text-base leading-relaxed line-clamp-4 md:line-clamp-5">
-                    &ldquo;{testimonial.content}&rdquo;
+                    "{testimonial.content}"
                   </p>
                 </motion.div>
               );
@@ -185,6 +208,7 @@ const TestimonialsSection = () => {
           </AnimatePresence>
         </div>
 
+        {/* Navigation Buttons for Mobile (Below Cards) */}
         <div className="flex md:hidden gap-6 mt-12 z-30">
           <button
             onClick={prevTestimonial}
@@ -201,9 +225,11 @@ const TestimonialsSection = () => {
             <FaChevronRight className="w-4 h-4 mr-[-2px]" />
           </button>
         </div>
+        
       </div>
     </section>
   );
 };
 
 export default TestimonialsSection;
+
