@@ -222,7 +222,14 @@ const Navbar = () => {
             onClick={() => setMobileMenuOpen(false)}
             className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
           >
-            WhatsApp API
+            WhatsApp
+          </Link>
+          <Link
+            href="/solutions/instagram"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
+          >
+            Instagram
           </Link>
           <Link
             href="/pricing"
@@ -230,6 +237,13 @@ const Navbar = () => {
             className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
           >
             Pricing
+          </Link>
+          <Link
+            href="/about"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
+          >
+            About Us
           </Link>
           <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
             <Link

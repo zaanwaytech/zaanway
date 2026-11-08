@@ -448,7 +448,7 @@ const InstagramHero = () => {
                         <div className="p-4 bg-white shrink-0">
                            <div className="border border-gray-300 rounded-full py-2.5 px-4 flex items-center gap-3">
                              <FiHeart className="w-6 h-6 text-gray-900" />
-                             <input type="text" placeholder="Message..." className="flex-1 outline-none text-sm" disabled />
+                             <input type="text" placeholder="Message..." className="flex-1 outline-none text-sm bg-transparent text-gray-800 placeholder:text-gray-400" disabled />
                            </div>
                         </div>
                       </motion.div>

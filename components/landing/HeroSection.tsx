@@ -280,7 +280,7 @@ const HeroSection = () => {
   }, [step, activeTab]);
 
   return (
-    <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 overflow-hidden bg-[#f4f7f6]">
+    <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 overflow-hidden bg-[#f4f7f6] text-gray-900">
       <style dangerouslySetInnerHTML={{
         __html: `
         @keyframes fadeIn {
@@ -346,7 +346,7 @@ const HeroSection = () => {
                 {/* Dynamic Island */}
                 <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-[85px] h-[26px] bg-black rounded-[14px] z-50"></div>
 
-                <div className="flex-1 flex flex-col h-full bg-[#f9fafb] relative overflow-hidden rounded-[32px]">
+                <div className="flex-1 flex flex-col h-full bg-[#f9fafb] text-gray-900 relative overflow-hidden rounded-[32px]">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeTab}
@@ -427,10 +427,10 @@ const HeroSection = () => {
               <div className="absolute -inset-2 bg-gradient-to-tr from-[#059669]/20 via-emerald-400/10 to-teal-500/20 rounded-3xl blur-2xl opacity-70 pointer-events-none"></div>
 
               {/* App Window Container */}
-              <div className="relative w-full aspect-[1.55/1] bg-white rounded-2xl border border-gray-200/80 shadow-[0_35px_100px_-15px_rgba(0,0,0,0.25)] overflow-hidden flex flex-col z-40 transform hover:scale-[1.01] transition-transform duration-500">
+              <div className="relative w-full aspect-[1.55/1] bg-white text-gray-900 rounded-2xl border border-gray-200/80 shadow-[0_35px_100px_-15px_rgba(0,0,0,0.25)] overflow-hidden flex flex-col z-40 transform hover:scale-[1.01] transition-transform duration-500">
 
                 {/* Main Dashboard UI Area */}
-                <div className="flex-1 flex overflow-hidden bg-white">
+                <div className="flex-1 flex overflow-hidden bg-white text-gray-900">
 
                   {/* Dashboard Sidebar */}
                   <div className="w-[185px] bg-[#f8fafc] border-r border-gray-100 flex flex-col shrink-0 py-4 px-3">
@@ -471,7 +471,7 @@ const HeroSection = () => {
                   </div>
 
                   {/* Dashboard Main View Area */}
-                  <div className="flex-1 flex flex-col h-full bg-[#f9fafb] relative overflow-hidden">
+                  <div className="flex-1 flex flex-col h-full bg-[#f9fafb] text-gray-900 relative overflow-hidden">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={activeTab}

@@ -4,8 +4,15 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
+:root {
+  color-scheme: light;
+  supported-color-schemes: light;
+}
+
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+  background-color: #f8fafc;
 }
 
 body {
@@ -13,6 +20,32 @@ body {
   background: #f8fafc;
   color: #111827;
   font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* Ensure form elements maintain proper light styling and text contrast across all devices */
+input, select, textarea, button {
+  color-scheme: light;
+}
+
+input, select, textarea {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+/* Prevent browser forced dark mode / auto dark theme from distorting the UI */
+@media (prefers-color-scheme: dark) {
+  :root,
+  html,
+  body {
+    color-scheme: light !important;
+    background-color: #f8fafc !important;
+    color: #111827 !important;
+  }
+
+  input, select, textarea, button {
+    color-scheme: light !important;
+  }
 }
 
 a {
