@@ -172,7 +172,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 overflow-y-auto p-6 lg:p-10">
+        <div className={`flex-1 overflow-hidden ${pathname === "/dashboard/inbox" ? "p-0 h-full" : "overflow-y-auto p-6 lg:p-10"}`}>
           {children}
         </div>
       </main>

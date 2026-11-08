@@ -7,6 +7,9 @@ import { sendWhatsAppText } from "@/lib/whatsapp";
 export async function GET() {
   try {
     await connectDB();
+    const activeBusiness = (await Business.findOne({ status: "active" }).lean()) || (await Business.findOne().lean());
+    const connectedNumber = activeBusiness?.phone || "+447974904959";
+
     const conversations = await Conversation.find().sort({ lastMessageTime: -1 }).lean();
 
     const formatted = conversations.map((c: any) => {
@@ -14,6 +17,7 @@ export async function GET() {
       return {
         id: c._id,
         phone: c.customerPhone,
+        connectedNumber: connectedNumber,
         name: c.customerName || `Customer +${c.customerPhone?.slice(-4) || "0000"}`,
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(c.customerName || "Customer")}&background=d1fae5&color=065f46`,
         lastMessage: lastMsg?.text || c.lastMessage || "Hello!",
@@ -26,15 +30,16 @@ export async function GET() {
           sender: m.sender,
           text: m.text,
           time: new Date(m.timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          type: m.type
+          type: m.type,
+          isAutoReplied: m.sender === "agent" || m.sender === "bot"
         }))
       };
     });
 
-    return NextResponse.json({ success: true, data: formatted });
+    return NextResponse.json({ success: true, connectedNumber, data: formatted });
   } catch (error: any) {
     console.error("Inbox GET error:", error);
-    return NextResponse.json({ success: true, data: [] });
+    return NextResponse.json({ success: true, connectedNumber: "+447974904959", data: [] });
   }
 }
 

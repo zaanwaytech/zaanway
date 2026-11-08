@@ -48,6 +48,22 @@ input, select, textarea {
   }
 }
 
+/* WhatsApp Doodle Wallpaper Pattern */
+.wa-chat-bg-light {
+  background-color: #efeae2;
+  background-image: 
+    radial-gradient(#d4cec3 1px, transparent 1px),
+    radial-gradient(#d4cec3 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.wa-chat-bg-dark,
+.wa-dark-wallpaper {
+  background-color: #0b141a;
+  background-image: url("data:image/svg+xml,%3Csvg width='400' height='400' viewBox='0 0 400 400' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath opacity='0.05' d='M50 30h20v20H50zM120 80c0-10 8-18 18-18s18 8 18 18-8 18-18 18-18-8-18-18zm150 20l15-15 15 15-15 15-15-15zm-80 120c0-15 12-27 27-27s27 12 27 27-12 27-27 27-27-12-27-27zm180 50h30v15h-30zM70 280c-5 0-10-5-10-10v-30c0-5 5-10 10-10h40c5 0 10 5 10 10v30c0 5-5 10-10 10H70zm240 70c0-8 7-15 15-15s15 7 15 15-7 15-15 15-15-7-15-15z' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle opacity='0.045' cx='320' cy='150' r='14' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath opacity='0.05' d='M220 50c-6 0-12 3-15 8-3-5-9-8-15-8-10 0-18 8-18 18 0 16 28 32 33 34 5-2 33-18 33-34 0-10-8-18-18-18z' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath opacity='0.045' d='M40 180l20-10v20zM350 320c-8 0-14 6-14 14s6 14 14 14 14-6 14-14-6-14-14-14zM160 340h40v15h-40z' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E");
+}
+
 a {
   text-decoration: none;
 }
