@@ -37,14 +37,11 @@ const Navbar = () => {
           className="flex items-center gap-2.5 group shrink-0"
           aria-label="Fixvil Home"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center p-1.5 shadow-xs group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center overflow-hidden shadow-xs group-hover:scale-105 transition-transform">
             <img
-              src="/fixvil_logo.png"
+              src="/logo/Logo.jpeg"
               alt="Fixvil"
-              onError={(e) => {
-                e.currentTarget.src = "/fixvil_logo.svg";
-              }}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover"
             />
           </div>
           <span className="font-extrabold text-lg sm:text-xl text-gray-900 tracking-tight hidden xs:inline-block">

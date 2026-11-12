@@ -22,8 +22,210 @@ import {
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 
-// Conversations structured and styled matching the Hero Section's WhatsApp UI/UX
+// 14 Conversations matching the exact Fixvil Dashboard Inbox screenshot
 const INITIAL_CONVERSATIONS = [
+  {
+    id: "conv_test_user",
+    name: "Test User",
+    phone: "8943139694",
+    avatarInitials: "TE",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "👋 Welcome to Fixvil! We provide seamless automa...",
+    time: "11:05 AM",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "tu_1",
+        sender: "user",
+        text: "hi",
+        time: "11:05 AM",
+        type: "text",
+      },
+      {
+        id: "tu_2",
+        sender: "bot",
+        text: "👋 Welcome to Fixvil!\n\nWe provide seamless automated bookings and inquiries.\n• Type *'doctor'* for Clinic appointments.\n• Type *'turf'* for Turf match slots.\n• Type *'timing'* for working hours.",
+        time: "11:05 AM",
+        type: "text",
+        options: ["Doctor Booking", "Turf Slots", "Operating Hours"],
+      },
+    ],
+  },
+  {
+    id: "conv_tilde",
+    name: "~",
+    phone: "919847231823",
+    avatarInitials: "~",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "*Booking Confirmed!* 🎟️ *Booking ID:* #CLN-7...",
+    time: "11:36 AM",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "td_1",
+        sender: "user",
+        text: "Need doctor consultation appointment",
+        time: "11:35 AM",
+        type: "text",
+      },
+      {
+        id: "td_2",
+        sender: "bot",
+        isConfirmed: true,
+        confirmTitle: "Booking Confirmed! 🎟️",
+        text: "*Booking Confirmed!* 🎟️ *Booking ID:* #CLN-7892\nDr. Faouzan (Cardiology) - Tomorrow 10:30 AM.\nLocation: Sol Clinic Central.",
+        time: "11:36 AM",
+        type: "confirmed",
+      },
+    ],
+  },
+  {
+    id: "conv_fauzan",
+    name: "fauzan",
+    phone: "919188111585",
+    avatarInitials: "FA",
+    avatarBg: "#059669",
+    status: "manual",
+    lastMessage: "Hello!",
+    time: "Today",
+    unread: 0,
+    isAutomated: false,
+    messages: [
+      {
+        id: "fz_1",
+        sender: "user",
+        text: "Hello!",
+        time: "10:14 AM",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_wa_player",
+    name: "WhatsApp Patient/Player",
+    phone: "919876543218",
+    avatarInitials: "WH",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "⏰ *Friendly Reminder: Your Turf Match is in 30 Minut...",
+    time: "12:18 AM",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "wp_1",
+        sender: "user",
+        text: "Match status check for tonight",
+        time: "12:15 AM",
+        type: "text",
+      },
+      {
+        id: "wp_2",
+        sender: "bot",
+        text: "⏰ *Friendly Reminder: Your Turf Match is in 30 Minutes!*\nPitch: Main Arena (7v7)\nSlot: 08:00 PM - 09:00 PM\nPlease report 10 minutes prior.",
+        time: "12:18 AM",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_cust_4903",
+    name: "Customer +4903",
+    phone: "919288234903",
+    avatarInitials: "CU",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "Thanks for your message! Our automated engine is ...",
+    time: "07:43 AM",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "c4903_1",
+        sender: "user",
+        text: "Inquiry regarding pricing plans",
+        time: "07:42 AM",
+        type: "text",
+      },
+      {
+        id: "c4903_2",
+        sender: "bot",
+        text: "Thanks for your message! Our automated engine is here 24/7. Starter plan starts at ₹899/month with unlimited automation.",
+        time: "07:43 AM",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_arafahhh",
+    name: "Arafahhh",
+    phone: "919061449539",
+    avatarInitials: "AR",
+    avatarBg: "#059669",
+    status: "manual",
+    lastMessage: "Hi",
+    time: "07:17 PM",
+    unread: 0,
+    isAutomated: false,
+    messages: [
+      {
+        id: "ar_1",
+        sender: "user",
+        text: "Hi",
+        time: "07:17 PM",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_midlaj_turf",
+    name: "Muhammed Midlaj",
+    phone: "919633863256",
+    avatarInitials: "MM",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "⚽ Slot 7:00 PM - 8:00 PM locked in tonight at Jalal Turf!",
+    time: "Today",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "turf_1",
+        sender: "user",
+        text: "Hi, is the 7 PM turf slot available tonight?",
+        time: "04:08 PM",
+        type: "text",
+      },
+      {
+        id: "turf_2",
+        sender: "bot",
+        text: "👍 Welcome to Jalal Turf! Slot 7:00 PM - 8:00 PM is currently available. Would you like to reserve?",
+        time: "04:09 PM",
+        type: "options",
+        options: ["Confirm 7 PM Slot", "Check Other Slots"],
+      },
+      {
+        id: "turf_3",
+        sender: "user",
+        text: "Confirm 7 PM Slot",
+        time: "04:09 PM",
+        type: "text",
+      },
+      {
+        id: "turf_4",
+        sender: "bot",
+        isConfirmed: true,
+        confirmTitle: "Booking Reserved! ⚽",
+        text: "⚽ Slot 7:00 PM - 8:00 PM locked in tonight at Jalal Turf! Enjoy your match.",
+        time: "04:09 PM",
+        type: "confirmed",
+      },
+    ],
+  },
   {
     id: "conv_clinic_booking",
     name: "Customer +4959",
@@ -85,56 +287,11 @@ const INITIAL_CONVERSATIONS = [
     ],
   },
   {
-    id: "conv_midlaj_turf",
-    name: "Muhammed Midlaj",
-    phone: "919633863256",
-    avatarInitials: "MM",
-    avatarBg: "#047857",
-    status: "auto-replied",
-    lastMessage: "👍 Welcome to Jalal Turf! Slot 7:00 PM is reserved.",
-    time: "04:09 PM",
-    unread: 0,
-    isAutomated: true,
-    messages: [
-      {
-        id: "turf_1",
-        sender: "user",
-        text: "Hi, is the 7 PM turf slot available tonight?",
-        time: "04:08 PM",
-        type: "text",
-      },
-      {
-        id: "turf_2",
-        sender: "bot",
-        text: "👍 Welcome to Jalal Turf! Slot 7:00 PM is currently available. Would you like to reserve?",
-        time: "04:09 PM",
-        type: "options",
-        options: ["Confirm 7 PM Slot", "Check Other Slots"],
-      },
-      {
-        id: "turf_3",
-        sender: "user",
-        text: "Confirm 7 PM Slot",
-        time: "04:09 PM",
-        type: "text",
-      },
-      {
-        id: "turf_4",
-        sender: "bot",
-        isConfirmed: true,
-        confirmTitle: "Booking Reserved! ⚽",
-        text: "Your slot for 7:00 PM tonight at Jalal Turf is locked in. Enjoy your match!",
-        time: "04:09 PM",
-        type: "confirmed",
-      },
-    ],
-  },
-  {
     id: "conv_jalal_cardio",
     name: "Jalal",
     phone: "917907343387",
     avatarInitials: "JA",
-    avatarBg: "#0d9488",
+    avatarBg: "#059669",
     status: "auto-replied",
     lastMessage: "🎉 *Booking Confirmed!* 🎟️ *Booking ID:* #CL-8491",
     time: "08:55 AM",
@@ -164,7 +321,7 @@ const INITIAL_CONVERSATIONS = [
     name: "Suhaib",
     phone: "919048262661",
     avatarInitials: "SU",
-    avatarBg: "#15803d",
+    avatarBg: "#059669",
     status: "auto-replied",
     lastMessage: "Thanks for your message! Our automated engine is here 24/7...",
     time: "01:43 PM",
@@ -188,41 +345,13 @@ const INITIAL_CONVERSATIONS = [
     ],
   },
   {
-    id: "conv_cust_4903",
-    name: "Customer +4903",
-    phone: "919288234903",
-    avatarInitials: "C+",
-    avatarBg: "#059669",
-    status: "auto-replied",
-    lastMessage: "Thanks for your message! Our automated engine is here 24/7...",
-    time: "07:43 AM",
-    unread: 1,
-    isAutomated: true,
-    messages: [
-      {
-        id: "c4903_1",
-        sender: "user",
-        text: "Hi, sending inquiry for pricing packages.",
-        time: "07:42 AM",
-        type: "text",
-      },
-      {
-        id: "c4903_2",
-        sender: "bot",
-        text: "Thanks for your message! Our automated engine is here 24/7. Starter plan starts at ₹899/month with unlimited automation.",
-        time: "07:43 AM",
-        type: "text",
-      },
-    ],
-  },
-  {
     id: "conv_cust_2058",
     name: "Customer +2058",
     phone: "919833392058",
     avatarInitials: "C+",
-    avatarBg: "#16a34a",
+    avatarBg: "#059669",
     status: "auto-replied",
-    lastMessage: "Thanks for your message! Our automated engine is here 24/7...",
+    lastMessage: "Can I connect my WhatsApp number with Fixvil?",
     time: "11:35 AM",
     unread: 0,
     isAutomated: true,
@@ -243,60 +372,126 @@ const INITIAL_CONVERSATIONS = [
       },
     ],
   },
+  {
+    id: "conv_dr_clinic",
+    name: "Dr. Faouzan Clinic",
+    phone: "918714103289",
+    avatarInitials: "DF",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "Appointment schedule generated for Cardiology.",
+    time: "Yesterday",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "df_1",
+        sender: "bot",
+        text: "Daily Cardiology appointments scheduled for 5 patients.",
+        time: "Yesterday",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_jalal_arena",
+    name: "Jalal Arena Turf",
+    phone: "919633863250",
+    avatarInitials: "JT",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "Match floodlight slots updated for 8:00 PM.",
+    time: "Yesterday",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "jt_1",
+        sender: "bot",
+        text: "Match floodlight slots updated for 8:00 PM evening prime.",
+        time: "Yesterday",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "conv_fixvil_sup",
+    name: "Fixvil Support",
+    phone: "918000000000",
+    avatarInitials: "FS",
+    avatarBg: "#059669",
+    status: "auto-replied",
+    lastMessage: "WhatsApp Cloud API line connected successfully.",
+    time: "Yesterday",
+    unread: 0,
+    isAutomated: true,
+    messages: [
+      {
+        id: "fs_1",
+        sender: "bot",
+        text: "Welcome to Fixvil WhatsApp Cloud Engine. Your webhook and line are active.",
+        time: "Yesterday",
+        type: "text",
+      },
+    ],
+  },
 ];
 
 export default function InboxPage() {
   const [conversations, setConversations] = useState<any[]>(INITIAL_CONVERSATIONS);
   const [activeChat, setActiveChat] = useState<any>(INITIAL_CONVERSATIONS[0]);
-  const [connectedNumber, setConnectedNumber] = useState("+447974904959");
-  const [filter, setFilter] = useState<"all" | "unread" | "auto">("all");
-  const [searchTerm, setSearchTerm] = useState("");
   const [inputText, setInputText] = useState("");
-  const [sending, setSending] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filter, setFilter] = useState<"all" | "unread" | "auto">("all");
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
+  const [sending, setSending] = useState(false);
+  const [connectedNumber, setConnectedNumber] = useState<string>("8943139694");
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
-  // Sync API conversations & connected WhatsApp line
+  // Poll for real conversations or live WhatsApp webhook messages
   const fetchConversations = async () => {
     try {
-      const res = await fetch("/api/inbox");
+      const res = await fetch("/api/conversations");
       if (res.ok) {
-        const json = await res.json();
-        if (json.connectedNumber) {
-          setConnectedNumber(json.connectedNumber);
-        }
-        if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-          const apiChats = json.data.map((c: any) => ({
-            ...c,
-            avatarInitials: c.name?.slice(0, 2).toUpperCase() || "C+",
+        const data = await res.json();
+        if (data.conversations && data.conversations.length > 0) {
+          const liveList = data.conversations.map((c: any) => ({
+            id: c._id || c.id,
+            name: c.userName || c.name || `Customer +${c.userPhone?.slice(-4) || "Cust"}`,
+            phone: c.userPhone || c.phone || "8943139694",
+            avatarInitials: (c.userName || "CU").slice(0, 2).toUpperCase(),
             avatarBg: "#059669",
-            isAutomated: c.status === "auto-replied",
-            messages: c.messages && c.messages.length > 0 ? c.messages.map((m: any) => ({
-              ...m,
+            status: c.status || "auto-replied",
+            lastMessage: c.lastMessage || "Live message received",
+            time: c.updatedAt
+              ? new Date(c.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              : "Just now",
+            unread: c.unreadCount || 0,
+            isAutomated: true,
+            messages: (c.messages || []).map((m: any) => ({
+              id: m._id || m.id || Math.random().toString(),
               sender: m.sender === "user" ? "user" : "bot",
-            })) : [
-              {
-                id: "init_1",
-                sender: "bot",
-                text: c.lastMessage || "Welcome to Fixvil! How can we assist you today?",
-                time: c.time || "10:00 AM",
-                type: "text",
-              }
-            ]
+              text: m.text || m.content || "",
+              time: m.timestamp
+                ? new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                : "10:00 AM",
+              type: "text",
+            })),
           }));
 
           setConversations((prev) => {
-            const combined = [...prev];
-            apiChats.forEach((apiChat: any) => {
-              const idx = combined.findIndex(c => c.id === apiChat.id || c.phone === apiChat.phone);
-              if (idx >= 0) {
-                combined[idx] = { ...combined[idx], ...apiChat };
-              } else {
-                combined.unshift(apiChat);
+            const merged = [...liveList];
+            INITIAL_CONVERSATIONS.forEach((init) => {
+              if (!merged.some((m) => m.phone === init.phone || m.id === init.id)) {
+                merged.push(init);
               }
             });
-            return combined;
+            return merged;
           });
+        }
+
+        if (data.activeLine) {
+          setConnectedNumber(data.activeLine);
         }
       }
     } catch (e) {
@@ -306,7 +501,7 @@ export default function InboxPage() {
 
   useEffect(() => {
     fetchConversations();
-    const interval = setInterval(fetchConversations, 8000);
+    const interval = setInterval(fetchConversations, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -329,7 +524,6 @@ export default function InboxPage() {
       type: "text",
     };
 
-    // Automated engine follow-up response
     const botResponse = {
       id: `bot_${Date.now() + 1}`,
       sender: "bot",
@@ -373,13 +567,12 @@ export default function InboxPage() {
     const currentTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const newMsg = {
       id: `msg_${Date.now()}`,
-      sender: "bot",
+      sender: "user", // sent from agent side displayed in light green WhatsApp bubble
       text: messageText,
       time: currentTime,
       type: "text",
     };
 
-    // Update active chat locally
     setActiveChat((prev: any) => ({
       ...prev,
       messages: [...(prev?.messages || []), newMsg],
@@ -401,40 +594,41 @@ export default function InboxPage() {
     );
 
     try {
-      if (activeChat.phone) {
-        await fetch("/api/inbox", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            conversationId: activeChat.id,
-            phone: activeChat.phone,
-            text: messageText,
-          }),
-        });
-      }
+      await fetch("/api/whatsapp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: activeChat.phone,
+          message: messageText,
+          conversationId: activeChat.id,
+        }),
+      });
     } catch (err) {
-      console.error("Error sending message:", err);
+      console.error("Failed to push manual message:", err);
     } finally {
       setSending(false);
     }
   };
 
+  // Filter conversations
   const filteredConversations = conversations.filter((c) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      (c.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (c.phone || "").includes(searchTerm) ||
-      (c.lastMessage || "").toLowerCase().includes(searchTerm.toLowerCase());
+      (c.name && c.name.toLowerCase().includes(q)) ||
+      (c.phone && c.phone.includes(q)) ||
+      (c.lastMessage && c.lastMessage.toLowerCase().includes(q));
+
     if (!matchesSearch) return false;
-    if (filter === "unread") return (c.unread || 0) > 0;
-    if (filter === "auto") return c.status === "auto-replied" || c.isAutomated;
+    if (filter === "unread") return c.unread > 0;
+    if (filter === "auto") return c.isAutomated || c.status === "auto-replied";
     return true;
   });
 
   return (
-    <div className="h-full w-full flex bg-white overflow-hidden font-sans border-t border-gray-100">
+    <div className="h-full w-full flex bg-white overflow-hidden font-sans border-t border-gray-100 select-none">
       
       {/* ========================================================= */}
-      {/* 1. LEFT CONVERSATION LIST (Clean WhatsApp Business Sidebar) */}
+      {/* 1. LEFT CONVERSATION LIST (Clean WhatsApp Business Inbox) */}
       {/* ========================================================= */}
       <div
         className={`${
@@ -517,7 +711,7 @@ export default function InboxPage() {
         </div>
 
         {/* Conversation Items */}
-        <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
+        <div className="flex-1 overflow-y-auto divide-y divide-gray-100 [scrollbar-width:thin] [scrollbar-color:#e2e8f0_transparent]">
           {filteredConversations.map((chat) => {
             const isSelected = activeChat?.id === chat.id;
             return (
@@ -538,7 +732,7 @@ export default function InboxPage() {
                   className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shrink-0 mt-0.5 shadow-2xs"
                   style={{ backgroundColor: chat.avatarBg || "#059669" }}
                 >
-                  {chat.avatarInitials || "C+"}
+                  {chat.avatarInitials || "TE"}
                 </div>
 
                 {/* Info */}
@@ -555,7 +749,7 @@ export default function InboxPage() {
                   {/* Badges: Auto-replied & Connected Number */}
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                     {chat.status === "auto-replied" && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/70 text-emerald-800">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100/70 text-emerald-800">
                         <Bot className="w-2.5 h-2.5" />
                         Auto-Replied
                       </span>
@@ -583,7 +777,7 @@ export default function InboxPage() {
       </div>
 
       {/* ========================================================= */}
-      {/* 2. RIGHT CHAT CANVAS (Referenced from Hero Section UI/UX) */}
+      {/* 2. RIGHT CHAT CANVAS (Exact Matching User Screenshot)     */}
       {/* ========================================================= */}
       <div
         className={`${
@@ -592,7 +786,7 @@ export default function InboxPage() {
       >
         {activeChat ? (
           <>
-            {/* WhatsApp Top Header Bar */}
+            {/* Top WhatsApp Conversation Header */}
             <div className="h-16 px-5 bg-white border-b border-gray-200 flex items-center justify-between shrink-0 z-20 shadow-xs">
               <div className="flex items-center gap-3">
                 {/* Mobile Back Button */}
@@ -603,12 +797,12 @@ export default function InboxPage() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
 
-                {/* Avatar with Fixvil/Contact branding */}
+                {/* Avatar */}
                 <div
                   className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white shadow-xs"
                   style={{ backgroundColor: activeChat.avatarBg || "#059669" }}
                 >
-                  {activeChat.avatarInitials || "FV"}
+                  {activeChat.avatarInitials || "TE"}
                 </div>
 
                 <div>
@@ -635,7 +829,7 @@ export default function InboxPage() {
               {/* Action Buttons */}
               <div className="flex items-center gap-3">
                 <a
-                  href={`https://wa.me/${activeChat.phone.replace(/\D/g, "")}`}
+                  href={`https://wa.me/${activeChat.phone?.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs"
@@ -656,7 +850,7 @@ export default function InboxPage() {
               </div>
             </div>
 
-            {/* Chat Messages Canvas (Hero Section Light Dot Wallpaper) */}
+            {/* Chat Messages Canvas (WhatsApp Dot Wallpaper) */}
             <div
               className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 relative [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]"
               style={{
@@ -664,7 +858,7 @@ export default function InboxPage() {
                 backgroundSize: "20px 20px",
               }}
             >
-              {/* Date Pill (From Hero Section) */}
+              {/* Date Pill */}
               <div className="text-center my-2 shrink-0">
                 <span className="bg-[#e1f5fe] text-gray-600 text-xs px-3 py-1 rounded-lg shadow-2xs font-medium">
                   Today
@@ -684,7 +878,7 @@ export default function InboxPage() {
                 const isUser = msg.sender === "user";
 
                 if (isUser) {
-                  // Outgoing / User Message (Light Green Bubble exactly from Hero Section: #dcf8c6)
+                  // Outgoing / User Message (Classic Light Green WhatsApp Bubble: #dcf8c6)
                   return (
                     <div key={msg.id || idx} className="flex justify-end animate-[fadeIn_0.3s_ease-out]">
                       <div className="bg-[#dcf8c6] text-[#111b21] px-3.5 py-2 rounded-xl rounded-tr-none shadow-xs max-w-[85%] sm:max-w-[70%] text-[14.5px] leading-relaxed">
@@ -698,7 +892,7 @@ export default function InboxPage() {
                   );
                 }
 
-                // Incoming Bot / Automated Engine Message (White Card exactly from Hero Section)
+                // Incoming Bot / Automated Engine Message (Crisp White Card with Green Header)
                 return (
                   <div key={msg.id || idx} className="flex justify-start animate-[fadeIn_0.3s_ease-out]">
                     <div className="bg-white text-[#111b21] p-3.5 rounded-xl rounded-tl-none shadow-xs max-w-[85%] sm:max-w-[75%] text-[14.5px] border border-gray-100">
@@ -725,7 +919,7 @@ export default function InboxPage() {
                       {/* Message Content */}
                       <p className="mb-2 whitespace-pre-wrap leading-relaxed">{msg.text}</p>
 
-                      {/* Interactive Buttons (Exactly from HeroSection.tsx) */}
+                      {/* Interactive Buttons */}
                       {msg.options && msg.options.length > 0 && (
                         <div className="flex flex-col gap-1.5 border-t border-gray-100 pt-2 mt-2">
                           {msg.options.map((opt: string, optIdx: number) => (
@@ -746,7 +940,7 @@ export default function InboxPage() {
               <div ref={chatBottomRef} />
             </div>
 
-            {/* Bottom Reply Bar (Clean Light WhatsApp Bar) */}
+            {/* Bottom Reply Bar */}
             <form
               onSubmit={handleSendMessage}
               className="h-16 px-4 bg-[#f0f2f5] border-t border-gray-200 flex items-center gap-3 shrink-0 z-20"
@@ -754,7 +948,7 @@ export default function InboxPage() {
               <button
                 type="button"
                 className="text-gray-500 hover:text-gray-700 p-1.5 transition-colors"
-                title="Attach"
+                title="Attach document or media"
               >
                 <Paperclip className="w-5 h-5" />
               </button>
@@ -762,7 +956,7 @@ export default function InboxPage() {
               <button
                 type="button"
                 className="text-gray-500 hover:text-gray-700 p-1.5 transition-colors"
-                title="Emoji"
+                title="Insert emoji"
               >
                 <Smile className="w-5 h-5" />
               </button>

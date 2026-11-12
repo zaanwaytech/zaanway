@@ -23,6 +23,7 @@ export async function GET() {
         welcomeMessage: business.automations?.welcomeMessage || "👋 Welcome to Fixvil! How can we assist you today?",
         fallbackMessage: business.automations?.fallbackMessage || "Thanks for your message! Type 'hi' for options.",
         rules: business.automations?.rules || [],
+        industryItems: business.automations?.industryItems || [],
         automationActive: business.automationActive ?? true,
         whatsapp: {
           phone: business.phone || "",
@@ -70,6 +71,9 @@ export async function POST(req: NextRequest) {
     }
     if (body.rules !== undefined) {
       business.automations.rules = body.rules;
+    }
+    if (body.industryItems !== undefined) {
+      business.automations.industryItems = body.industryItems;
     }
     if (body.automationActive !== undefined) {
       business.automationActive = Boolean(body.automationActive);

@@ -9,7 +9,7 @@ export interface IAutomationRule {
 
 export interface IBusiness extends Document {
   name: string;
-  category: "clinic" | "turf" | "both";
+  category: string;
   phone?: string;
   phoneNumberId?: string;
   wabaId?: string;
@@ -25,6 +25,7 @@ export interface IBusiness extends Document {
     welcomeMessage: string;
     fallbackMessage: string;
     rules: IAutomationRule[];
+    industryItems?: any[];
   };
   settings?: {
     address?: string;
@@ -76,7 +77,7 @@ const defaultRules: IAutomationRule[] = [
 const BusinessSchema: Schema = new Schema(
   {
     name: { type: String, required: true, default: "Fixvil Client" },
-    category: { type: String, enum: ["clinic", "turf", "both"], default: "clinic" },
+    category: { type: String, default: "clinic" },
     phone: { type: String, default: "" },
     phoneNumberId: { type: String, default: "" },
     wabaId: { type: String, default: "" },
@@ -91,7 +92,8 @@ const BusinessSchema: Schema = new Schema(
     automations: {
       welcomeMessage: { type: String, default: defaultWelcome },
       fallbackMessage: { type: String, default: defaultFallback },
-      rules: { type: Array, default: defaultRules }
+      rules: { type: Array, default: defaultRules },
+      industryItems: { type: Array, default: [] }
     },
     settings: {
       address: { type: String, default: "City Centre Arena / Healthcare Clinic" },

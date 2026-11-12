@@ -2,19 +2,27 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Inbox,
   Users,
   Bot,
   BarChart3,
+  CreditCard,
   Settings,
   LogOut,
   Bell,
   Search,
   Menu,
-  X
+  X,
+  Trophy,
+  Stethoscope,
+  ShoppingBag,
+  GraduationCap,
+  Building2,
+  UtensilsCrossed,
+  Sparkles
 } from "lucide-react";
 
 export default function DashboardLayout({
@@ -23,29 +31,68 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [businessInfo, setBusinessInfo] = useState<{ name: string; category: string; plan?: string } | null>(null);
 
   useEffect(() => {
-    async function getWorkspace() {
+    async function verifyRegistration() {
+      // 1. Instant check from localStorage
+      const isLocalRegistered =
+        typeof window !== "undefined" && localStorage.getItem("fixvil_business_registered") === "true";
+      const localCat =
+        typeof window !== "undefined" ? localStorage.getItem("fixvil_business_category") : null;
+      const localName =
+        typeof window !== "undefined" ? localStorage.getItem("fixvil_business_name") : null;
+
       try {
         const res = await fetch("/api/dashboard/stats");
         if (res.ok) {
           const json = await res.json();
-          if (json.data) {
+
+          // If not registered in DB and no local registration, redirect to onboarding!
+          if (json.registered === false && !isLocalRegistered) {
+            router.replace("/onboarding");
+            return;
+          }
+
+          if (json.data || isLocalRegistered) {
+            const cat = json.data?.businessCategory || localCat || "turf";
+            const name = json.data?.businessName || localName || "My Business";
             setBusinessInfo({
-              name: json.data.businessName || "Sol Clinic & Turf",
-              category: json.data.businessCategory || "clinic",
-              plan: json.data.plan?.name ? `${json.data.plan.name} (₹${json.data.plan.price || 899}) Active` : "Starter Plan (₹899) Active"
+              name,
+              category: cat,
+              plan: json.data?.plan?.name
+                ? `${json.data.plan.name} (₹${json.data.plan.price || 899}) Active`
+                : "Starter Plan (₹899) Active"
             });
+            setIsAuthorized(true);
+            setCheckingAuth(false);
+            return;
           }
         }
       } catch (e) {
-        console.error("Dashboard layout fetch error:", e);
+        console.error("Dashboard layout verify error:", e);
+      }
+
+      if (isLocalRegistered) {
+        setBusinessInfo({
+          name: localName || "My Business",
+          category: localCat || "turf",
+          plan: "Starter Plan (₹899) Active"
+        });
+        setIsAuthorized(true);
+        setCheckingAuth(false);
+      } else {
+        // Redirect non-registered users directly to onboarding
+        router.replace("/onboarding");
       }
     }
-    getWorkspace();
-  }, []);
+
+    verifyRegistration();
+  }, [router]);
 
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -53,10 +100,39 @@ export default function DashboardLayout({
     { name: "Contacts", href: "/dashboard/contacts", icon: Users },
     { name: "Automation", href: "/dashboard/automation", icon: Bot },
     { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+    { name: "Plan Info", href: "/dashboard/plan-info", icon: CreditCard },
     { name: "Settings", href: "/dashboard/settings", icon: Settings },
   ];
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
+  // Category Icon helper
+  const getCategoryIcon = (cat: string) => {
+    const c = cat.toLowerCase();
+    if (c.includes("turf") || c.includes("sport")) return <Trophy className="w-3.5 h-3.5 text-emerald-600" />;
+    if (c.includes("clinic") || c.includes("health") || c.includes("doctor")) return <Stethoscope className="w-3.5 h-3.5 text-blue-600" />;
+    if (c.includes("ecommerce") || c.includes("retail") || c.includes("shop")) return <ShoppingBag className="w-3.5 h-3.5 text-purple-600" />;
+    if (c.includes("institution") || c.includes("education") || c.includes("school")) return <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />;
+    if (c.includes("restaurant") || c.includes("food") || c.includes("cafe")) return <UtensilsCrossed className="w-3.5 h-3.5 text-amber-600" />;
+    if (c.includes("realestate") || c.includes("property")) return <Building2 className="w-3.5 h-3.5 text-teal-600" />;
+    return <Sparkles className="w-3.5 h-3.5 text-emerald-600" />;
+  };
+
+  if (checkingAuth) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 font-sans select-none">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-extrabold text-xl animate-pulse mb-3 shadow-sm">
+          FV
+        </div>
+        <p className="text-sm font-bold text-slate-800">Verifying business registration...</p>
+        <p className="text-xs text-slate-400 mt-1">Preparing your tailored workspace...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthorized) {
+    return null;
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
@@ -76,12 +152,17 @@ export default function DashboardLayout({
       >
         <div className="h-20 flex items-center px-6 border-b border-slate-100 shrink-0">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 font-extrabold text-lg">
+            <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center text-emerald-600 font-extrabold text-lg shadow-2xs">
               FV
             </div>
             <div>
               <h1 className="font-bold text-slate-900 leading-tight">Fixvil</h1>
-              <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Workspace</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                {getCategoryIcon(businessInfo?.category || "turf")}
+                <span className="text-[10px] uppercase tracking-wider font-extrabold text-emerald-700 capitalize">
+                  {businessInfo?.category || "Workspace"}
+                </span>
+              </div>
             </div>
           </Link>
           <button 
@@ -117,13 +198,22 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-100">
+        <div className="p-4 border-t border-slate-100 space-y-2">
+          {/* Quick Category Switch / Reconfigure Link */}
+          <Link
+            href="/onboarding?reconfig=true"
+            className="flex items-center justify-between w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors"
+          >
+            <span>Change Category</span>
+            <span className="capitalize font-bold text-emerald-700">{businessInfo?.category || "Turf"} &rarr;</span>
+          </Link>
+
           <Link
             href="/"
-            className="flex items-center gap-3 w-full px-4 py-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+            className="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors text-xs font-bold"
           >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Exit to Website</span>
+            <LogOut className="w-4 h-4" />
+            <span>Exit to Website</span>
           </Link>
         </div>
       </aside>
@@ -143,7 +233,7 @@ export default function DashboardLayout({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search conversations, bookings..."
+                placeholder={`Search ${businessInfo?.category || "customer"} bookings, chats...`}
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-full text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none transition-all"
               />
             </div>
@@ -156,15 +246,17 @@ export default function DashboardLayout({
             </button>
             
             <div className="flex items-center gap-3 p-1.5 rounded-full hover:bg-slate-50 transition-colors pr-4">
-              <div className="w-9 h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold uppercase">
-                {businessInfo?.name ? businessInfo.name.charAt(0) : "S"}
+              <div className="w-9 h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold uppercase text-xs">
+                {businessInfo?.name ? businessInfo.name.charAt(0) : "T"}
               </div>
               <div className="hidden sm:block">
                 <p className="text-sm font-bold text-slate-900 leading-none mb-1">
-                  {businessInfo?.name || "Sol Clinic & Turf"}
+                  {businessInfo?.name || "Fixvil Client"}
                 </p>
-                <p className="text-xs text-slate-500 leading-none capitalize">
-                  {businessInfo?.plan || "Starter Plan (₹899) Active"}
+                <p className="text-xs text-emerald-700 font-semibold leading-none capitalize flex items-center gap-1">
+                  <span>{businessInfo?.category || "Turf"}</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-500 font-normal">{businessInfo?.plan || "Starter Plan"}</span>
                 </p>
               </div>
             </div>

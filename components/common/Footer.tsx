@@ -16,12 +16,9 @@ const Footer = () => {
             <div className="md:col-span-5 max-w-sm">
               <Link href="/" className="inline-flex items-center gap-2 mb-2.5 group">
                 <img
-                  src="/fixvil_logo.png"
+                  src="/logo/Logo.jpeg"
                   alt="Fixvil Logo"
-                  onError={(e) => {
-                    e.currentTarget.src = "/fixvil_logo.svg";
-                  }}
-                  className="w-7 h-7 rounded-lg object-contain shadow-xs group-hover:scale-105 transition-transform"
+                  className="w-8 h-8 rounded-lg object-cover shadow-xs group-hover:scale-105 transition-transform"
                 />
                 <span className="font-extrabold text-xl text-gray-950 tracking-tight">
                   Fixvil

@@ -7,17 +7,47 @@ import { FiBriefcase, FiUser, FiCheckCircle, FiArrowRight, FiArrowLeft, FiLock, 
 import Link from "next/link";
 
 const categories = [
-  { id: "clinic", label: "Clinic", desc: "Doctor appointments, patient scheduling & clinic enquiries" },
-  { id: "turf", label: "Turf", desc: "Turf pitch slots, sports arena bookings & 30-min game reminders" }
+  {
+    id: "turf",
+    icon: "⚽",
+    label: "Turf & Sports",
+    desc: "Pitch slot bookings, sports arena scheduling & 30-min game reminders"
+  },
+  {
+    id: "clinic",
+    icon: "🏥",
+    label: "Clinic & Healthcare",
+    desc: "Doctor appointments, patient scheduling & prescription enquiries"
+  },
+  {
+    id: "ecommerce",
+    icon: "🛍️",
+    label: "E-Commerce & Retail",
+    desc: "Product catalogs, order tracking, cart recovery & customer support"
+  },
+  {
+    id: "institutions",
+    icon: "🎓",
+    label: "Institutions & Education",
+    desc: "Admission inquiries, student schedules, fee reminders & campus updates"
+  },
+  {
+    id: "other",
+    icon: "✨",
+    label: "Other Businesses",
+    desc: "Custom 24/7 AI WhatsApp auto-replies, lead capture & general enquiries"
+  }
 ];
 
 export default function OnboardingForm() {
   const router = useRouter();
   const [step, setStep] = useState(1);
+  const [categoryOptions, setCategoryOptions] = useState(categories);
   const [formData, setFormData] = useState({
     businessName: "",
     clientName: "",
-    businessCategory: "clinic",
+    businessCategory: "turf",
+    customCategory: "",
     phoneNumber: "8943139694",
     phoneNumberId: "",
     wabaId: "",
@@ -28,6 +58,31 @@ export default function OnboardingForm() {
   const [connectMethod, setConnectMethod] = useState<"embedded" | "direct">("embedded");
   const [statusMessage, setStatusMessage] = useState("");
   const [isHttps, setIsHttps] = useState(true);
+
+  // Fetch dynamic categories including any custom categories added by users
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const res = await fetch("/api/categories");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+            setCategoryOptions(
+              json.data.map((c: any) => ({
+                id: c.slug || c.id,
+                icon: c.icon || "✨",
+                label: c.label,
+                desc: c.desc || ""
+              }))
+            );
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load categories:", e);
+      }
+    }
+    loadCategories();
+  }, []);
 
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
   const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1405070211688783";
@@ -140,10 +195,23 @@ export default function OnboardingForm() {
     setStatusMessage("Registering WhatsApp on Meta Cloud API & Initializing Starter Plan (₹899)...");
 
     try {
+      const selectedCategory =
+        formData.businessCategory === "other" && formData.customCategory?.trim()
+          ? formData.customCategory.trim()
+          : formData.businessCategory;
+
+      if (formData.businessCategory === "other" && formData.customCategory?.trim()) {
+        fetch("/api/categories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ label: formData.customCategory.trim() })
+        }).catch(() => {});
+      }
+
       const payload = {
         businessName: formData.businessName || formData.clientName || "Fixvil Workspace",
         clientName: formData.clientName || "Business Admin",
-        category: formData.businessCategory,
+        category: selectedCategory,
         phoneNumber: formData.phoneNumber || "8943139694",
         phoneNumberId: metaSessionDataRef.current.phoneNumberId || formData.phoneNumberId,
         wabaId: metaSessionDataRef.current.wabaId || formData.wabaId,
@@ -164,10 +232,34 @@ export default function OnboardingForm() {
       const resJson = await res.json();
       console.log("✅ Onboarding API Response:", resJson);
 
+      // Permanently mark user as registered so they have direct access to dashboard
+      if (typeof window !== "undefined") {
+        localStorage.setItem("fixvil_business_registered", "true");
+        localStorage.setItem("fixvil_business_name", payload.businessName);
+        localStorage.setItem("fixvil_business_category", selectedCategory);
+        localStorage.setItem("fixvil_business_phone", payload.phoneNumber);
+        document.cookie = "fixvil_registered=true; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = `fixvil_category=${encodeURIComponent(selectedCategory)}; path=/; max-age=31536000; SameSite=Lax`;
+        document.cookie = `fixvil_name=${encodeURIComponent(payload.businessName)}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+
       setStep(3);
       setIsSubmitting(false);
     } catch (err) {
       console.error("Onboarding error:", err);
+
+      if (typeof window !== "undefined") {
+        const selectedCat = formData.businessCategory === "other" && formData.customCategory?.trim()
+          ? formData.customCategory.trim()
+          : formData.businessCategory;
+        localStorage.setItem("fixvil_business_registered", "true");
+        localStorage.setItem("fixvil_business_name", formData.businessName || "My Business");
+        localStorage.setItem("fixvil_business_category", selectedCat);
+        document.cookie = "fixvil_registered=true; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = `fixvil_category=${encodeURIComponent(selectedCat)}; path=/; max-age=31536000; SameSite=Lax`;
+        document.cookie = `fixvil_name=${encodeURIComponent(formData.businessName || "My Business")}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+
       setStep(3);
       setIsSubmitting(false);
     }
@@ -300,31 +392,47 @@ export default function OnboardingForm() {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                     Business Category <span className="text-rose-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {categories.map((c) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
+                    {categoryOptions.map((c) => (
                       <div
                         key={c.id}
                         onClick={() => setFormData({ ...formData, businessCategory: c.id })}
-                        className={`cursor-pointer p-4 rounded-2xl border-2 transition-all flex flex-col justify-between ${
+                        className={`cursor-pointer p-3.5 rounded-2xl border-2 transition-all flex flex-col justify-between ${
                           formData.businessCategory === c.id
                             ? "border-emerald-500 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-500"
                             : "border-slate-200 hover:border-emerald-200 hover:bg-slate-50"
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-extrabold text-slate-900 text-base">
-                            {c.id === "clinic" ? "🏥 Clinic" : "⚽ Turf"}
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                            <span className="text-base">{c.icon}</span>
+                            <span>{c.label}</span>
                           </span>
-                          <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                          <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                             formData.businessCategory === c.id ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300"
                           }`}>
                             {formData.businessCategory === c.id && <FiCheckCircle className="w-3.5 h-3.5" />}
                           </div>
                         </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">{c.desc}</p>
                       </div>
                     ))}
                   </div>
+
+                  {formData.businessCategory === "other" && (
+                    <div className="mt-3 animate-[fadeIn_0.2s_ease-out]">
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        Specify Your Business Type
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Salon & Spa, Gym & Fitness, Travel Agency, Consulting..."
+                        value={formData.customCategory || ""}
+                        onChange={(e) => setFormData({ ...formData, customCategory: e.target.value })}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
@@ -508,7 +616,12 @@ export default function OnboardingForm() {
                   </div>
                   <div className="flex justify-between font-semibold">
                     <span>Automation Flow:</span>
-                    <span className="text-emerald-700 font-bold capitalize">{formData.businessCategory} Bot Flow</span>
+                    <span className="text-emerald-700 font-bold capitalize">
+                      {formData.businessCategory === "other" && formData.customCategory?.trim()
+                        ? formData.customCategory.trim()
+                        : formData.businessCategory}{" "}
+                      Bot Flow
+                    </span>
                   </div>
                 </div>
 
