@@ -83,6 +83,42 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PUT(req: NextRequest) {
+  try {
+    await connectDB();
+    const body = await req.json();
+    const { id, _id, name, specialty, timings, timeSlots, fee } = body;
+    const targetId = id || _id;
+
+    if (!targetId) {
+      return NextResponse.json({ success: false, error: "Doctor ID is required" }, { status: 400 });
+    }
+
+    let parsedSlots: string[] | undefined;
+    if (Array.isArray(timeSlots)) {
+      parsedSlots = timeSlots.map((s) => String(s).trim()).filter(Boolean);
+    } else if (typeof timeSlots === "string") {
+      parsedSlots = timeSlots.split(",").map((s) => s.trim()).filter(Boolean);
+    }
+
+    const updated = await Doctor.findByIdAndUpdate(
+      targetId,
+      {
+        ...(name && { name: name.trim() }),
+        ...(specialty && { specialty: specialty.trim() }),
+        ...(timings && { timings: timings.trim() }),
+        ...(parsedSlots && { timeSlots: parsedSlots }),
+        ...(fee !== undefined && { fee: Number(fee) || 500 }),
+      },
+      { new: true }
+    );
+
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     await connectDB();

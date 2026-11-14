@@ -26,6 +26,8 @@ export interface IBusiness extends Document {
     fallbackMessage: string;
     rules: IAutomationRule[];
     industryItems?: any[];
+    customSections?: any[];
+    flowChat?: any;
   };
   settings?: {
     address?: string;
@@ -93,7 +95,9 @@ const BusinessSchema: Schema = new Schema(
       welcomeMessage: { type: String, default: defaultWelcome },
       fallbackMessage: { type: String, default: defaultFallback },
       rules: { type: Array, default: defaultRules },
-      industryItems: { type: Array, default: [] }
+      industryItems: { type: Array, default: [] },
+      customSections: { type: Array, default: [] },
+      flowChat: { type: Schema.Types.Mixed, default: null }
     },
     settings: {
       address: { type: String, default: "City Centre Arena / Healthcare Clinic" },

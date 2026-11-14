@@ -24,6 +24,8 @@ export async function GET() {
         fallbackMessage: business.automations?.fallbackMessage || "Thanks for your message! Type 'hi' for options.",
         rules: business.automations?.rules || [],
         industryItems: business.automations?.industryItems || [],
+        customSections: business.automations?.customSections || [],
+        flowChat: business.automations?.flowChat || null,
         automationActive: business.automationActive ?? true,
         whatsapp: {
           phone: business.phone || "",
@@ -75,6 +77,12 @@ export async function POST(req: NextRequest) {
     if (body.industryItems !== undefined) {
       business.automations.industryItems = body.industryItems;
     }
+    if (body.customSections !== undefined) {
+      business.automations.customSections = body.customSections;
+    }
+    if (body.flowChat !== undefined) {
+      business.automations.flowChat = body.flowChat;
+    }
     if (body.automationActive !== undefined) {
       business.automationActive = Boolean(body.automationActive);
     }
@@ -108,4 +116,8 @@ export async function POST(req: NextRequest) {
     console.error("Automations POST error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
+}
+
+export async function PUT(req: NextRequest) {
+  return POST(req);
 }

@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { BUILT_IN_CATEGORIES } from "@/lib/categories-data";
+import InstitutionFlowChat, { FlowChatData } from "@/components/automation/InstitutionFlowChat";
 
 interface AutomationRule {
   id: string;
@@ -83,6 +84,105 @@ interface WorkflowItem {
   enabled: boolean;
   status: "active" | "paused" | "draft";
 }
+
+export interface CustomSectionField {
+  id: string;
+  label: string;
+  placeholder: string;
+  isDefault?: boolean;
+}
+
+export interface CustomSectionItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  detail: string;
+  price: string;
+  extraFields?: { label: string; value: string }[];
+}
+
+export interface CustomSectionBlock {
+  id: string;
+  title: string;
+  subtitle?: string;
+  fields: CustomSectionField[];
+  items: CustomSectionItem[];
+}
+
+export const SECTION_TEMPLATES = [
+  {
+    key: "location",
+    icon: "📍",
+    title: "Office Locations",
+    subtitle: "Addresses, Google Maps & Directions",
+    fields: [
+      { id: "title", label: "Office / Branch Name", placeholder: "e.g. Main Campus / City Center", isDefault: true },
+      { id: "subtitle", label: "City / Location Area", placeholder: "e.g. Calicut / Mavoor Road", isDefault: true },
+      { id: "detail", label: "Full Address & Google Maps Link", placeholder: "e.g. 2nd Floor, City Center. https://maps.app.goo.gl/fixvil", isDefault: true },
+      { id: "price", label: "Contact & Operating Hours", placeholder: "e.g. Mon-Sat 9AM-7PM · +91 98765 43210", isDefault: true },
+    ],
+  },
+  {
+    key: "rules",
+    icon: "📜",
+    title: "Rules & Guidelines",
+    subtitle: "Policies, Guidelines & Restrictions",
+    fields: [
+      { id: "title", label: "Rule / Policy Title", placeholder: "e.g. Footwear & Shoes Mandatory", isDefault: true },
+      { id: "subtitle", label: "Category / Priority", placeholder: "e.g. Mandatory / Safety Notice", isDefault: true },
+      { id: "detail", label: "Full Policy Details", placeholder: "e.g. Non-marking shoes required. Cancellations require 4 hrs notice.", isDefault: true },
+      { id: "price", label: "Notice Tag / Badge", placeholder: "e.g. Strict Policy / Important", isDefault: true },
+    ],
+  },
+  {
+    key: "payment",
+    icon: "💳",
+    title: "Bank & UPI Details",
+    subtitle: "UPI ID, Account Details & Instructions",
+    fields: [
+      { id: "title", label: "Payment Method Name", placeholder: "e.g. Google Pay / PhonePe UPI", isDefault: true },
+      { id: "subtitle", label: "Instant Payment Tag", placeholder: "e.g. Instant Transfer / Scan & Pay", isDefault: true },
+      { id: "detail", label: "Account / UPI Details", placeholder: "e.g. UPI ID: fixvil@okaxis\nA/C: 9876543210\nIFSC: UTIB0000123", isDefault: true },
+      { id: "price", label: "Deposit / Verification Fee", placeholder: "e.g. Advance ₹500 or Full Pay", isDefault: true },
+    ],
+  },
+  {
+    key: "timings",
+    icon: "⏰",
+    title: "Working Hours & Shifts",
+    subtitle: "Daily Hours, Shifts & Timings",
+    fields: [
+      { id: "title", label: "Shift / Day Name", placeholder: "e.g. Weekend Matches (Sat - Sun)", isDefault: true },
+      { id: "subtitle", label: "Shift Type", placeholder: "e.g. Peak / Prime Hours", isDefault: true },
+      { id: "detail", label: "Operating Timings & Facilities", placeholder: "e.g. 05:00 AM - 12:00 AM Midnight. Floodlights active.", isDefault: true },
+      { id: "price", label: "Status Badge", placeholder: "e.g. Open 7 Days", isDefault: true },
+    ],
+  },
+  {
+    key: "emergency",
+    icon: "🚨",
+    title: "Emergency & Helplines",
+    subtitle: "Support Numbers & Urgent Assistance",
+    fields: [
+      { id: "title", label: "Helpline Department", placeholder: "e.g. Urgent Booking & Support Helpline", isDefault: true },
+      { id: "subtitle", label: "Support Type", placeholder: "e.g. 24/7 Dedicated Assistance", isDefault: true },
+      { id: "detail", label: "Direct Phone Numbers & Instructions", placeholder: "e.g. Call or WhatsApp +91 98765 43210 for immediate support.", isDefault: true },
+      { id: "price", label: "Availability Badge", placeholder: "e.g. 24/7 Active", isDefault: true },
+    ],
+  },
+  {
+    key: "custom",
+    icon: "✨",
+    title: "Custom Section",
+    subtitle: "Build with your own title and labels",
+    fields: [
+      { id: "title", label: "Item / Entry Name", placeholder: "e.g. Name of item", isDefault: true },
+      { id: "subtitle", label: "Subtitle / Tag", placeholder: "e.g. Category or summary", isDefault: true },
+      { id: "detail", label: "Details & Information", placeholder: "e.g. Full description sent on WhatsApp", isDefault: true },
+      { id: "price", label: "Badge / Price / Highlight", placeholder: "e.g. Active / ₹999", isDefault: true },
+    ],
+  },
+];
 
 // 13 Initial Turf match slots matching user screenshot
 const DEFAULT_TURF_SLOTS: TurfSlotItem[] = [
@@ -149,6 +249,7 @@ export default function AutomationPage() {
   // Business Category & Mode
   const [businessCategory, setBusinessCategory] = useState<string>("turf");
   const [businessName, setBusinessName] = useState("Fixvil Client");
+  const [flowChatData, setFlowChatData] = useState<FlowChatData | null>(null);
 
   // Core Automation state
   const [welcomeMessage, setWelcomeMessage] = useState(
@@ -174,6 +275,7 @@ export default function AutomationPage() {
   const [newSlotLabel, setNewSlotLabel] = useState("Evening Match");
   const [newSlotPrice, setNewSlotPrice] = useState("1200");
   const [addingSlot, setAddingSlot] = useState(false);
+  const [editingTurfSlotId, setEditingTurfSlotId] = useState<string | null>(null);
 
   // Clinic Doctors State
   const [doctors, setDoctors] = useState<DoctorItem[]>(DEFAULT_DOCTORS);
@@ -183,6 +285,28 @@ export default function AutomationPage() {
   const [newDocSlots, setNewDocSlots] = useState("11:30 AM, 12:30 PM, 01:30 PM, 02:30 PM");
   const [newDocFee, setNewDocFee] = useState("500");
   const [addingDoctor, setAddingDoctor] = useState(false);
+  const [editingDoctorId, setEditingDoctorId] = useState<string | null>(null);
+
+  // Custom Section / Information Card Modal state (Available for ALL business categories)
+  const [showCustomSectionModal, setShowCustomSectionModal] = useState(false);
+  const [editingCustomSectionId, setEditingCustomSectionId] = useState<string | null>(null);
+  const [customSectionTitle, setCustomSectionTitle] = useState("");
+  const [customSectionSubtitle, setCustomSectionSubtitle] = useState("");
+  const [customSectionDetail, setCustomSectionDetail] = useState("");
+  const [customSectionPrice, setCustomSectionPrice] = useState("");
+
+  // Multiple Custom Sections State (Sections like the one in screenshot, with their own title and custom labels)
+  const [customSections, setCustomSections] = useState<CustomSectionBlock[]>([]);
+  const [showAddSectionModal, setShowAddSectionModal] = useState(false);
+  const [newSectionModalTitle, setNewSectionModalTitle] = useState("");
+  const [newSectionModalTemplate, setNewSectionModalTemplate] = useState("location");
+
+  // State maps for individual custom sections
+  const [sectionEditingLabels, setSectionEditingLabels] = useState<Record<string, boolean>>({});
+  const [sectionEditingItemId, setSectionEditingItemId] = useState<Record<string, string | null>>({});
+  const [sectionFormValues, setSectionFormValues] = useState<Record<string, Record<string, string>>>({});
+  const [sectionNewFieldLabel, setSectionNewFieldLabel] = useState<Record<string, string>>({});
+  const [sectionNewFieldPlaceholder, setSectionNewFieldPlaceholder] = useState<Record<string, string>>({});
 
   // Token state
   const [accessTokenInput, setAccessTokenInput] = useState("");
@@ -472,6 +596,21 @@ export default function AutomationPage() {
               setTestPhone(json.data.whatsapp.phone.replace(/\D/g, ""));
             }
           }
+
+          if (json.data?.customSections && Array.isArray(json.data.customSections)) {
+            setCustomSections(json.data.customSections);
+          }
+
+          if (json.data?.flowChat) {
+            setFlowChatData(json.data.flowChat);
+          } else if (typeof window !== "undefined") {
+            const cached = localStorage.getItem(`fixvil_flowchat_${effectiveCat.toLowerCase()}`);
+            if (cached) {
+              try {
+                setFlowChatData(JSON.parse(cached));
+              } catch {}
+            }
+          }
         }
       }
     } catch (e: any) {
@@ -610,6 +749,34 @@ export default function AutomationPage() {
     fetchDoctors();
   }, []);
 
+  // Save Flow Chat (3-Section WhatsApp Flow)
+  const handleSaveFlowChat = async (updatedData: FlowChatData) => {
+    setFlowChatData(updatedData);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(`fixvil_flowchat_${businessCategory.toLowerCase()}`, JSON.stringify(updatedData));
+      } catch {}
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/automations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ flowChat: updatedData }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        showToast("success", "✅ 3-Section Chatbot Flow saved successfully!");
+      } else {
+        showToast("error", json.error || "Failed to save chatbot flow.");
+      }
+    } catch (err: any) {
+      showToast("error", err.message || "Error saving chatbot flow.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Save All Changes
   const handleSaveAll = async () => {
     setSaving(true);
@@ -619,8 +786,11 @@ export default function AutomationPage() {
         welcomeMessage,
         fallbackMessage,
         rules,
+        industryItems,
+        customSections,
         automationActive,
         workflows,
+        flowChat: flowChatData,
       };
 
       if (accessTokenInput.trim()) {
@@ -650,7 +820,25 @@ export default function AutomationPage() {
     }
   };
 
-  // Add Turf Slot
+  // =========================================================================
+  // TURF SLOTS HANDLERS (Add, Edit, Delete)
+  // =========================================================================
+  const handleStartEditTurfSlot = (slot: TurfSlotItem) => {
+    setEditingTurfSlotId(slot._id);
+    setNewPitchName(slot.pitchName || "Main Pitch (7v7)");
+    setNewSlotTime(slot.slotTime || "");
+    setNewSlotLabel(slot.label || "Standard Match");
+    setNewSlotPrice(String(slot.price || 1200));
+  };
+
+  const handleCancelEditTurfSlot = () => {
+    setEditingTurfSlotId(null);
+    setNewPitchName("Main Pitch (7v7)");
+    setNewSlotTime("06:00 PM - 07:00 PM");
+    setNewSlotLabel("Evening Match");
+    setNewSlotPrice("1200");
+  };
+
   const handleAddTurfSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSlotTime.trim()) {
@@ -659,6 +847,38 @@ export default function AutomationPage() {
     }
 
     setAddingSlot(true);
+
+    if (editingTurfSlotId) {
+      // Update existing turf slot
+      const updatedSlotItem: TurfSlotItem = {
+        _id: editingTurfSlotId,
+        pitchName: newPitchName.trim() || "Main Pitch (7v7)",
+        slotTime: newSlotTime.trim(),
+        label: newSlotLabel.trim() || "Evening Match",
+        price: Number(newSlotPrice) || 1200,
+        isActive: true,
+      };
+
+      setTurfSlots((prev) =>
+        prev.map((s) => (s._id === editingTurfSlotId ? updatedSlotItem : s))
+      );
+      showToast("success", `⚽ Updated slot "${newSlotTime}" for ${newPitchName}!`);
+
+      try {
+        await fetch("/api/turf/slots", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedSlotItem),
+        });
+      } catch (e: any) {
+        console.error(e);
+      } finally {
+        setAddingSlot(false);
+        handleCancelEditTurfSlot();
+      }
+      return;
+    }
+
     const newSlotItem: TurfSlotItem = {
       _id: `ts_${Date.now()}`,
       pitchName: newPitchName.trim() || "Main Pitch (7v7)",
@@ -693,6 +913,9 @@ export default function AutomationPage() {
   };
 
   const handleDeleteTurfSlot = async (id: string, time: string) => {
+    if (editingTurfSlotId === id) {
+      handleCancelEditTurfSlot();
+    }
     setTurfSlots(turfSlots.filter((s) => s._id !== id));
     showToast("success", `Slot "${time}" removed.`);
     try {
@@ -702,7 +925,27 @@ export default function AutomationPage() {
     }
   };
 
-  // Add Doctor
+  // =========================================================================
+  // CLINIC DOCTOR HANDLERS (Add, Edit, Delete)
+  // =========================================================================
+  const handleStartEditDoctor = (doc: DoctorItem) => {
+    setEditingDoctorId(doc._id);
+    setNewDocName(doc.name || "");
+    setNewDocSpecialty(doc.specialty || "General Physician");
+    setNewDocTimings(doc.timings || "11:00 AM - 03:00 PM");
+    setNewDocSlots(doc.timeSlots?.join(", ") || "11:30 AM, 12:30 PM, 01:30 PM");
+    setNewDocFee(String(doc.fee || 500));
+  };
+
+  const handleCancelEditDoctor = () => {
+    setEditingDoctorId(null);
+    setNewDocName("Dr. Sarah");
+    setNewDocSpecialty("General Physician");
+    setNewDocTimings("11:00 AM - 03:00 PM");
+    setNewDocSlots("11:30 AM, 12:30 PM, 01:30 PM, 02:30 PM");
+    setNewDocFee("500");
+  };
+
   const handleAddDoctor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDocName.trim()) {
@@ -711,6 +954,38 @@ export default function AutomationPage() {
     }
 
     setAddingDoctor(true);
+
+    if (editingDoctorId) {
+      const updatedDoc: DoctorItem = {
+        _id: editingDoctorId,
+        name: newDocName.trim(),
+        specialty: newDocSpecialty.trim() || "General Physician",
+        timings: newDocTimings.trim() || "11:00 AM - 03:00 PM",
+        timeSlots: newDocSlots.split(",").map((s) => s.trim()).filter(Boolean),
+        fee: Number(newDocFee) || 500,
+        isActive: true,
+      };
+
+      setDoctors((prev) =>
+        prev.map((d) => (d._id === editingDoctorId ? updatedDoc : d))
+      );
+      showToast("success", `🩺 Updated Dr. ${newDocName}!`);
+
+      try {
+        await fetch("/api/clinic/doctors", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedDoc),
+        });
+      } catch (e: any) {
+        console.error(e);
+      } finally {
+        setAddingDoctor(false);
+        handleCancelEditDoctor();
+      }
+      return;
+    }
+
     const newDoc: DoctorItem = {
       _id: `doc_${Date.now()}`,
       name: newDocName.trim(),
@@ -745,6 +1020,9 @@ export default function AutomationPage() {
   };
 
   const handleDeleteDoctor = async (id: string, name: string) => {
+    if (editingDoctorId === id) {
+      handleCancelEditDoctor();
+    }
     setDoctors(doctors.filter((d) => d._id !== id));
     showToast("success", `${name} removed from clinic.`);
     try {
@@ -752,6 +1030,302 @@ export default function AutomationPage() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  // =========================================================================
+  // CUSTOM SECTION / INFORMATION CARD HANDLERS (For ALL Categories)
+  // =========================================================================
+  const handleOpenNewCustomSection = () => {
+    setEditingCustomSectionId(null);
+    setCustomSectionTitle("");
+    setCustomSectionSubtitle("");
+    setCustomSectionDetail("");
+    setCustomSectionPrice("");
+    setShowCustomSectionModal(true);
+  };
+
+  const handleStartEditCustomSection = (item: {
+    id: string;
+    title: string;
+    subtitle: string;
+    detail: string;
+    price: string;
+  }) => {
+    setEditingCustomSectionId(item.id);
+    setCustomSectionTitle(item.title);
+    setCustomSectionSubtitle(item.subtitle);
+    setCustomSectionDetail(item.detail);
+    setCustomSectionPrice(item.price);
+    setShowCustomSectionModal(true);
+  };
+
+  const handleSaveCustomSection = async () => {
+    if (!customSectionTitle.trim()) {
+      showToast("error", "Please provide a section or card title");
+      return;
+    }
+
+    let updatedItems;
+    if (editingCustomSectionId) {
+      updatedItems = industryItems.map((item) =>
+        item.id === editingCustomSectionId
+          ? {
+              ...item,
+              title: customSectionTitle.trim(),
+              subtitle: customSectionSubtitle.trim() || "Custom Info",
+              detail: customSectionDetail.trim() || "",
+              price: customSectionPrice.trim() || "Info",
+            }
+          : item
+      );
+      setIndustryItems(updatedItems);
+      showToast("success", `Card "${customSectionTitle}" updated!`);
+    } else {
+      const newItem = {
+        id: `custom_${Date.now()}`,
+        title: customSectionTitle.trim(),
+        subtitle: customSectionSubtitle.trim() || "Custom Info",
+        detail: customSectionDetail.trim() || "",
+        price: customSectionPrice.trim() || "Info",
+      };
+      updatedItems = [...industryItems, newItem];
+      setIndustryItems(updatedItems);
+      showToast("success", `✨ Created new section "${customSectionTitle}"!`);
+    }
+
+    try {
+      await fetch("/api/automations", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ industryItems: updatedItems }),
+      });
+    } catch (e) {
+      console.error(e);
+    }
+
+    setShowCustomSectionModal(false);
+  };
+
+  const handleDeleteCustomSection = async (id: string, title?: string) => {
+    const updatedItems = industryItems.filter((item) => item.id !== id);
+    setIndustryItems(updatedItems);
+    showToast("success", `Removed "${title || "Custom Section"}".`);
+    try {
+      await fetch("/api/automations", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ industryItems: updatedItems }),
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // =========================================================================
+  // MULTIPLE CUSTOM SECTIONS HANDLERS (Sections with custom titles & labels)
+  // =========================================================================
+  const handleCreateSectionFromTemplate = (templateKey: string, customTitle?: string) => {
+    const tmpl = SECTION_TEMPLATES.find((t) => t.key === templateKey) || SECTION_TEMPLATES[0];
+    const resolvedTitle = (customTitle || newSectionModalTitle).trim() || tmpl.title;
+
+    const newSection: CustomSectionBlock = {
+      id: `sec_${Date.now()}`,
+      title: resolvedTitle,
+      subtitle: tmpl.subtitle,
+      fields: tmpl.fields.map((f) => ({ ...f })),
+      items: [],
+    };
+
+    const updated = [...customSections, newSection];
+    setCustomSections(updated);
+    setShowAddSectionModal(false);
+    setNewSectionModalTitle("");
+    showToast("success", `✨ Created new section: "${resolvedTitle}"!`);
+
+    fetch("/api/automations", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customSections: updated }),
+    }).catch(console.error);
+  };
+
+  const handleDeleteSectionBlock = (sectionId: string, title: string) => {
+    const updated = customSections.filter((s) => s.id !== sectionId);
+    setCustomSections(updated);
+    showToast("success", `Removed section "${title}".`);
+    fetch("/api/automations", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customSections: updated }),
+    }).catch(console.error);
+  };
+
+  const handleToggleSectionLabels = (sectionId: string) => {
+    setSectionEditingLabels((prev) => ({
+      ...prev,
+      [sectionId]: !prev[sectionId],
+    }));
+  };
+
+  const handleUpdateSectionFieldLabel = (sectionId: string, fieldId: string, newLabel: string) => {
+    setCustomSections((prev) =>
+      prev.map((sec) =>
+        sec.id === sectionId
+          ? {
+              ...sec,
+              fields: sec.fields.map((f) => (f.id === fieldId ? { ...f, label: newLabel } : f)),
+            }
+          : sec
+      )
+    );
+  };
+
+  const handleAddSectionField = (sectionId: string) => {
+    const label = (sectionNewFieldLabel[sectionId] || "").trim();
+    if (!label) return;
+    const placeholder = (sectionNewFieldPlaceholder[sectionId] || "").trim();
+
+    const newField: CustomSectionField = {
+      id: `f_${Date.now()}`,
+      label,
+      placeholder: placeholder || `Enter ${label}...`,
+      isDefault: false,
+    };
+
+    setCustomSections((prev) =>
+      prev.map((sec) =>
+        sec.id === sectionId ? { ...sec, fields: [...sec.fields, newField] } : sec
+      )
+    );
+
+    setSectionNewFieldLabel((prev) => ({ ...prev, [sectionId]: "" }));
+    setSectionNewFieldPlaceholder((prev) => ({ ...prev, [sectionId]: "" }));
+    showToast("success", `Added label "${label}" to section!`);
+  };
+
+  const handleDeleteSectionField = (sectionId: string, fieldId: string) => {
+    setCustomSections((prev) =>
+      prev.map((sec) =>
+        sec.id === sectionId
+          ? { ...sec, fields: sec.fields.filter((f) => f.id !== fieldId) }
+          : sec
+      )
+    );
+  };
+
+  const handleSaveSectionItem = (sectionId: string, e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const section = customSections.find((s) => s.id === sectionId);
+    if (!section) return;
+
+    const values = sectionFormValues[sectionId] || {};
+    const titleField = section.fields[0];
+    const resolvedTitle = values[titleField?.id || "title"]?.trim();
+
+    if (!resolvedTitle) {
+      showToast("error", `Please provide ${titleField?.label || "a title"}`);
+      return;
+    }
+
+    const editingId = sectionEditingItemId[sectionId];
+    let updatedSections: CustomSectionBlock[];
+
+    if (editingId) {
+      updatedSections = customSections.map((sec) => {
+        if (sec.id !== sectionId) return sec;
+        const updatedItems = sec.items.map((item) => {
+          if (item.id !== editingId) return item;
+          const extraFields = sec.fields.slice(4).map((f) => ({
+            label: f.label,
+            value: values[f.id] || "",
+          }));
+          return {
+            ...item,
+            title: resolvedTitle,
+            subtitle: values[sec.fields[1]?.id || "subtitle"] || "",
+            detail: values[sec.fields[2]?.id || "detail"] || "",
+            price: values[sec.fields[3]?.id || "price"] || "Active",
+            extraFields,
+          };
+        });
+        return { ...sec, items: updatedItems };
+      });
+      showToast("success", `Updated card in ${section.title}!`);
+    } else {
+      const extraFields = section.fields.slice(4).map((f) => ({
+        label: f.label,
+        value: values[f.id] || "",
+      }));
+      const newItem: CustomSectionItem = {
+        id: `item_${Date.now()}`,
+        title: resolvedTitle,
+        subtitle: values[section.fields[1]?.id || "subtitle"] || "",
+        detail: values[section.fields[2]?.id || "detail"] || "",
+        price: values[section.fields[3]?.id || "price"] || "Active",
+        extraFields,
+      };
+
+      updatedSections = customSections.map((sec) =>
+        sec.id === sectionId ? { ...sec, items: [...sec.items, newItem] } : sec
+      );
+      showToast("success", `Added to ${section.title}!`);
+    }
+
+    setCustomSections(updatedSections);
+    setSectionEditingItemId((prev) => ({ ...prev, [sectionId]: null }));
+    setSectionFormValues((prev) => ({ ...prev, [sectionId]: {} }));
+
+    fetch("/api/automations", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customSections: updatedSections }),
+    }).catch(console.error);
+  };
+
+  const handleStartEditSectionItem = (sectionId: string, item: CustomSectionItem) => {
+    const section = customSections.find((s) => s.id === sectionId);
+    if (!section) return;
+
+    setSectionEditingItemId((prev) => ({ ...prev, [sectionId]: item.id }));
+    setSectionEditingLabels((prev) => ({ ...prev, [sectionId]: false }));
+
+    const values: Record<string, string> = {
+      [section.fields[0]?.id || "title"]: item.title,
+      [section.fields[1]?.id || "subtitle"]: item.subtitle,
+      [section.fields[2]?.id || "detail"]: item.detail,
+      [section.fields[3]?.id || "price"]: item.price,
+    };
+
+    if (item.extraFields) {
+      item.extraFields.forEach((ef) => {
+        const matchingField = section.fields.find((f) => f.label === ef.label);
+        if (matchingField) {
+          values[matchingField.id] = ef.value;
+        }
+      });
+    }
+
+    setSectionFormValues((prev) => ({ ...prev, [sectionId]: values }));
+  };
+
+  const handleCancelEditSectionItem = (sectionId: string) => {
+    setSectionEditingItemId((prev) => ({ ...prev, [sectionId]: null }));
+    setSectionFormValues((prev) => ({ ...prev, [sectionId]: {} }));
+  };
+
+  const handleDeleteSectionItem = (sectionId: string, itemId: string, title: string) => {
+    const updatedSections = customSections.map((sec) =>
+      sec.id === sectionId
+        ? { ...sec, items: sec.items.filter((item) => item.id !== itemId) }
+        : sec
+    );
+    setCustomSections(updatedSections);
+    showToast("success", `Removed "${title}".`);
+    fetch("/api/automations", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customSections: updatedSections }),
+    }).catch(console.error);
   };
 
   // Keyword rules handlers
@@ -1204,34 +1778,18 @@ export default function AutomationPage() {
           {/* ========================================================================= */}
           {activeConfigTab === "industry" && isTurf && (
             <div className="space-y-6 animate-in fade-in">
-              {/* Green Notice Banner */}
-              <div className="bg-[#eafaf1] border border-[#a6e7c7] p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="font-bold text-[#0c4a2b] text-base flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-[#009b5a]" />
-                    Turf Slot Booking Engine &amp; 30-Minute Reminder
-                  </h3>
-                  <p className="text-xs text-[#1e6b45] leading-relaxed">
-                    Add your turf match hours below. When a customer books a slot (e.g. <strong>06:00 PM - 07:00 PM</strong>), Fixvil automatically <strong>hides that slot for other players today</strong> so no double-booking can happen! The bot immediately sends: <em>&quot;Thanks for booking! We will remind you 30 minutes before your match! ⚽🔥&quot;</em>
-                  </p>
-                </div>
-
-                <div className="px-3.5 py-1.5 bg-white border border-blue-200 rounded-full text-xs font-bold text-blue-700 shadow-2xs flex items-center gap-1.5 shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-blue-600" />
-                  <span>Concurrency Protected</span>
-                </div>
-              </div>
-
               {/* Two-Column Layout */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: + Add New Turf Time Slot */}
+                {/* Left Column: + Add / Edit Turf Time Slot */}
                 <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
                   <div>
                     <h3 className="font-bold text-slate-900 text-base leading-tight">
-                      + Add New Turf Time Slot
+                      {editingTurfSlotId ? "Edit Turf Time Slot" : "+ Add New Turf Time Slot"}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      Set pitch, start &amp; end time, and price.
+                      {editingTurfSlotId
+                        ? "Update pitch, start & end time, and price."
+                        : "Set pitch, start & end time, and price."}
                     </p>
                   </div>
 
@@ -1312,27 +1870,38 @@ export default function AutomationPage() {
                       </div>
                     </div>
 
-                    {/* Green Action Button */}
-                    <button
-                      type="submit"
-                      disabled={addingSlot}
-                      className="w-full py-3 bg-[#009b5a] hover:bg-[#00854d] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-[0.99] disabled:opacity-50"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>{addingSlot ? "Adding..." : "+ Add Turf Time Slot"}</span>
-                    </button>
+                    {/* Action Buttons: Add or Save + Cancel */}
+                    <div className="flex items-center gap-2 pt-1">
+                      {editingTurfSlotId && (
+                        <button
+                          type="button"
+                          onClick={handleCancelEditTurfSlot}
+                          className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={addingSlot}
+                        className="flex-1 py-3 bg-[#009b5a] hover:bg-[#00854d] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-[0.99] disabled:opacity-50"
+                      >
+                        {editingTurfSlotId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                        <span>{addingSlot ? "Saving..." : editingTurfSlotId ? "Save Changes" : "+ Add Turf Time Slot"}</span>
+                      </button>
+                    </div>
                   </form>
                 </div>
 
-                {/* Right Column: Current Turf Time Slots (13) */}
+                {/* Right Column: Current Turf Time Slots & Custom Sections */}
                 <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-bold text-slate-900 text-base leading-tight">
-                        Current Turf Time Slots ({turfSlots.length})
+                        Current Turf Time Slots ({turfSlots.length + industryItems.length})
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
-                        These are the slots your customers see when they message &quot;hi&quot; or click &quot;⚽ Book Turf Slot&quot;.
+                        These are the slots and custom cards your customers see when they message your WhatsApp bot.
                       </p>
                     </div>
 
@@ -1341,26 +1910,41 @@ export default function AutomationPage() {
                     </span>
                   </div>
 
-                  {/* 2-Column Grid of Slot Cards */}
+                  {/* 2-Column Grid of Slot Cards + Custom Cards + Dashed Add Square */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {/* 1. Base Turf Slot Cards */}
                     {turfSlots.map((slot) => (
                       <div
                         key={slot._id}
-                        className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2 hover:border-[#009b5a]/60 transition-colors"
+                        className={`p-3.5 bg-white border rounded-xl shadow-2xs space-y-2 transition-all ${
+                          editingTurfSlotId === slot._id
+                            ? "border-[#009b5a] ring-2 ring-[#009b5a]/30 bg-emerald-50/20"
+                            : "border-slate-200 hover:border-[#009b5a]/60"
+                        }`}
                       >
-                        {/* Top Row: Pitch name & Delete Trash */}
+                        {/* Top Row: Pitch name & Edit/Delete Actions */}
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold text-slate-600 tracking-wider uppercase">
                             {slot.pitchName || "PITCH 1 (7v7)"}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTurfSlot(slot._id, slot.slotTime)}
-                            className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
-                            title="Delete slot"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditTurfSlot(slot)}
+                              className="text-slate-400 hover:text-[#009b5a] p-1 rounded transition-colors"
+                              title="Edit slot"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTurfSlot(slot._id, slot.slotTime)}
+                              className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
+                              title="Delete slot"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
 
                         {/* Middle Row: Clock Time */}
@@ -1380,6 +1964,53 @@ export default function AutomationPage() {
                         </div>
                       </div>
                     ))}
+
+                    {/* 2. Custom Section Cards Created by User (e.g. Office Location, Ground Rules) */}
+                    {industryItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3.5 bg-emerald-50/25 border border-emerald-200/80 rounded-xl shadow-2xs space-y-2 hover:border-[#009b5a] transition-all"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-extrabold text-[#009b5a] uppercase tracking-wider bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                            {item.subtitle || "Custom Section"}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditCustomSection(item)}
+                              className="text-slate-400 hover:text-[#009b5a] p-1 rounded transition-colors"
+                              title="Edit custom card"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomSection(item.id, item.title)}
+                              className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
+                              title="Delete custom card"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-sm font-bold text-slate-900 leading-snug">
+                          {item.title}
+                        </div>
+
+                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                          {item.detail}
+                        </p>
+
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                          <span className="text-slate-400 text-[11px]">Badge / Detail</span>
+                          <span className="font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                            {item.price || "Active"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1391,25 +2022,20 @@ export default function AutomationPage() {
           {/* ========================================================================= */}
           {activeConfigTab === "industry" && isClinic && (
             <div className="space-y-6 animate-in fade-in">
-              <div className="bg-blue-50 border border-blue-200 p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="font-bold text-blue-950 text-base flex items-center gap-2">
-                    <Stethoscope className="w-5 h-5 text-blue-600" />
-                    Clinic Doctor Consultation &amp; Auto-Reminder Engine
-                  </h3>
-                  <p className="text-xs text-blue-800 leading-relaxed">
-                    Patients selecting &quot;Dr Booking&quot; on WhatsApp will browse doctors, choose a time slot, and receive automated booking confirmations with location details.
-                  </p>
-                </div>
-                <div className="px-3.5 py-1.5 bg-white border border-blue-200 rounded-full text-xs font-bold text-blue-700 shadow-2xs">
-                  🛡️ Concurrency Protected
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left: Add Doctor Form */}
+                {/* Left: Add / Edit Doctor Form */}
                 <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                  <h3 className="font-bold text-slate-900 text-base">+ Add New Doctor</h3>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base leading-tight">
+                      {editingDoctorId ? "Edit Doctor" : "+ Add New Doctor"}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {editingDoctorId
+                        ? "Update doctor details, specialty, and timings."
+                        : "Add specialist, consultation timings, and fees."}
+                    </p>
+                  </div>
+
                   <form onSubmit={handleAddDoctor} className="space-y-3">
                     <div>
                       <label className="text-xs font-bold text-slate-700">Doctor Name</label>
@@ -1418,7 +2044,7 @@ export default function AutomationPage() {
                         value={newDocName}
                         onChange={(e) => setNewDocName(e.target.value)}
                         placeholder="Dr. Sarah"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                       />
                     </div>
                     <div>
@@ -1428,7 +2054,7 @@ export default function AutomationPage() {
                         value={newDocSpecialty}
                         onChange={(e) => setNewDocSpecialty(e.target.value)}
                         placeholder="General Physician"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                       />
                     </div>
                     <div>
@@ -1438,7 +2064,7 @@ export default function AutomationPage() {
                         value={newDocTimings}
                         onChange={(e) => setNewDocTimings(e.target.value)}
                         placeholder="11:00 AM - 03:00 PM"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                       />
                     </div>
                     <div>
@@ -1448,42 +2074,120 @@ export default function AutomationPage() {
                         value={newDocFee}
                         onChange={(e) => setNewDocFee(e.target.value)}
                         placeholder="500"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                       />
                     </div>
-                    <button
-                      type="submit"
-                      disabled={addingDoctor}
-                      className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs"
-                    >
-                      {addingDoctor ? "Adding..." : "+ Add Doctor to Clinic"}
-                    </button>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      {editingDoctorId && (
+                        <button
+                          type="button"
+                          onClick={handleCancelEditDoctor}
+                          className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={addingDoctor}
+                        className="flex-1 py-2.5 bg-[#009b5a] hover:bg-[#00854d] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5"
+                      >
+                        {editingDoctorId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                        <span>{addingDoctor ? "Saving..." : editingDoctorId ? "Save Changes" : "+ Add Doctor to Clinic"}</span>
+                      </button>
+                    </div>
                   </form>
                 </div>
 
-                {/* Right: Current Doctors List */}
+                {/* Right: Current Doctors List & Custom Sections */}
                 <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                  <h3 className="font-bold text-slate-900 text-base">Current Clinic Doctors ({doctors.length})</h3>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Current Clinic Doctors ({doctors.length + industryItems.length})
+                  </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {/* 1. Base Doctor Cards */}
                     {doctors.map((doc) => (
                       <div
                         key={doc._id}
-                        className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-2 hover:border-blue-300 transition-colors"
+                        className={`p-3.5 bg-white border rounded-xl shadow-2xs space-y-2 transition-all ${
+                          editingDoctorId === doc._id
+                            ? "border-[#009b5a] ring-2 ring-[#009b5a]/30 bg-emerald-50/20"
+                            : "border-slate-200 hover:border-emerald-300"
+                        }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-slate-900">{doc.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDoctor(doc._id, doc.name)}
-                            className="text-slate-400 hover:text-rose-600 p-1"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditDoctor(doc)}
+                              className="text-slate-400 hover:text-[#009b5a] p-1 rounded transition-colors"
+                              title="Edit doctor"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoctor(doc._id, doc.name)}
+                              className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
+                              title="Delete doctor"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-xs font-semibold text-blue-700">{doc.specialty}</p>
+                        <p className="text-xs font-semibold text-[#009b5a]">{doc.specialty}</p>
                         <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
                           <span>{doc.timings}</span>
                           <span className="font-bold text-slate-900">₹{doc.fee}</span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* 2. Custom Section Cards Created by User */}
+                    {industryItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-3.5 bg-emerald-50/25 border border-emerald-200/80 rounded-xl shadow-2xs space-y-2 hover:border-[#009b5a] transition-all"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-extrabold text-[#009b5a] uppercase tracking-wider bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                            {item.subtitle || "Custom Section"}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditCustomSection(item)}
+                              className="text-slate-400 hover:text-[#009b5a] p-1 rounded transition-colors"
+                              title="Edit custom card"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomSection(item.id, item.title)}
+                              className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
+                              title="Delete custom card"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-sm font-bold text-slate-900 leading-snug">
+                          {item.title}
+                        </div>
+
+                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                          {item.detail}
+                        </p>
+
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
+                          <span className="text-slate-400 text-[11px]">Badge / Detail</span>
+                          <span className="font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                            {item.price || "Active"}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1498,44 +2202,6 @@ export default function AutomationPage() {
           {/* ========================================================================= */}
           {activeConfigTab === "industry" && !isTurf && !isClinic && (
             <div className="space-y-6 animate-in fade-in">
-              <div className="bg-[#eafaf1] border border-[#a6e7c7] p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h3 className="font-bold text-[#0c4a2b] text-base flex items-center gap-2">
-                    {isInstitution && <GraduationCap className="w-5 h-5 text-indigo-600" />}
-                    {isEcommerce && <ShoppingBag className="w-5 h-5 text-violet-600" />}
-                    {isRestaurant && <UtensilsCrossed className="w-5 h-5 text-orange-600" />}
-                    {isRealestate && <Building2 className="w-5 h-5 text-cyan-600" />}
-                    {isOther && <Sparkles className="w-5 h-5 text-[#009b5a]" />}
-                    <span>
-                      {isInstitution
-                        ? "Course Inquiry & Admission Counseling Engine"
-                        : isEcommerce
-                        ? "Product Catalog & Order Inquiry Engine"
-                        : isRestaurant
-                        ? "Menu Showcase & Table Reservation Engine"
-                        : isRealestate
-                        ? "Property Listing & Site Visit Engine"
-                        : `${catLabel} WhatsApp Automation Engine`}
-                    </span>
-                  </h3>
-                  <p className="text-xs text-[#1e6b45] leading-relaxed">
-                    {isInstitution
-                      ? "Students messaging your WhatsApp can browse courses, check batch schedules, and book counseling sessions automatically."
-                      : isEcommerce
-                      ? "Shoppers messaging your WhatsApp can browse products, check pricing, and place inquiries or COD orders automatically."
-                      : isRestaurant
-                      ? "Guests messaging your WhatsApp can view your menu specials, check timings, and reserve a table automatically."
-                      : isRealestate
-                      ? "Buyers messaging your WhatsApp can view available properties, pricing, and schedule guided site visits automatically."
-                      : `Customers messaging your WhatsApp can browse your ${catLabel} services, pricing, and book appointments automatically.`}
-                  </p>
-                </div>
-                <div className="px-3.5 py-1.5 bg-white border border-blue-200 rounded-full text-xs font-bold text-blue-700 shadow-2xs flex items-center gap-1.5 shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-blue-600" />
-                  <span>{catLabel} Active</span>
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column: Add New Item + Customizable Labels */}
                 <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
@@ -1785,303 +2451,379 @@ export default function AutomationPage() {
           )}
 
           {/* ========================================================================= */}
-          {/* TAB CONTENT C: VISUAL WATERFALL CONVERSATION FLOW (EASY FOR EVERYONE)     */}
+          {/* ADDITIONAL CUSTOM SECTIONS (WITH CUSTOM TITLES & CUSTOMIZABLE LABELS)      */}
           {/* ========================================================================= */}
-          {activeConfigTab === "messages" && (
-            <div className="space-y-5 animate-in fade-in">
-              {/* Simple Intro Banner */}
-              <div className="bg-[#eafaf1] border border-[#a6e7c7] p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <h3 className="font-bold text-[#0c4a2b] text-sm flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#009b5a]" />
-                    Simple WhatsApp Reply Flow
-                  </h3>
-                  <p className="text-xs text-[#1e6b45]">
-                    Set up what happens step by step when a customer messages <strong>&quot;hi&quot;</strong> and selects an option. Click any option in the phone preview on the right to test!
-                  </p>
-                </div>
-                <span className="px-3 py-1 bg-white border border-emerald-200 rounded-full text-[11px] font-bold text-[#009b5a] shrink-0 w-fit">
-                  Step-by-Step Flow
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* LEFT COLUMN: Step-by-Step Waterfall Flow */}
-                <div className="lg:col-span-7 space-y-2">
-                  {/* STEP 1: User says Hi */}
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                        <span className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px]">
-                          1
+          {activeConfigTab === "industry" && customSections.length > 0 && (
+            <div className="space-y-8 pt-4">
+              {customSections.map((sec) => (
+                <div key={sec.id} className="space-y-4 pt-6 border-t border-slate-200 animate-in fade-in">
+                  {/* Section Top Header Bar */}
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#009b5a]" />
+                      <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                        {sec.title}
+                      </h3>
+                      <span className="px-2.5 py-0.5 bg-[#eafaf1] text-[#009b5a] border border-[#a6e7c7] rounded-full text-[10px] font-bold">
+                        {sec.items.length} {sec.items.length === 1 ? "item" : "items"}
+                      </span>
+                      {sec.subtitle && (
+                        <span className="text-xs text-slate-400 hidden sm:inline">
+                          · {sec.subtitle}
                         </span>
-                        Customer Starts Chat
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-400">Trigger</span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-                      <User className="w-4 h-4 text-slate-500 shrink-0" />
-                      <span className="text-xs font-semibold text-slate-700">
-                        User sends: <span className="px-2 py-0.5 bg-white border border-slate-300 rounded-md font-mono text-slate-900">&quot;hi&quot;</span> or <span className="px-2 py-0.5 bg-white border border-slate-300 rounded-md font-mono text-slate-900">&quot;hello&quot;</span>
-                      </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSectionBlock(sec.id, sec.title)}
+                        className="px-2.5 py-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
+                        title="Delete this entire section"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Delete Section</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Connector Arrow */}
-                  <div className="flex justify-center py-0.5">
-                    <div className="w-7 h-7 rounded-full bg-emerald-100 text-[#009b5a] flex items-center justify-center">
-                      <ArrowDown className="w-4 h-4" />
-                    </div>
-                  </div>
+                  {/* Two-Column Layout (Form on Left + Cards Grid on Right) */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    {/* Left Column: + Add / Edit Form + Customize Labels Button */}
+                    <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-base leading-tight">
+                            {sectionEditingItemId[sec.id] ? "Edit" : "+ Add"} {sec.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {sectionEditingItemId[sec.id]
+                              ? "Update details and save changes."
+                              : "Customers see these options on WhatsApp."}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSectionLabels(sec.id)}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors shrink-0 ${
+                            sectionEditingLabels[sec.id]
+                              ? "bg-[#009b5a] text-white"
+                              : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>{sectionEditingLabels[sec.id] ? "Done" : "Customize Labels"}</span>
+                        </button>
+                      </div>
 
-                  {/* STEP 2: Fixvil Bot Greeting + Available Options */}
-                  <div className="bg-white p-5 rounded-2xl border-2 border-[#009b5a]/30 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#009b5a]">
-                        <span className="w-5 h-5 rounded-full bg-[#009b5a] text-white flex items-center justify-center text-[10px]">
-                          2
+                      {sectionEditingLabels[sec.id] ? (
+                        <div className="space-y-3 pt-1">
+                          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                            <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block">
+                              Edit Existing Labels
+                            </span>
+                            {sec.fields.map((field) => (
+                              <div key={field.id} className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={field.label}
+                                  onChange={(e) => handleUpdateSectionFieldLabel(sec.id, field.id, e.target.value)}
+                                  placeholder="Field label..."
+                                  className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                                />
+                                {!field.isDefault && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSectionField(sec.id, field.id)}
+                                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                    title="Remove custom label"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
+                            <p className="text-[11px] font-bold text-[#0c4a2b] uppercase tracking-wide">
+                              + Add New Label
+                            </p>
+                            <input
+                              type="text"
+                              value={sectionNewFieldLabel[sec.id] || ""}
+                              onChange={(e) => setSectionNewFieldLabel((prev) => ({ ...prev, [sec.id]: e.target.value }))}
+                              placeholder="New label name (e.g. Landmark, Direct Contact)"
+                              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                            />
+                            <input
+                              type="text"
+                              value={sectionNewFieldPlaceholder[sec.id] || ""}
+                              onChange={(e) => setSectionNewFieldPlaceholder((prev) => ({ ...prev, [sec.id]: e.target.value }))}
+                              placeholder="Placeholder hint (optional)"
+                              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAddSectionField(sec.id)}
+                              disabled={!(sectionNewFieldLabel[sec.id] || "").trim()}
+                              className="w-full py-2 bg-[#009b5a] hover:bg-[#00854d] disabled:opacity-50 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-1"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Add Label</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <form onSubmit={(e) => handleSaveSectionItem(sec.id, e)} className="space-y-3">
+                          {sec.fields.map((field) => {
+                            const values = sectionFormValues[sec.id] || {};
+                            const val = values[field.id] || "";
+                            return (
+                              <div key={field.id}>
+                                <label className="block text-xs font-bold text-slate-700 mb-1">
+                                  {field.label}:
+                                </label>
+                                <input
+                                  type="text"
+                                  value={val}
+                                  onChange={(e) => {
+                                    const current = sectionFormValues[sec.id] || {};
+                                    setSectionFormValues((prev) => ({
+                                      ...prev,
+                                      [sec.id]: { ...current, [field.id]: e.target.value },
+                                    }));
+                                  }}
+                                  placeholder={field.placeholder}
+                                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                                />
+                              </div>
+                            );
+                          })}
+
+                          <div className="flex items-center gap-2 pt-1">
+                            {sectionEditingItemId[sec.id] && (
+                              <button
+                                type="button"
+                                onClick={() => handleCancelEditSectionItem(sec.id)}
+                                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            )}
+                            <button
+                              type="submit"
+                              className="flex-1 py-2.5 bg-[#009b5a] hover:bg-[#00854d] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5"
+                            >
+                              {sectionEditingItemId[sec.id] ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                              <span>
+                                {sectionEditingItemId[sec.id]
+                                  ? "Save Changes"
+                                  : `+ Add to ${sec.title} Bot`}
+                              </span>
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+
+                    {/* Right Column: Active Cards in this Section */}
+                    <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-base">
+                            Active {sec.title} ({sec.items.length})
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Shown automatically when customers message your WhatsApp bot.
+                          </p>
+                        </div>
+                        <span className="px-3 py-1 bg-[#eafaf1] text-[#009b5a] text-[11px] font-bold rounded-full border border-[#a6e7c7]">
+                          Auto-Synced
                         </span>
-                        Fixvil Bot Sends Greeting &amp; Options
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#eafaf1] text-[#009b5a] text-[10px] font-bold">
-                        Auto-Reply
-                      </span>
-                    </div>
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Greeting Message (shown first):
-                      </label>
-                      <textarea
-                        rows={4}
-                        value={welcomeMessage}
-                        onChange={(e) => setWelcomeMessage(e.target.value)}
-                        placeholder="Write your friendly greeting message..."
-                        className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
-                      />
-                    </div>
-
-                    <div className="pt-1">
-                      <p className="text-[11px] font-bold text-slate-600 mb-1.5">
-                        Available Options Customer Can Choose ({rules.length}):
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {rules.map((r, idx) => (
-                          <span
-                            key={r.id}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eafaf1] border border-[#a6e7c7] text-[#0c4a2b] text-[11px] font-bold"
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {sec.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
+                              sectionEditingItemId[sec.id] === item.id
+                                ? "border-[#009b5a] bg-emerald-50/30 ring-2 ring-[#009b5a]/20"
+                                : "border-slate-200 bg-slate-50/50 hover:bg-white hover:border-emerald-300"
+                            }`}
                           >
-                            <span className="text-[#009b5a]">{idx + 1}.</span>
-                            <span>{r.trigger}</span>
-                          </span>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h4 className="font-bold text-slate-900 text-sm">{item.title}</h4>
+                                <p className="text-[11px] font-semibold text-[#009b5a] mt-0.5">{item.subtitle}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditSectionItem(sec.id, item)}
+                                  className="p-1.5 text-slate-400 hover:text-[#009b5a] hover:bg-emerald-50 rounded-lg transition-colors"
+                                  title="Edit item"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSectionItem(sec.id, item.id, item.title)}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                  title="Remove item"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                            <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{item.detail}</p>
+                            {item.extraFields && item.extraFields.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {item.extraFields.map((ef, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] text-slate-700"
+                                  >
+                                    <strong className="font-semibold text-slate-900">{ef.label}:</strong> {ef.value}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                              <span className="text-slate-500 font-medium">WhatsApp Quote / Info</span>
+                              <span className="font-bold text-slate-900">{item.price}</span>
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>
                   </div>
-
-                  {/* Connector Arrow */}
-                  <div className="flex justify-center py-0.5">
-                    <div className="w-7 h-7 rounded-full bg-emerald-100 text-[#009b5a] flex items-center justify-center">
-                      <ArrowDown className="w-4 h-4" />
-                    </div>
-                  </div>
-
-                  {/* STEP 3: User Selects Option -> Bot Reply */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
-                        <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">
-                          3
-                        </span>
-                        When User Selects an Option
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-semibold">
-                        {rules.length} {rules.length === 1 ? "Option" : "Options"}
-                      </span>
-                    </div>
-
-                    <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
-                      {rules.map((r, idx) => (
-                        <div
-                          key={r.id}
-                          className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 flex-wrap flex-1">
-                              <span className="text-[11px] font-bold text-slate-500">Option {idx + 1}:</span>
-                              <span className="text-[11px] font-semibold text-slate-600">If User types</span>
-                              <input
-                                type="text"
-                                value={r.trigger}
-                                onChange={(e) =>
-                                  setRules((prev) =>
-                                    prev.map((item) =>
-                                      item.id === r.id ? { ...item, trigger: e.target.value } : item
-                                    )
-                                  )
-                                }
-                                className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-[#009b5a] w-40 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (previewSelectedRuleId === r.id) setPreviewSelectedRuleId(null);
-                                handleDeleteRule(r.id);
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                              title="Delete option"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          <div className="flex items-start gap-2 pl-2 border-l-2 border-[#009b5a]/40">
-                            <Bot className="w-4 h-4 text-[#009b5a] shrink-0 mt-1.5" />
-                            <textarea
-                              rows={2}
-                              value={r.replyText}
-                              onChange={(e) =>
-                                setRules((prev) =>
-                                  prev.map((item) =>
-                                    item.id === r.id ? { ...item, replyText: e.target.value } : item
-                                  )
-                                )
-                              }
-                              className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Add New Option Flow */}
-                    <div className="p-4 bg-emerald-50/50 border border-emerald-200 rounded-xl space-y-2.5">
-                      <p className="text-xs font-bold text-[#0c4a2b] flex items-center gap-1.5">
-                        <Plus className="w-3.5 h-3.5" />
-                        Add New Option to Flow
-                      </p>
-                      <div className="grid grid-cols-1 gap-2">
-                        <input
-                          type="text"
-                          placeholder="When user types / selects (e.g. price, location, timing)"
-                          value={newTrigger}
-                          onChange={(e) => setNewTrigger(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
-                        />
-                        <textarea
-                          rows={2}
-                          placeholder="Fixvil Bot replies with..."
-                          value={newReply}
-                          onChange={(e) => setNewReply(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleAddRule}
-                        className="px-4 py-2 bg-[#009b5a] text-white font-bold text-xs rounded-lg hover:bg-[#00854d] flex items-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Option</span>
-                      </button>
-                    </div>
-                  </div>
                 </div>
-
-                {/* RIGHT COLUMN: Live Interactive WhatsApp Flow Preview */}
-                <div className="lg:col-span-5 lg:sticky lg:top-6">
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div className="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-emerald-400/20 border border-emerald-300/40 flex items-center justify-center">
-                          <Bot className="w-4 h-4 text-white" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold leading-tight">Fixvil Bot Preview</p>
-                          <p className="text-[10px] text-emerald-200">Tap an option below to test flow</p>
-                        </div>
-                      </div>
-                      {previewSelectedRuleId && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewSelectedRuleId(null)}
-                          className="text-[10px] font-bold px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 transition-colors"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-
-                    {/* WhatsApp Chat Canvas */}
-                    <div className="p-4 bg-[#efeae2] space-y-3 min-h-[420px] max-h-[540px] overflow-y-auto">
-                      {/* 1. User: hi */}
-                      <div className="flex justify-end">
-                        <div className="bg-[#d9fdd3] text-slate-900 px-3 py-2 rounded-2xl rounded-tr-xs shadow-2xs max-w-[80%] text-xs">
-                          <p className="font-medium">hi</p>
-                          <p className="text-[9px] text-slate-500 text-right mt-0.5">10:00 AM ✓✓</p>
-                        </div>
-                      </div>
-
-                      {/* 2. Fixvil Bot: Greeting + Available Options */}
-                      <div className="flex justify-start">
-                        <div className="bg-white text-slate-800 p-3 rounded-2xl rounded-tl-xs shadow-2xs max-w-[88%] text-xs space-y-2.5">
-                          <p className="whitespace-pre-wrap leading-relaxed">{welcomeMessage}</p>
-
-                          {rules.length > 0 && (
-                            <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
-                                Tap an option:
-                              </p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {rules.map((r) => (
-                                  <button
-                                    key={r.id}
-                                    type="button"
-                                    onClick={() => setPreviewSelectedRuleId(r.id)}
-                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
-                                      previewSelectedRuleId === r.id
-                                        ? "bg-[#009b5a] text-white border-[#009b5a]"
-                                        : "bg-[#eafaf1] text-[#009b5a] border-[#a6e7c7] hover:bg-emerald-100"
-                                    }`}
-                                  >
-                                    {r.trigger}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          <p className="text-[9px] text-slate-400 text-right">10:00 AM</p>
-                        </div>
-                      </div>
-
-                      {/* 3. User selected option & Bot reply */}
-                      {(() => {
-                        const selected = rules.find((r) => r.id === previewSelectedRuleId);
-                        if (!selected) return null;
-                        return (
-                          <>
-                            <div className="flex justify-end animate-in fade-in">
-                              <div className="bg-[#d9fdd3] text-slate-900 px-3 py-2 rounded-2xl rounded-tr-xs shadow-2xs max-w-[80%] text-xs">
-                                <p className="font-medium">{selected.trigger}</p>
-                                <p className="text-[9px] text-slate-500 text-right mt-0.5">10:01 AM ✓✓</p>
-                              </div>
-                            </div>
-                            <div className="flex justify-start animate-in fade-in">
-                              <div className="bg-white text-slate-800 p-3 rounded-2xl rounded-tl-xs shadow-2xs max-w-[88%] text-xs">
-                                <p className="whitespace-pre-wrap leading-relaxed">{selected.replyText}</p>
-                                <p className="text-[9px] text-slate-400 text-right mt-1">10:01 AM</p>
-                              </div>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
           )}
+
+          {/* ========================================================================= */}
+          {/* + ADD ANOTHER SECTION BANNER (ALWAYS VISIBLE IN INDUSTRY TAB)             */}
+          {/* ========================================================================= */}
+          {activeConfigTab === "industry" && (
+            <div className="bg-gradient-to-r from-emerald-50/60 via-white to-emerald-50/40 p-5 rounded-2xl border-2 border-dashed border-[#009b5a]/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs animate-in fade-in">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#009b5a]/10 text-[#009b5a] flex items-center justify-center shrink-0">
+                  <FolderPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-slate-900 text-sm">
+                    Want to add another section with custom labels?
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Create sections like Office Locations, Ground Rules, Bank Details, Campus Branches, or Helplines with your own title and labels.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddSectionModal(true)}
+                className="px-4 py-2.5 bg-[#009b5a] hover:bg-[#00854d] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 shrink-0"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>+ Add New Section</span>
+              </button>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* TAB CONTENT C: 3-SECTION CHATBOT FLOW (INITIAL / FLOW / CONFIRMATION)     */}
+          {/* ========================================================================= */}
+          {activeConfigTab === "messages" && (() => {
+            const firstTabLabel = isTurf
+              ? "Turf Match Slots"
+              : isClinic
+              ? "Clinic Doctors"
+              : isInstitution
+              ? "Courses & Programs"
+              : isEcommerce
+              ? "Product Catalog"
+              : isRestaurant
+              ? "Menu & Tables"
+              : isRealestate
+              ? "Property Listings"
+              : `${catLabel} Services`;
+
+            const customSectionItems = customSections.flatMap((sec) =>
+              sec.items.map((it) => ({
+                id: it.id,
+                title: `${it.title} (${sec.title})`,
+                subtitle: it.subtitle,
+                detail: `${sec.title} · ${it.detail}`,
+                price: it.price,
+                extraFields: it.extraFields,
+              }))
+            );
+
+            const firstTabItems = isTurf
+              ? [
+                  ...turfSlots.map((s) => ({
+                    id: s._id,
+                    title: `${s.pitchName} (${s.slotTime})`,
+                    subtitle: s.label,
+                    detail: `Turf Match Slot · ${s.slotTime}`,
+                    price: s.price ? `₹${s.price}` : "₹1,200",
+                  })),
+                  ...industryItems.map((item) => ({
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.subtitle,
+                    detail: item.detail,
+                    price: item.price,
+                    extraFields: item.extraFields,
+                  })),
+                  ...customSectionItems,
+                ]
+              : isClinic
+              ? [
+                  ...doctors.map((d) => ({
+                    id: d._id,
+                    title: `${d.name} (${d.specialty})`,
+                    subtitle: d.timings,
+                    detail: `${d.specialty} · Available ${d.timings}`,
+                    price: d.fee ? `₹${d.fee}` : "₹500",
+                  })),
+                  ...industryItems.map((item) => ({
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.subtitle,
+                    detail: item.detail,
+                    price: item.price,
+                    extraFields: item.extraFields,
+                  })),
+                  ...customSectionItems,
+                ]
+              : [
+                  ...industryItems.map((item) => ({
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.subtitle,
+                    detail: item.detail,
+                    price: item.price,
+                    extraFields: item.extraFields,
+                  })),
+                  ...customSectionItems,
+                ];
+
+            return (
+              <InstitutionFlowChat
+                key={businessCategory}
+                businessCategory={businessCategory}
+                businessName={businessName}
+                initialData={flowChatData}
+                onSave={handleSaveFlowChat}
+                saving={saving}
+                firstTabItems={firstTabItems}
+                firstTabLabel={firstTabLabel}
+              />
+            );
+          })()}
 
           {/* ========================================================================= */}
           {/* TAB CONTENT D: LIVE BOT TEST & SIMULATOR                                  */}
@@ -2160,7 +2902,8 @@ export default function AutomationPage() {
 
                 {simulateResult && (
                   <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-mono text-emerald-900 whitespace-pre-wrap">
-                    {simulateResult.message}
+       
+                   {simulateResult.message}
                   </div>
                 )}
               </div>
@@ -2229,6 +2972,297 @@ export default function AutomationPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* CUSTOM SECTION / INFORMATION CARD MODAL (FOR ALL BUSINESS CATEGORIES)     */}
+      {/* ========================================================================= */}
+      {showCustomSectionModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-[#009b5a] flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-base leading-tight">
+                    {editingCustomSectionId ? "Edit Custom Section / Card" : "+ Add Custom Section / Card"}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Add office location, ground rules, bank info, or any custom details.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCustomSectionModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Quick Suggestion Chips (UX Psychology: One-Click Starters) */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Quick Starters (Click to Auto-fill)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    chip: "📍 Office Location",
+                    title: "📍 Office & Ground Location",
+                    sub: "Visit Us",
+                    detail: "Main Arena / Office, 2nd Floor, Calicut. Google Maps: https://maps.app.goo.gl/fixvil",
+                    price: "Open Mon-Sun",
+                  },
+                  {
+                    chip: "📜 Ground / Clinic Rules",
+                    title: "📜 Booking Rules & Guidelines",
+                    sub: "Notice",
+                    detail: "1. Please arrive 10 mins before your slot.\n2. Non-marking shoes mandatory.\n3. Cancellations must be made 4 hrs in advance.",
+                    price: "Important",
+                  },
+                  {
+                    chip: "💳 UPI & Bank Payment",
+                    title: "💳 UPI & Bank Transfer Details",
+                    sub: "Payment",
+                    detail: "UPI ID: fixvil@okaxis\nA/C: 987654321000\nIFSC: UTIB0000123\nShare payment screenshot on WhatsApp after paying.",
+                    price: "Instant Pay",
+                  },
+                  {
+                    chip: "⏰ Working Hours",
+                    title: "⏰ Operational Timings & Hours",
+                    sub: "Timings",
+                    detail: "Monday - Friday: 06:00 AM - 11:00 PM\nSaturday - Sunday: 05:00 AM - 12:00 AM midnight.",
+                    price: "Daily Active",
+                  },
+                  {
+                    chip: "🚨 Emergency Contact",
+                    title: "🚨 Support & Emergency Helpline",
+                    sub: "Direct Help",
+                    detail: "For urgent inquiries, booking rescheduling, or immediate support, call or WhatsApp our helpline at +91 98765 43210.",
+                    price: "24/7 Helpline",
+                  },
+                  {
+                    chip: "🚗 Parking & Amenities",
+                    title: "🚗 Parking & Venue Amenities",
+                    sub: "Facilities",
+                    detail: "Free parking available for two-wheelers and four-wheelers. Changing rooms, shower facilities, and mineral water provided.",
+                    price: "Free Access",
+                  },
+                ].map((s) => (
+                  <button
+                    key={s.chip}
+                    type="button"
+                    onClick={() => {
+                      setCustomSectionTitle(s.title);
+                      setCustomSectionSubtitle(s.sub);
+                      setCustomSectionDetail(s.detail);
+                      setCustomSectionPrice(s.price);
+                    }}
+                    className="px-2.5 py-1 bg-slate-50 hover:bg-emerald-50 hover:text-[#009b5a] hover:border-[#009b5a]/40 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 transition-colors"
+                  >
+                    {s.chip}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Form */}
+            <div className="space-y-3.5 pt-1">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Card / Section Title: <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={customSectionTitle}
+                  onChange={(e) => setCustomSectionTitle(e.target.value)}
+                  placeholder="e.g. 📍 Office Location, 📜 Ground Rules, 💳 UPI Payment"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Category Tag / Subtitle:
+                  </label>
+                  <input
+                    type="text"
+                    value={customSectionSubtitle}
+                    onChange={(e) => setCustomSectionSubtitle(e.target.value)}
+                    placeholder="e.g. Visit Us, Policy, Payment"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Badge / Highlight Info:
+                  </label>
+                  <input
+                    type="text"
+                    value={customSectionPrice}
+                    onChange={(e) => setCustomSectionPrice(e.target.value)}
+                    placeholder="e.g. Open 24/7, Advance ₹500"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Details &amp; Description (Sent to customer on WhatsApp):
+                </label>
+                <textarea
+                  rows={4}
+                  value={customSectionDetail}
+                  onChange={(e) => setCustomSectionDetail(e.target.value)}
+                  placeholder="Provide address, directions, bank account info, booking policy, or instructions..."
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#009b5a] leading-relaxed resize-none"
+                />
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowCustomSectionModal(false)}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveCustomSection}
+                className="px-5 py-2.5 bg-[#009b5a] hover:bg-[#00854d] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                <span>{editingCustomSectionId ? "Save Changes" : "Add Section to Bot"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: CREATE NEW SECTION WITH CUSTOM TITLES & CUSTOM LABELS              */}
+      {/* ========================================================================= */}
+      {showAddSectionModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#009b5a]/10 text-[#009b5a] flex items-center justify-center shrink-0">
+                  <FolderPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-base leading-tight">
+                    + Add New Business Section
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Create sections like Office Location, Ground Rules, Bank Details with custom labels.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddSectionModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Template Selector */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700">
+                Choose a Starter Template (or create Blank):
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {SECTION_TEMPLATES.map((tmpl) => (
+                  <button
+                    key={tmpl.key}
+                    type="button"
+                    onClick={() => {
+                      setNewSectionModalTemplate(tmpl.key);
+                      setNewSectionModalTitle(tmpl.title);
+                    }}
+                    className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
+                      newSectionModalTemplate === tmpl.key
+                        ? "border-[#009b5a] bg-emerald-50/50 ring-2 ring-[#009b5a]/20"
+                        : "border-slate-200 hover:border-emerald-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="text-base">{tmpl.icon}</span>
+                    <span className="text-xs font-bold text-slate-900 leading-tight">
+                      {tmpl.title}
+                    </span>
+                    <span className="text-[10px] text-slate-500 line-clamp-1">
+                      {tmpl.subtitle}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Section Title Input */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Section Title: <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={newSectionModalTitle}
+                onChange={(e) => setNewSectionModalTitle(e.target.value)}
+                placeholder="e.g. Office Locations, Ground Rules, Branches"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
+              />
+            </div>
+
+            {/* Fields Included Preview */}
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block">
+                Labels included in this section (You can customize anytime with &quot;Customize Labels&quot;):
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(SECTION_TEMPLATES.find((t) => t.key === newSectionModalTemplate)?.fields || []).map((f) => (
+                  <span
+                    key={f.id}
+                    className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800"
+                  >
+                    {f.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowAddSectionModal(false)}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreateSectionFromTemplate(newSectionModalTemplate, newSectionModalTitle)}
+                disabled={!newSectionModalTitle.trim()}
+                className="px-5 py-2.5 bg-[#009b5a] hover:bg-[#00854d] disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Create Section</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

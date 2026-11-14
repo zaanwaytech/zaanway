@@ -49,6 +49,34 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PUT(req: NextRequest) {
+  try {
+    await connectDB();
+    const body = await req.json();
+    const { id, _id, pitchName, slotTime, price, label } = body;
+    const targetId = id || _id;
+
+    if (!targetId) {
+      return NextResponse.json({ success: false, error: "Slot ID is required" }, { status: 400 });
+    }
+
+    const updated = await TurfSlot.findByIdAndUpdate(
+      targetId,
+      {
+        ...(pitchName && { pitchName: pitchName.trim() }),
+        ...(slotTime && { slotTime: slotTime.trim() }),
+        ...(label && { label: label.trim() }),
+        ...(price !== undefined && { price: Number(price) || 1200 }),
+      },
+      { new: true }
+    );
+
+    return NextResponse.json({ success: true, data: updated });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     await connectDB();

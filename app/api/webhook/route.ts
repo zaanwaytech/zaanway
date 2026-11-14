@@ -381,7 +381,13 @@ export async function POST(req: NextRequest) {
       return triggers.some((t: string) => normalized.includes(t) || normalized === t);
     });
 
-    const isGreeting = ["hi", "hello", "hey", "start", "menu", "help"].includes(normalized);
+    const flowChat = business.automations?.flowChat;
+    const flowTriggers = flowChat?.triggers
+      ? flowChat.triggers.toLowerCase().split(",").map((t: string) => t.trim()).filter(Boolean)
+      : [];
+    const isFlowTrigger = flowTriggers.some((t: string) => normalized.includes(t) || normalized === t);
+
+    const isGreeting = ["hi", "hello", "hey", "start", "menu", "help"].includes(normalized) || isFlowTrigger;
 
     // -------------------------------------------------------------
     // AUTOMATION FLOW EVALUATION
@@ -408,52 +414,62 @@ export async function POST(req: NextRequest) {
     else if (isGreeting || buttonId === "btn_menu") {
       conv.sessionState = { step: "idle" };
 
-      const customGreeting = business.automations?.welcomeMessage;
-      if (customGreeting && customGreeting.trim()) {
-        replyText = customGreeting;
-      } else if (business.category === "clinic") {
-        replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert healthcare & consultation bookings. Please choose an option below:`;
-      } else if (business.category === "turf") {
-        replyText = `⚽ Welcome to *${business.name}*!\n\nReserve your turf pitch, view live match slots, and receive automated 30-minute reminders. Choose an option:`;
-      } else {
-        replyText = `👋 Welcome to *${business.name}*!\n\nAutomated bookings for Clinic appointments and Turf pitch slots. Choose an option below:`;
-      }
-
-      if (business.category === "clinic") {
-        buttonsToSend = [
-          { id: "btn_clinic_appt", title: "Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "Clinic Enquiry" },
-          { id: "btn_clinic_timing", title: "Timings & Info" }
-        ];
-      } else if (business.category === "turf") {
-        const booked = await Booking.find({
-          businessId: business._id,
-          category: "turf",
-          bookingDate: todayStr,
-          status: "confirmed"
-        }).lean();
-        const bookedSlots = booked.map((b: any) => b.turfSlot);
-
-        const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
-        const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
-
-        if (openSlots.length === 0) {
-          replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today (${todayStr})! Check back tomorrow or contact us.`;
-          buttonsToSend = [{ id: "btn_turf_rates", title: "Turf Rates" }];
-        } else {
-          replyText = `⚽ *Welcome to ${business.name}! Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
-          buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
-            id: `turf_slot_${s._id}`,
-            title: s.slotTime.split(" - ")[0]
+      if (flowChat) {
+        replyText = flowChat.welcomeMessage || `👋 Welcome to *${business.name}*!\n\nHow can we help you today?`;
+        if (flowChat.initialOptions && flowChat.initialOptions.length > 0) {
+          buttonsToSend = flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
+            id: `flow_opt_${opt.id}`,
+            title: opt.label.slice(0, 20)
           }));
-          conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
         }
       } else {
-        buttonsToSend = [
-          { id: "btn_turf_book", title: "Book Turf Slot" },
-          { id: "btn_clinic_appt", title: "Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "Enquiries" }
-        ];
+        const customGreeting = business.automations?.welcomeMessage;
+        if (customGreeting && customGreeting.trim()) {
+          replyText = customGreeting;
+        } else if (business.category === "clinic") {
+          replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert healthcare & consultation bookings. Please choose an option below:`;
+        } else if (business.category === "turf") {
+          replyText = `⚽ Welcome to *${business.name}*!\n\nReserve your turf pitch, view live match slots, and receive automated 30-minute reminders. Choose an option:`;
+        } else {
+          replyText = `👋 Welcome to *${business.name}*!\n\nAutomated bookings for Clinic appointments and Turf pitch slots. Choose an option below:`;
+        }
+
+        if (business.category === "clinic") {
+          buttonsToSend = [
+            { id: "btn_clinic_appt", title: "Book Doctor" },
+            { id: "btn_clinic_enquiry", title: "Clinic Enquiry" },
+            { id: "btn_clinic_timing", title: "Timings & Info" }
+          ];
+        } else if (business.category === "turf") {
+          const booked = await Booking.find({
+            businessId: business._id,
+            category: "turf",
+            bookingDate: todayStr,
+            status: "confirmed"
+          }).lean();
+          const bookedSlots = booked.map((b: any) => b.turfSlot);
+
+          const turfSlots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
+          const openSlots = turfSlots.filter((s: any) => !bookedSlots.includes(s.slotTime));
+
+          if (openSlots.length === 0) {
+            replyText = `⚽ Welcome to *${business.name}*!\n\nAll turf slots are fully booked for today (${todayStr})! Check back tomorrow or contact us.`;
+            buttonsToSend = [{ id: "btn_turf_rates", title: "Turf Rates" }];
+          } else {
+            replyText = `⚽ *Welcome to ${business.name}! Open Turf Slots Today (${todayStr}):*\nSelect an available match slot below:`;
+            buttonsToSend = openSlots.slice(0, 3).map((s: any) => ({
+              id: `turf_slot_${s._id}`,
+              title: s.slotTime.split(" - ")[0]
+            }));
+            conv.sessionState = { step: "selecting_turf_slot", selectedDate: todayStr };
+          }
+        } else {
+          buttonsToSend = [
+            { id: "btn_turf_book", title: "Book Turf Slot" },
+            { id: "btn_clinic_appt", title: "Book Doctor" },
+            { id: "btn_clinic_enquiry", title: "Enquiries" }
+          ];
+        }
       }
     }
     // 2. CLINIC: USER SELECTS "Book Doctor"
@@ -853,6 +869,79 @@ export async function POST(req: NextRequest) {
         { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
         { id: "btn_clinic_timing", title: "📍 Timings & Info" }
       ];
+    } else if (flowChat && (buttonId?.startsWith("flow_opt_") || currentStep === "flow_chat")) {
+      if (buttonId?.startsWith("flow_opt_")) {
+        const optId = buttonId.replace("flow_opt_", "");
+        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === optId);
+        if (selectedOpt?.action === "reply") {
+          replyText = selectedOpt.replyText || "Thank you for inquiring!";
+          buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+        } else {
+          const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
+          conv.sessionState = { step: "flow_chat", stepIndex: 0, answers: {}, activeOptId: optId };
+          const firstStep = activeSteps?.[0];
+          if (firstStep) {
+            replyText = `*Step 1: ${firstStep.title}*\n\n${firstStep.question}`;
+            if (firstStep.type === "select" && firstStep.options?.length) {
+              buttonsToSend = firstStep.options.slice(0, 3).map((opt: string, i: number) => ({
+                id: `flow_step_0_opt_${i}`,
+                title: opt.slice(0, 20)
+              }));
+            }
+          }
+        }
+      } else if (currentStep === "flow_chat") {
+        const stepIdx = conv.sessionState?.stepIndex ?? 0;
+        const activeOptId = conv.sessionState?.activeOptId;
+        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === activeOptId);
+        const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
+        const currentStepDef = activeSteps?.[stepIdx];
+
+        if (currentStepDef) {
+          let answerText = incomingText;
+          if (buttonId?.startsWith(`flow_step_${stepIdx}_opt_`)) {
+            const optIndex = parseInt(buttonId.split(`flow_step_${stepIdx}_opt_`)[1], 10);
+            answerText = currentStepDef.options?.[optIndex] || incomingText;
+          }
+
+          const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
+          const nextIdx = stepIdx + 1;
+
+          if (nextIdx < (activeSteps?.length || 0)) {
+            conv.sessionState = { step: "flow_chat", stepIndex: nextIdx, answers, activeOptId };
+            const nextStepDef = activeSteps[nextIdx];
+            replyText = `*Step ${nextIdx + 1}: ${nextStepDef.title}*\n\n${nextStepDef.question}`;
+            if (nextStepDef.type === "select" && nextStepDef.options?.length) {
+              buttonsToSend = nextStepDef.options.slice(0, 3).map((opt: string, i: number) => ({
+                id: `flow_step_${nextIdx}_opt_${i}`,
+                title: opt.slice(0, 20)
+              }));
+            }
+          } else {
+            conv.sessionState = { step: "idle" };
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const refPrefix = selectedOpt?.idPrefix || flowChat.idPrefix || "REF";
+            const refId = `#${refPrefix}-${randomNum}`;
+            let confMsg = selectedOpt?.confirmationMessage || flowChat.confirmationMessage || "Your request has been received!";
+            confMsg = confMsg.replace(/\{\{applicationId\}\}/g, refId);
+            Object.entries(answers).forEach(([k, v]) => {
+              const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
+              confMsg = confMsg.replace(regex, String(v));
+            });
+            confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
+            replyText = confMsg;
+
+            if (flowChat.confirmationButtons?.length) {
+              buttonsToSend = flowChat.confirmationButtons.slice(0, 3).map((b: string, i: number) => ({
+                id: `btn_conf_${i}`,
+                title: b.slice(0, 20)
+              }));
+            } else {
+              buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+            }
+          }
+        }
+      }
     } else {
       replyText =
         business.automations?.fallbackMessage ||
