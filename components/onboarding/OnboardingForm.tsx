@@ -238,6 +238,7 @@ export default function OnboardingForm() {
         localStorage.setItem("fixvil_business_name", payload.businessName);
         localStorage.setItem("fixvil_business_category", selectedCategory);
         localStorage.setItem("fixvil_business_phone", payload.phoneNumber);
+        sessionStorage.setItem("fixvil_show_welcome_intro", "true");
         document.cookie = "fixvil_registered=true; path=/; max-age=31536000; SameSite=Lax";
         document.cookie = `fixvil_category=${encodeURIComponent(selectedCategory)}; path=/; max-age=31536000; SameSite=Lax`;
         document.cookie = `fixvil_name=${encodeURIComponent(payload.businessName)}; path=/; max-age=31536000; SameSite=Lax`;
@@ -627,7 +628,12 @@ export default function OnboardingForm() {
 
                 <button
                   type="button"
-                  onClick={() => router.push("/dashboard")}
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      sessionStorage.setItem("fixvil_show_welcome_intro", "true");
+                    }
+                    router.push("/dashboard?welcome=true");
+                  }}
                   className="w-full max-w-sm py-4 px-6 rounded-xl shadow-lg text-base font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-all transform hover:scale-[1.02]"
                 >
                   Go to Live Dashboard &rarr;

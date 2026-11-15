@@ -45,6 +45,8 @@ export interface FlowStep {
   type: "select" | "text";
   variable: string;
   options?: string[];
+  syncedSectionId?: string;
+  syncedSectionTitle?: string;
 }
 
 export interface FlowOption {
@@ -71,6 +73,23 @@ export interface FlowChatData {
   sendBrochure: boolean;
 }
 
+export interface CustomSectionItem {
+  id: string;
+  title: string;
+  subtitle?: string;
+  detail?: string;
+  price?: string;
+  extraFields?: { label: string; value: string }[];
+}
+
+export interface CustomSectionBlock {
+  id: string;
+  title: string;
+  subtitle?: string;
+  fields?: any[];
+  items: CustomSectionItem[];
+}
+
 interface InstitutionFlowChatProps {
   businessCategory: string;
   businessName: string;
@@ -79,6 +98,7 @@ interface InstitutionFlowChatProps {
   saving: boolean;
   firstTabItems?: TabItem[];
   firstTabLabel?: string;
+  customSections?: CustomSectionBlock[];
 }
 
 export default function InstitutionFlowChat({
@@ -89,6 +109,7 @@ export default function InstitutionFlowChat({
   saving,
   firstTabItems = [],
   firstTabLabel = "Offerings & Services",
+  customSections = [],
 }: InstitutionFlowChatProps) {
   const catLower = (businessCategory || "institutions").toLowerCase();
   const isEdu =
@@ -458,12 +479,242 @@ export default function InstitutionFlowChat({
   const [newOptionTitle, setNewOptionTitle] = useState("");
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
 
+  // Available sections for interactive questions sync (Primary offerings + custom sections + standard flows)
+  const availableSections = React.useMemo(() => {
+    const list: { id: string; title: string; icon?: string; items: string[] }[] = [];
+
+    // 1. Primary business offerings (Courses, Doctors, Turf Slots, Products, Services)
+    if (firstTabItems && firstTabItems.length > 0) {
+      const titles = firstTabItems
+        .map((it) => it.title?.trim())
+        .filter(Boolean) as string[];
+      if (titles.length > 0) {
+        list.push({
+          id: "sec_primary_offerings",
+          title:
+            firstTabLabel ||
+            (isEdu
+              ? "Courses & Programs"
+              : isTurf
+              ? "Turf Match Slots"
+              : isClinic
+              ? "Doctors & Specialists"
+              : isEcom
+              ? "Products & Items"
+              : "Offerings & Services"),
+          icon: isEdu ? "🎓" : isTurf ? "⚽" : isClinic ? "🏥" : isEcom ? "🛍️" : "📋",
+          items: titles,
+        });
+      }
+    }
+
+    // 2. Custom Sections configured in Automation
+    if (customSections && Array.isArray(customSections)) {
+      customSections.forEach((sec) => {
+        const items = (sec.items || [])
+          .map((it) => it.title?.trim())
+          .filter(Boolean) as string[];
+        if (items.length > 0) {
+          list.push({
+            id: sec.id,
+            title: sec.title,
+            icon: "📑",
+            items,
+          });
+        }
+      });
+    }
+
+    // 3. Built-in interactive sections
+    list.push({
+      id: "sec_time_slots",
+      title: "Preferred Time Slots",
+      icon: "⏰",
+      items: [
+        "Morning (09:00 AM - 12:00 PM)",
+        "Afternoon (01:00 PM - 05:00 PM)",
+        "Evening (06:00 PM - 09:00 PM)",
+        "Night (09:00 PM - 11:00 PM)",
+      ],
+    });
+
+    list.push({
+      id: "sec_days_week",
+      title: "Days / Schedule",
+      icon: "📅",
+      items: [
+        "Monday - Friday (Weekdays)",
+        "Saturday & Sunday (Weekend)",
+        "Today / Immediately",
+      ],
+    });
+
+    list.push({
+      id: "sec_payment_methods",
+      title: "Payment Methods",
+      icon: "💳",
+      items: [
+        "Google Pay / PhonePe UPI",
+        "Credit / Debit Card",
+        "Cash on Arrival",
+        "Net Banking",
+      ],
+    });
+
+    if (isEdu) {
+      list.push({
+        id: "sec_qualifications",
+        title: "Educational Qualifications",
+        icon: "🎓",
+        items: [
+          "High School (10th / 12th)",
+          "Undergraduate Degree",
+          "Postgraduate Masters",
+          "Working Professional / Diploma",
+        ],
+      });
+    }
+
+    list.push({
+      id: "sec_confirmation",
+      title: "Confirmation Actions",
+      icon: "✅",
+      items: [
+        "Yes, Confirm Booking",
+        "Request a Call Back",
+        "No, Cancel",
+      ],
+    });
+
+    return list;
+  }, [firstTabItems, firstTabLabel, customSections, isEdu, isTurf, isClinic, isEcom]);
+
+  // Resolve live options for any step synced to a section
+  const resolveStepOptions = (step: FlowStep): string[] => {
+    if (step.syncedSectionId) {
+      const sec = availableSections.find((s) => s.id === step.syncedSectionId);
+      if (sec && sec.items.length > 0) {
+        return sec.items;
+      }
+    }
+    return step.options || [];
+  };
+
   // Question editing modal/inline state
   const [addingQuestionToOptId, setAddingQuestionToOptId] = useState<string | null>(null);
+  const [editingQuestionStepId, setEditingQuestionStepId] = useState<string | null>(null);
   const [newQTitle, setNewQTitle] = useState("");
   const [newQPrompt, setNewQPrompt] = useState("");
   const [newQType, setNewQType] = useState<"select" | "text">("text");
   const [newQOptionsStr, setNewQOptionsStr] = useState("");
+  const [newQSyncedSectionId, setNewQSyncedSectionId] = useState<string>("");
+  const [newQSyncedSectionTitle, setNewQSyncedSectionTitle] = useState<string>("");
+
+  // Handler to sync options from selected section
+  const handleSelectSectionForOptions = (sectionId: string) => {
+    setNewQSyncedSectionId(sectionId);
+    if (!sectionId) {
+      setNewQSyncedSectionTitle("");
+      return;
+    }
+    const found = availableSections.find((s) => s.id === sectionId);
+    if (found) {
+      setNewQSyncedSectionTitle(found.title);
+      setNewQOptionsStr(found.items.join("\n"));
+      if (!newQTitle.trim()) {
+        setNewQTitle(found.title);
+      }
+      if (!newQPrompt.trim()) {
+        setNewQPrompt(`Which ${found.title.toLowerCase()} would you like to select?`);
+      }
+    }
+  };
+
+  const handleOpenAddQuestion = (optId: string) => {
+    setAddingQuestionToOptId(optId);
+    setEditingQuestionStepId(null);
+    setNewQTitle("");
+    setNewQPrompt("");
+    setNewQType("text");
+    setNewQOptionsStr("");
+    setNewQSyncedSectionId("");
+    setNewQSyncedSectionTitle("");
+  };
+
+  const handleOpenEditQuestion = (optId: string, step: FlowStep) => {
+    setAddingQuestionToOptId(optId);
+    setEditingQuestionStepId(step.id);
+    setNewQTitle(step.title);
+    setNewQPrompt(step.question);
+    setNewQType(step.type);
+    const liveOpts = resolveStepOptions(step);
+    setNewQOptionsStr(liveOpts.length > 0 ? liveOpts.join("\n") : "");
+    setNewQSyncedSectionId(step.syncedSectionId || "");
+    setNewQSyncedSectionTitle(step.syncedSectionTitle || "");
+  };
+
+  const handleSaveQuestionToOption = (optId: string) => {
+    if (!newQPrompt.trim() || !newQTitle.trim()) return;
+    const opt = data.initialOptions.find((o) => o.id === optId);
+    if (!opt) return;
+
+    const currentSteps = getStepsForOption(opt);
+    const variableName = `q_${Date.now().toString().slice(-4)}`;
+    const parsedOptions =
+      newQType === "select"
+        ? newQOptionsStr
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : undefined;
+
+    let updatedSteps: FlowStep[];
+
+    if (editingQuestionStepId) {
+      updatedSteps = currentSteps.map((st) =>
+        st.id === editingQuestionStepId
+          ? {
+              ...st,
+              title: newQTitle.trim(),
+              question: newQPrompt.trim(),
+              type: newQType,
+              options:
+                parsedOptions && parsedOptions.length > 0
+                  ? parsedOptions
+                  : st.options || ["Option A", "Option B"],
+              syncedSectionId: newQSyncedSectionId || undefined,
+              syncedSectionTitle: newQSyncedSectionTitle || undefined,
+            }
+          : st
+      );
+    } else {
+      const newStep: FlowStep = {
+        id: `step_${Date.now()}`,
+        title: newQTitle.trim(),
+        question: newQPrompt.trim(),
+        type: newQType,
+        variable: variableName,
+        options: parsedOptions && parsedOptions.length > 0 ? parsedOptions : ["Option A", "Option B"],
+        syncedSectionId: newQSyncedSectionId || undefined,
+        syncedSectionTitle: newQSyncedSectionTitle || undefined,
+      };
+      updatedSteps = [...currentSteps, newStep];
+    }
+
+    handleUpdateOption(optId, {
+      action: "flow",
+      steps: updatedSteps,
+    });
+
+    setAddingQuestionToOptId(null);
+    setEditingQuestionStepId(null);
+    setNewQTitle("");
+    setNewQPrompt("");
+    setNewQType("text");
+    setNewQOptionsStr("");
+    setNewQSyncedSectionId("");
+    setNewQSyncedSectionTitle("");
+  };
 
   // Phone Simulator state
   const [simActiveOpt, setSimActiveOpt] = useState<FlowOption | null>(null);
@@ -535,42 +786,6 @@ export default function InstitutionFlowChat({
     }));
   };
 
-  // Add question to a specific option's flow
-  const handleAddQuestionToOption = (optId: string) => {
-    if (!newQPrompt.trim() || !newQTitle.trim()) return;
-    const opt = data.initialOptions.find((o) => o.id === optId);
-    if (!opt) return;
-
-    const currentSteps = getStepsForOption(opt);
-    const variableName = `q_${Date.now().toString().slice(-4)}`;
-    const parsedOptions =
-      newQType === "select"
-        ? newQOptionsStr
-            .split("\n")
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
-
-    const newStep: FlowStep = {
-      id: `step_${Date.now()}`,
-      title: newQTitle.trim(),
-      question: newQPrompt.trim(),
-      type: newQType,
-      variable: variableName,
-      options: parsedOptions && parsedOptions.length > 0 ? parsedOptions : ["Option A", "Option B"],
-    };
-
-    handleUpdateOption(optId, {
-      action: "flow",
-      steps: [...currentSteps, newStep],
-    });
-
-    setAddingQuestionToOptId(null);
-    setNewQTitle("");
-    setNewQPrompt("");
-    setNewQType("text");
-    setNewQOptionsStr("");
-  };
 
   const handleDeleteQuestionFromOption = (optId: string, stepId: string) => {
     const opt = data.initialOptions.find((o) => o.id === optId);
@@ -1025,7 +1240,7 @@ export default function InstitutionFlowChat({
                                 </label>
                                 <button
                                   type="button"
-                                  onClick={() => setAddingQuestionToOptId(opt.id)}
+                                  onClick={() => handleOpenAddQuestion(opt.id)}
                                   className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1"
                                 >
                                   <Plus className="w-3 h-3" />
@@ -1034,60 +1249,86 @@ export default function InstitutionFlowChat({
                               </div>
 
                               <div className="space-y-2">
-                                {steps.map((st, sIdx) => (
-                                  <div
-                                    key={st.id}
-                                    className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start justify-between gap-3 text-xs"
-                                  >
-                                    <div className="space-y-1 flex-1">
-                                      <div className="flex items-center gap-2">
-                                        <span className="px-1.5 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded">
-                                          Q{sIdx + 1}
-                                        </span>
-                                        <span className="font-bold text-slate-900">{st.title}</span>
-                                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600">
-                                          {st.type === "select" ? "🔘 Tap Choice" : "✍️ Type Text"}
-                                        </span>
-                                      </div>
-                                      <p className="text-slate-700 italic font-medium">
-                                        &quot;{st.question}&quot;
-                                      </p>
-                                      {st.type === "select" && st.options && (
-                                        <div className="flex flex-wrap gap-1 pt-1">
-                                          {st.options.map((op, opIdx) => (
-                                            <span
-                                              key={opIdx}
-                                              className="px-2 py-0.5 bg-white border border-slate-200 text-[10px] rounded text-slate-600"
-                                            >
-                                              {op}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteQuestionFromOption(opt.id, st.id)}
-                                      className="p-1 text-slate-400 hover:text-rose-600"
-                                      title="Remove question"
+                                {steps.map((st, sIdx) => {
+                                  const stepOptions = resolveStepOptions(st);
+                                  return (
+                                    <div
+                                      key={st.id}
+                                      className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start justify-between gap-3 text-xs"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                ))}
+                                      <div className="space-y-1 flex-1">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="px-1.5 py-0.5 bg-blue-100 text-blue-800 text-[10px] font-bold rounded">
+                                            Q{sIdx + 1}
+                                          </span>
+                                          <span className="font-bold text-slate-900">{st.title}</span>
+                                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-medium">
+                                            {st.type === "select" ? "🔘 Tap Choice" : "✍️ Type Text"}
+                                          </span>
+                                          {st.syncedSectionTitle && (
+                                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1">
+                                              🔄 Synced with {st.syncedSectionTitle}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-slate-700 italic font-medium">
+                                          &quot;{st.question}&quot;
+                                        </p>
+                                        {st.type === "select" && stepOptions && stepOptions.length > 0 && (
+                                          <div className="flex flex-wrap gap-1 pt-1">
+                                            {stepOptions.map((op, opIdx) => (
+                                              <span
+                                                key={opIdx}
+                                                className="px-2 py-0.5 bg-white border border-slate-200 text-[10px] rounded text-slate-600"
+                                              >
+                                                {op}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleOpenEditQuestion(opt.id, st)}
+                                          className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                                          title="Edit question & sync section"
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteQuestionFromOption(opt.id, st.id)}
+                                          className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                                          title="Remove question"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
 
-                              {/* Form to add question inline */}
+                              {/* Form to add or edit question inline */}
                               {addingQuestionToOptId === opt.id && (
-                                <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5 animate-in fade-in">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-blue-900">
-                                      + Add Next Question
+                                <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-3 animate-in fade-in shadow-xs">
+                                  <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                                    <span className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                                      {editingQuestionStepId ? (
+                                        <Pencil className="w-3.5 h-3.5 text-blue-600" />
+                                      ) : (
+                                        <Plus className="w-3.5 h-3.5 text-blue-600" />
+                                      )}
+                                      {editingQuestionStepId ? "Edit Question" : "+ Add Next Question"}
                                     </span>
                                     <button
                                       type="button"
-                                      onClick={() => setAddingQuestionToOptId(null)}
+                                      onClick={() => {
+                                        setAddingQuestionToOptId(null);
+                                        setEditingQuestionStepId(null);
+                                      }}
                                       className="text-slate-400 hover:text-slate-600 text-xs font-bold"
                                     >
                                       Cancel
@@ -1100,12 +1341,12 @@ export default function InstitutionFlowChat({
                                       value={newQTitle}
                                       onChange={(e) => setNewQTitle(e.target.value)}
                                       placeholder="Title (e.g. Preferred Time Slot)"
-                                      className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                                      className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     />
                                     <select
                                       value={newQType}
                                       onChange={(e) => setNewQType(e.target.value as "select" | "text")}
-                                      className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                                      className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     >
                                       <option value="text">✍️ Customer Types Text</option>
                                       <option value="select">🔘 Customer Taps an Option</option>
@@ -1117,27 +1358,84 @@ export default function InstitutionFlowChat({
                                     value={newQPrompt}
                                     onChange={(e) => setNewQPrompt(e.target.value)}
                                     placeholder="Question prompt (e.g. Which time slot suits you best?)..."
-                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
+                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                   />
 
                                   {newQType === "select" && (
-                                    <textarea
-                                      rows={2}
-                                      value={newQOptionsStr}
-                                      onChange={(e) => setNewQOptionsStr(e.target.value)}
-                                      placeholder="Options (one per line, e.g. 10:00 AM&#10;02:00 PM&#10;06:00 PM)..."
-                                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
-                                    />
+                                    <div className="space-y-2 bg-white/95 p-3 rounded-xl border border-blue-200">
+                                      <div className="space-y-1.5">
+                                        <div className="flex items-center justify-between">
+                                          <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                            <span>🔄 Sync Options from a Section</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              (Auto-fills &amp; syncs choices)
+                                            </span>
+                                          </label>
+                                          {newQSyncedSectionTitle && (
+                                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                                              <Check className="w-3 h-3" /> Synced with {newQSyncedSectionTitle}
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <select
+                                          value={newQSyncedSectionId}
+                                          onChange={(e) => handleSelectSectionForOptions(e.target.value)}
+                                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        >
+                                          <option value="">
+                                            -- Choose a Section to Sync Options (e.g. {firstTabLabel || "Offerings"}) --
+                                          </option>
+                                          {availableSections.map((sec) => (
+                                            <option key={sec.id} value={sec.id}>
+                                              {sec.icon ? `${sec.icon} ` : "📋 "}{sec.title} ({sec.items.length} items)
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+
+                                      <div>
+                                        <div className="flex items-center justify-between mb-1">
+                                          <label className="text-[11px] font-semibold text-slate-600">
+                                            Interactive Options (one per line):
+                                          </label>
+                                          {newQSyncedSectionId && (
+                                            <span className="text-[10px] text-emerald-600 font-semibold">
+                                              ✓ Live items from section
+                                            </span>
+                                          )}
+                                        </div>
+                                        <textarea
+                                          rows={3}
+                                          value={newQOptionsStr}
+                                          onChange={(e) => setNewQOptionsStr(e.target.value)}
+                                          placeholder="Options (one per line, e.g. 10:00 AM&#10;02:00 PM&#10;06:00 PM)..."
+                                          className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                                        />
+                                      </div>
+                                    </div>
                                   )}
 
-                                  <button
-                                    type="button"
-                                    onClick={() => handleAddQuestionToOption(opt.id)}
-                                    disabled={!newQTitle.trim() || !newQPrompt.trim()}
-                                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold disabled:opacity-50"
-                                  >
-                                    Save Question
-                                  </button>
+                                  <div className="flex items-center gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveQuestionToOption(opt.id)}
+                                      disabled={!newQTitle.trim() || !newQPrompt.trim()}
+                                      className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition-colors shadow-xs"
+                                    >
+                                      {editingQuestionStepId ? "Update Question" : "Save Question"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAddingQuestionToOptId(null);
+                                        setEditingQuestionStepId(null);
+                                      }}
+                                      className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 rounded-lg text-xs font-semibold"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1312,21 +1610,26 @@ export default function InstitutionFlowChat({
                                 </span>
                                 <p className="whitespace-pre-wrap font-medium">{step.question}</p>
 
-                                {isCurrent && step.type === "select" && step.options && (
-                                  <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                                    {step.options.map((opt, optIdx) => (
-                                      <button
-                                        key={optIdx}
-                                        type="button"
-                                        onClick={() => handleSimAnswer(opt)}
-                                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 transition-colors flex items-center justify-between"
-                                      >
-                                        <span>{opt}</span>
-                                        <ChevronRight className="w-3.5 h-3.5 text-blue-500" />
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
+                                {(() => {
+                                  const simOpts = resolveStepOptions(step);
+                                  return (
+                                    isCurrent && step.type === "select" && simOpts && simOpts.length > 0 && (
+                                      <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                                        {simOpts.map((opt, optIdx) => (
+                                          <button
+                                            key={optIdx}
+                                            type="button"
+                                            onClick={() => handleSimAnswer(opt)}
+                                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 transition-colors flex items-center justify-between"
+                                          >
+                                            <span>{opt}</span>
+                                            <ChevronRight className="w-3.5 h-3.5 text-blue-500" />
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )
+                                  );
+                                })()}
                                 <p className="text-[9px] text-slate-400 text-right">10:0{idx + 1} AM</p>
                               </div>
                             </div>

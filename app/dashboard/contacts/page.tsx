@@ -17,6 +17,98 @@ export default function ContactsPage() {
   const [selectedTag, setSelectedTag] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [businessCategory, setBusinessCategory] = useState<string>("institutions");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const localCat = localStorage.getItem("fixvil_business_category");
+      if (localCat) {
+        setBusinessCategory(localCat.toLowerCase());
+      }
+    }
+
+    fetch("/api/dashboard/stats")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.data?.businessCategory) {
+          setBusinessCategory(res.data.businessCategory.toLowerCase());
+        }
+      })
+      .catch((e) => console.error("Error fetching business category:", e));
+  }, []);
+
+  const isTurf = businessCategory.includes("turf") || businessCategory.includes("sport");
+  const isClinic = businessCategory.includes("clinic") || businessCategory.includes("health") || businessCategory.includes("doctor");
+  const isInstitutions = businessCategory.includes("institution") || businessCategory.includes("education") || businessCategory.includes("school") || businessCategory.includes("college") || businessCategory.includes("academy") || businessCategory.includes("course");
+  const isEcommerce = businessCategory.includes("ecommerce") || businessCategory.includes("retail") || businessCategory.includes("shop") || businessCategory.includes("store");
+  const isRestaurant = businessCategory.includes("restaurant") || businessCategory.includes("food") || businessCategory.includes("cafe");
+  const isRealestate = businessCategory.includes("realestate") || businessCategory.includes("property");
+
+  const categoryLabel = isInstitutions
+    ? "Institutions & Courses"
+    : isTurf
+    ? "Turf & Sports"
+    : isClinic
+    ? "Clinic & Healthcare"
+    : isEcommerce
+    ? "E-Commerce"
+    : isRestaurant
+    ? "Restaurant"
+    : isRealestate
+    ? "Real Estate"
+    : businessCategory;
+
+  const getCategoryTags = () => {
+    if (isInstitutions) {
+      return [
+        { label: "🎓 Students & Enquiries", tag: "Student" },
+        { label: "📚 Course Applicants", tag: "Applicant" },
+        { label: "✅ Enrolled Admissions", tag: "Enrolled" },
+      ];
+    }
+    if (isTurf) {
+      return [
+        { label: "⚽ Turf Players", tag: "Turf Player" },
+        { label: "🏆 Slot Bookings", tag: "Slot Booking" },
+        { label: "⭐ Regular Teams", tag: "Regular Team" },
+      ];
+    }
+    if (isClinic) {
+      return [
+        { label: "🏥 Clinic Patients", tag: "Clinic Patient" },
+        { label: "🩺 Doctor Appointments", tag: "Appointment" },
+        { label: "🔄 Follow-ups", tag: "Follow-up" },
+      ];
+    }
+    if (isEcommerce) {
+      return [
+        { label: "🛍️ WhatsApp Buyers", tag: "Buyer" },
+        { label: "📦 Active Orders", tag: "Order" },
+        { label: "⭐ VIP Customers", tag: "VIP" },
+      ];
+    }
+    if (isRestaurant) {
+      return [
+        { label: "🍽️ Table Bookings", tag: "Table Booking" },
+        { label: "🛵 Takeaway Orders", tag: "Takeaway" },
+        { label: "⭐ VIP Diners", tag: "VIP Diner" },
+      ];
+    }
+    if (isRealestate) {
+      return [
+        { label: "🏢 Property Buyers", tag: "Buyer Lead" },
+        { label: "📅 Site Visits", tag: "Site Visit" },
+        { label: "🔑 Inquiries", tag: "Inquiry" },
+      ];
+    }
+    return [
+      { label: "💬 WhatsApp Leads", tag: "WhatsApp Lead" },
+      { label: "⚡ Active Inquiries", tag: "Active Inquiry" },
+      { label: "⭐ VIP Clients", tag: "VIP Client" },
+    ];
+  };
+
+  const categoryTags = getCategoryTags();
 
   // New Contact Form State
   const [newPhone, setNewPhone] = useState("");
@@ -84,7 +176,7 @@ export default function ContactsPage() {
               {contacts.length} / 2,000 (Starter Plan)
             </span>
           </h1>
-          <p className="text-xs text-slate-500 mt-1">Real WhatsApp contacts captured from automated Clinic &amp; Turf interactions.</p>
+          <p className="text-xs text-slate-500 mt-1">Real WhatsApp contacts captured from automated {categoryLabel} interactions.</p>
         </div>
         <div className="flex items-center gap-2.5">
           <button 
@@ -115,31 +207,26 @@ export default function ContactsPage() {
               className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
             <button 
               onClick={() => setSelectedTag("")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                !selectedTag ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200"
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+                !selectedTag ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
               All
             </button>
-            <button 
-              onClick={() => setSelectedTag("Clinic Patient")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                selectedTag === "Clinic Patient" ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200"
-              }`}
-            >
-              🏥 Clinic Patients
-            </button>
-            <button 
-              onClick={() => setSelectedTag("Turf Player")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
-                selectedTag === "Turf Player" ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200"
-              }`}
-            >
-              ⚽ Turf Players
-            </button>
+            {categoryTags.map((t) => (
+              <button 
+                key={t.tag}
+                onClick={() => setSelectedTag(selectedTag === t.tag ? "" : t.tag)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+                  selectedTag === t.tag ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -275,8 +362,9 @@ export default function ContactsPage() {
                   onChange={(e) => setNewTag(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
                 >
-                  <option value="Clinic Patient">🏥 Clinic Patient</option>
-                  <option value="Turf Player">⚽ Turf Player</option>
+                  {categoryTags.map((t) => (
+                    <option key={t.tag} value={t.tag}>{t.label}</option>
+                  ))}
                   <option value="WhatsApp Lead">💬 WhatsApp Lead</option>
                 </select>
               </div>

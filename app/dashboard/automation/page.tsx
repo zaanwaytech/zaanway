@@ -2821,6 +2821,7 @@ export default function AutomationPage() {
                 saving={saving}
                 firstTabItems={firstTabItems}
                 firstTabLabel={firstTabLabel}
+                customSections={customSections}
               />
             );
           })()}

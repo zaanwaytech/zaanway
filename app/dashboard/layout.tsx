@@ -109,13 +109,13 @@ export default function DashboardLayout({
   // Category Icon helper
   const getCategoryIcon = (cat: string) => {
     const c = cat.toLowerCase();
-    if (c.includes("turf") || c.includes("sport")) return <Trophy className="w-3.5 h-3.5 text-emerald-600" />;
-    if (c.includes("clinic") || c.includes("health") || c.includes("doctor")) return <Stethoscope className="w-3.5 h-3.5 text-blue-600" />;
-    if (c.includes("ecommerce") || c.includes("retail") || c.includes("shop")) return <ShoppingBag className="w-3.5 h-3.5 text-purple-600" />;
-    if (c.includes("institution") || c.includes("education") || c.includes("school")) return <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />;
-    if (c.includes("restaurant") || c.includes("food") || c.includes("cafe")) return <UtensilsCrossed className="w-3.5 h-3.5 text-amber-600" />;
-    if (c.includes("realestate") || c.includes("property")) return <Building2 className="w-3.5 h-3.5 text-teal-600" />;
-    return <Sparkles className="w-3.5 h-3.5 text-emerald-600" />;
+    if (c.includes("turf") || c.includes("sport")) return <Trophy className="w-3.5 h-3.5 text-emerald-700" />;
+    if (c.includes("clinic") || c.includes("health") || c.includes("doctor")) return <Stethoscope className="w-3.5 h-3.5 text-emerald-700" />;
+    if (c.includes("ecommerce") || c.includes("retail") || c.includes("shop")) return <ShoppingBag className="w-3.5 h-3.5 text-emerald-700" />;
+    if (c.includes("institution") || c.includes("education") || c.includes("school")) return <GraduationCap className="w-3.5 h-3.5 text-emerald-700" />;
+    if (c.includes("restaurant") || c.includes("food") || c.includes("cafe")) return <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-700" />;
+    if (c.includes("realestate") || c.includes("property")) return <Building2 className="w-3.5 h-3.5 text-emerald-700" />;
+    return <Sparkles className="w-3.5 h-3.5 text-emerald-700" />;
   };
 
   if (checkingAuth) {

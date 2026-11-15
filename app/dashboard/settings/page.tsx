@@ -29,6 +29,19 @@ export default function SettingsPage() {
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [wabaId, setWabaId] = useState("");
 
+  // Categories list matching onboarding
+  const DEFAULT_CATEGORIES = [
+    { id: "turf", icon: "⚽", label: "Turf & Sports" },
+    { id: "clinic", icon: "🏥", label: "Clinic & Healthcare" },
+    { id: "ecommerce", icon: "🛍️", label: "E-Commerce & Retail" },
+    { id: "institutions", icon: "🎓", label: "Institutions & Education" },
+    { id: "restaurant", icon: "🍽️", label: "Restaurant & Food" },
+    { id: "realestate", icon: "🏢", label: "Real Estate & Property" },
+    { id: "both", icon: "🔄", label: "Both (Clinic & Turf)" },
+    { id: "other", icon: "✨", label: "Other Businesses" }
+  ];
+  const [categoriesList, setCategoriesList] = useState(DEFAULT_CATEGORIES);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
@@ -57,6 +70,34 @@ export default function SettingsPage() {
 
   useEffect(() => {
     fetchSettings();
+
+    // Fetch dynamic and custom categories
+    async function loadCategories() {
+      try {
+        const res = await fetch("/api/categories");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+            const fetched = json.data.map((c: any) => ({
+              id: c.slug || c.id,
+              icon: c.icon || "✨",
+              label: c.label
+            }));
+            const fetchedIds = new Set(fetched.map((c: any) => c.id));
+            const merged = [...fetched];
+            DEFAULT_CATEGORIES.forEach((def) => {
+              if (!fetchedIds.has(def.id)) {
+                merged.push(def);
+              }
+            });
+            setCategoriesList(merged);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load categories:", err);
+      }
+    }
+    loadCategories();
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -77,6 +118,12 @@ export default function SettingsPage() {
       });
 
       if (res.ok) {
+        try {
+          localStorage.setItem("fixvil_business_category", category);
+          if (businessName) localStorage.setItem("fixvil_business_name", businessName);
+          document.cookie = `fixvil_category=${encodeURIComponent(category)}; path=/; max-age=31536000`;
+          window.dispatchEvent(new Event("storage"));
+        } catch (_) {}
         showToast("WhatsApp connection and business settings updated successfully!");
         fetchSettings();
       }
@@ -159,12 +206,17 @@ export default function SettingsPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800"
                   >
-                    <option value="clinic">Clinic (Doctor Appointments &amp; Consultations)</option>
-                    <option value="turf">Turf (Sports Slots &amp; 30-Min Reminders)</option>
-                    <option value="both">Both (Combined Workspace)</option>
+                    {categoriesList.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.icon} {cat.label}
+                      </option>
+                    ))}
                   </select>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Select your category matching your business type or onboarding setup.
+                  </p>
                 </div>
               </div>
             </div>
@@ -260,35 +312,35 @@ export default function SettingsPage() {
         <div className="space-y-6">
           
           {/* Starter Plan Badge */}
-          <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden space-y-4">
+          <div className="bg-emerald-50/80 border border-emerald-200/90 rounded-3xl p-6 text-slate-900 shadow-sm relative overflow-hidden space-y-4">
             <div className="flex justify-between items-start">
               <div>
-                <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">Your Package</p>
-                <h4 className="text-lg font-extrabold text-white flex items-center gap-2">
-                  <Package className="w-4 h-4 text-emerald-400" /> Starter Plan
+                <p className="text-emerald-800 text-[10px] font-bold uppercase tracking-wider mb-1">Your Package</p>
+                <h4 className="text-lg font-extrabold text-slate-950 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-emerald-700" /> Starter Plan
                 </h4>
               </div>
-              <span className="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+              <span className="bg-emerald-100 text-emerald-900 text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-300">
                 ₹899 / mo
               </span>
             </div>
 
-            <div className="space-y-2.5 text-xs text-slate-300 pt-2 border-t border-slate-800">
+            <div className="space-y-2.5 text-xs text-slate-700 pt-2 border-t border-emerald-200/70">
               <div className="flex justify-between">
-                <span>Contact Limit:</span>
-                <strong className="text-white">2,000 Contacts</strong>
+                <span className="font-medium text-slate-700">Contact Limit:</span>
+                <strong className="text-slate-950 font-bold">2,000 Contacts</strong>
               </div>
               <div className="flex justify-between">
-                <span>Free Messages:</span>
-                <strong className="text-white">2,500 Messages</strong>
+                <span className="font-medium text-slate-700">Free Messages:</span>
+                <strong className="text-slate-950 font-bold">2,500 Messages</strong>
               </div>
               <div className="flex justify-between">
-                <span>WhatsApp Numbers:</span>
-                <strong className="text-white">1 Dedicated Number</strong>
+                <span className="font-medium text-slate-700">WhatsApp Numbers:</span>
+                <strong className="text-slate-950 font-bold">1 Dedicated Number</strong>
               </div>
               <div className="flex justify-between">
-                <span>Automations:</span>
-                <strong className="text-emerald-400 font-bold capitalize">{category} Engine Active</strong>
+                <span className="font-medium text-slate-700">Automations:</span>
+                <strong className="text-emerald-800 font-bold capitalize">{category} Engine Active</strong>
               </div>
             </div>
           </div>
