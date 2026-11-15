@@ -278,7 +278,7 @@ export default function OnboardingForm() {
 
   return (
     <div className="min-h-screen bg-[#f3faeb] flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
+      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.1),0_10px_20px_rgba(5,150,105,0.08)] border border-emerald-100 ring-1 ring-emerald-500/10 overflow-hidden transition-all duration-300">
         
         {/* Progress Bar */}
         <div className="bg-slate-50 border-b border-slate-100 px-8 py-5">
