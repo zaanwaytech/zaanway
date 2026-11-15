@@ -352,7 +352,7 @@ export default function OnboardingForm() {
                       type="text"
                       value={formData.clientName}
                       onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
-                      placeholder="e.g. Jilu"
+                      placeholder="e.g. Alexander"
                       className="block w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 font-medium"
                     />
                   </div>
