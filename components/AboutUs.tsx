@@ -7,9 +7,6 @@ const AboutUs = () => {
     <div className="bg-white text-slate-900 font-sans">
       {/* 1. Hero Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 text-center">
-        <span className="inline-block py-1 px-3 rounded-full bg-green-100 text-green-700 text-xs font-semibold mb-4 uppercase tracking-wider">
-          About Fixvil
-        </span>
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight mb-4 max-w-3xl mx-auto leading-tight">
           We're building a better way for businesses to talk to their customers.
         </h1>
