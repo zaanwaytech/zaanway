@@ -151,11 +151,6 @@ export default function PricingComponent() {
     <div className="bg-white pt-24 pb-16 overflow-hidden">
       {/* HERO / HEADER SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 text-center">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[#046c4e] text-xs font-semibold uppercase tracking-wide mb-4">
-          <span className="w-2 h-2 rounded-full bg-[#046c4e] animate-pulse"></span>
-          Clear & Transparent Pricing
-        </div>
-
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 tracking-tight leading-tight">
           Simple pricing for growing <br className="hidden sm:inline" />
           <span className="text-[#046c4e]">businesses.</span>
