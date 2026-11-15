@@ -7,7 +7,7 @@ const AboutUs = () => {
     <div className="bg-white text-slate-900 font-sans">
       {/* 1. Hero Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 text-center">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6 max-w-4xl mx-auto leading-[1.15] text-slate-950">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[44px] font-extrabold tracking-tight text-gray-950 leading-tight mb-4 sm:mb-5 max-w-3xl mx-auto">
           We're building a better way for businesses to talk to their customers.
         </h1>
         <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto mb-8">
