@@ -44,23 +44,22 @@ export default function PricingComponent() {
       ],
     },
     {
-      name: "Growth",
-      tagline: "For growing brands that need powerful automation & team inbox.",
-      priceMonthly: "2,499",
-      priceYearly: "1,999",
+      name: "Plus",
+      tagline: "For growing brands that need WhatsApp + Instagram, AI support & billing.",
+      priceMonthly: "1,899",
+      priceYearly: "1,519",
       popular: true,
       buttonText: "Start 14-Day Free Trial",
       buttonStyle: "bg-[#046c4e] hover:bg-[#03543d] text-white shadow-md",
       features: [
-        "15,000 Contacts included",
-        "3 Connected WhatsApp & Instagram Accounts",
-        "Unlimited Auto-Replies",
-        "Advanced AI Conversational Bot",
-        "Comment & Story Mention Triggers",
-        "Multi-Agent Team Inbox (10 Seats)",
-        "Broadcast Campaigns & Analytics",
-        "Shopify & CRM Integration",
-        "Priority 24/7 Support",
+        "Both WhatsApp & Instagram",
+        "Unlimited Messages (3,499+ Free Messages)",
+        "Access to Chatbots",
+        "Access to Dashboard & Analytics",
+        "AI Customer Support",
+        "Billing System",
+        "Client's Own WhatsApp Number",
+        "24/7 Customer Support",
       ],
     },
     {
@@ -88,9 +87,9 @@ export default function PricingComponent() {
     {
       category: "Core Automation",
       items: [
-        { feature: "Connected Accounts", starter: "1 WhatsApp or Instagram", growth: "3 Accounts", business: "Unlimited" },
-        { feature: "WhatsApp / Instagram Number", starter: "Client's Own Number", growth: "Client's Own Numbers", business: "Custom Number Fleet" },
-        { feature: "Service & Utility Messages", starter: "2,499+ / mo", growth: "Unlimited", business: "Unlimited" },
+        { feature: "Connected Accounts", starter: "1 WhatsApp or Instagram", growth: "Both WhatsApp & Instagram", business: "Unlimited" },
+        { feature: "WhatsApp / Instagram Number", starter: "Client's Own Number", growth: "Client's Own Number", business: "Custom Number Fleet" },
+        { feature: "Service & Utility Messages", starter: "2,499+ / mo", growth: "Unlimited (3,499+ Free)", business: "Unlimited" },
         { feature: "Official Meta Cloud API", starter: true, growth: true, business: true },
         { feature: "Comment-to-DM Automation", starter: true, growth: true, business: true },
         { feature: "Story Mention Rewards", starter: false, growth: true, business: true },
@@ -99,7 +98,8 @@ export default function PricingComponent() {
     {
       category: "AI & Bot Features",
       items: [
-        { feature: "Chatbot Capabilities", starter: "Basic Chatbots", growth: "Advanced AI", business: "Custom AI" },
+        { feature: "Chatbot Capabilities", starter: "Basic Chatbots", growth: "Access to Chatbots", business: "Custom AI" },
+        { feature: "AI Customer Support", starter: false, growth: true, business: true },
         { feature: "Smart Conversational AI", starter: false, growth: true, business: true },
         { feature: "Interactive WhatsApp Buttons", starter: true, growth: true, business: true },
       ],
@@ -107,8 +107,8 @@ export default function PricingComponent() {
     {
       category: "Dashboard & Analytics",
       items: [
-        { feature: "Access to Dashboard", starter: true, growth: true, business: true },
-        { feature: "Access to Analytics", starter: true, growth: true, business: true },
+        { feature: "Access to Dashboard & Analytics", starter: true, growth: true, business: true },
+        { feature: "Integrated Billing System", starter: false, growth: true, business: true },
         { feature: "Shared Team Inbox Seats", starter: "2 Seats", growth: "10 Seats", business: "Unlimited Seats" },
         { feature: "Agent Assignment & Tags", starter: false, growth: true, business: true },
         { feature: "Contact Export & Broadcasts", starter: true, growth: true, business: true },
@@ -118,7 +118,7 @@ export default function PricingComponent() {
       category: "Integrations & Support",
       items: [
         { feature: "Shopify / WooCommerce Sync", starter: false, growth: true, business: true },
-        { feature: "Support SLA", starter: "24/7 Customer Support", growth: "24/7 Priority", business: "Dedicated Manager" },
+        { feature: "Support SLA", starter: "24/7 Customer Support", growth: "24/7 Customer Support", business: "Dedicated Manager" },
       ],
     },
   ];
@@ -288,7 +288,7 @@ export default function PricingComponent() {
                   <tr className="bg-gray-100/80 border-b border-gray-200 text-gray-900 text-sm">
                     <th className="p-5 font-extrabold w-2/5">Features & Capabilities</th>
                     <th className="p-5 font-extrabold text-center w-1/5">Starter</th>
-                    <th className="p-5 font-extrabold text-center w-1/5 bg-emerald-50 text-[#046c4e]">Growth</th>
+                    <th className="p-5 font-extrabold text-center w-1/5 bg-emerald-50 text-[#046c4e]">Plus</th>
                     <th className="p-5 font-extrabold text-center w-1/5">Business</th>
                   </tr>
                 </thead>
