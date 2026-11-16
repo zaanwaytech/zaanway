@@ -28,19 +28,19 @@ export default function PricingComponent() {
     {
       name: "Starter",
       tagline: "Perfect for small businesses & individual sellers getting started.",
-      priceMonthly: "1,099",
-      priceYearly: "899",
+      priceMonthly: "899",
+      priceYearly: "719",
       popular: false,
       buttonText: "Start Free Trial",
       buttonStyle: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-50",
       features: [
-        "2,500 Contacts included",
-        "1 WhatsApp Business Number",
-        "5,000 Auto-Replies / mo",
-        "Basic Keyword Auto-Bot",
-        "Comment-to-DM Triggers",
-        "Email Support",
-        "Official Meta Cloud API",
+        "One WhatsApp or Instagram",
+        "2499+ Service + Utility Messages",
+        "Basic Chatbots",
+        "Access to Dashboard",
+        "Access to Analytics",
+        "Client's Own WhatsApp Number",
+        "24/7 Customer Support",
       ],
     },
     {
@@ -88,9 +88,10 @@ export default function PricingComponent() {
     {
       category: "Core Automation",
       items: [
-        { feature: "Connected Accounts", starter: "1 Account", growth: "3 Accounts", business: "Unlimited" },
+        { feature: "Connected Accounts", starter: "1 WhatsApp or Instagram", growth: "3 Accounts", business: "Unlimited" },
+        { feature: "WhatsApp / Instagram Number", starter: "Client's Own Number", growth: "Client's Own Numbers", business: "Custom Number Fleet" },
+        { feature: "Service & Utility Messages", starter: "2,499+ / mo", growth: "Unlimited", business: "Unlimited" },
         { feature: "Official Meta Cloud API", starter: true, growth: true, business: true },
-        { feature: "Auto-Replies & Triggers", starter: "5,000 / mo", growth: "Unlimited", business: "Unlimited" },
         { feature: "Comment-to-DM Automation", starter: true, growth: true, business: true },
         { feature: "Story Mention Rewards", starter: false, growth: true, business: true },
       ],
@@ -98,24 +99,26 @@ export default function PricingComponent() {
     {
       category: "AI & Bot Features",
       items: [
-        { feature: "Keyword Auto-Bot", starter: "Basic", growth: "Advanced", business: "Custom AI" },
+        { feature: "Chatbot Capabilities", starter: "Basic Chatbots", growth: "Advanced AI", business: "Custom AI" },
         { feature: "Smart Conversational AI", starter: false, growth: true, business: true },
         { feature: "Interactive WhatsApp Buttons", starter: true, growth: true, business: true },
       ],
     },
     {
-      category: "Team & Inbox",
+      category: "Dashboard & Analytics",
       items: [
+        { feature: "Access to Dashboard", starter: true, growth: true, business: true },
+        { feature: "Access to Analytics", starter: true, growth: true, business: true },
         { feature: "Shared Team Inbox Seats", starter: "2 Seats", growth: "10 Seats", business: "Unlimited Seats" },
         { feature: "Agent Assignment & Tags", starter: false, growth: true, business: true },
-        { feature: "Contact Export & Broadcasts", starter: false, growth: true, business: true },
+        { feature: "Contact Export & Broadcasts", starter: true, growth: true, business: true },
       ],
     },
     {
       category: "Integrations & Support",
       items: [
         { feature: "Shopify / WooCommerce Sync", starter: false, growth: true, business: true },
-        { feature: "Support SLA", starter: "Email Support", growth: "24/7 Priority", business: "Dedicated Manager" },
+        { feature: "Support SLA", starter: "24/7 Customer Support", growth: "24/7 Priority", business: "Dedicated Manager" },
       ],
     },
   ];
