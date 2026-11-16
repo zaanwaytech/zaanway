@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   FiArrowRight,
   FiArrowLeft,
+  FiArrowUpRight,
   FiCheckCircle,
   FiCpu,
   FiUsers,
@@ -13,12 +14,16 @@ import {
   FiZap,
   FiChevronDown,
   FiHeart,
-  FiSliders
+  FiSliders,
+  FiCalendar,
+  FiPackage,
+  FiGrid,
 } from "react-icons/fi";
 import { FaWhatsapp, FaInstagram } from "react-icons/fa";
 
 export default function Features() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [viewMode, setViewMode] = useState<"slider" | "grid">("grid");
   const sliderRef = useRef<HTMLDivElement>(null);
 
   const showcaseFeatures = [
@@ -26,16 +31,16 @@ export default function Features() {
       id: "whatsapp-broadcasts",
       title: "WhatsApp Broadcasts",
       tagline: "Targeted WhatsApp Broadcasts",
-      description: "Send high-converting promotional broadcasts, order updates, and newsletters with interactive CTA buttons directly on WhatsApp.",
+      description: "Send personalized high-converting promotional broadcasts, order updates, and newsletters with interactive CTA buttons directly on WhatsApp.",
       stat: "98% Open Rate",
       icon: <FaWhatsapp className="w-5 h-5 text-emerald-600" />,
-      image: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=800&q=80"
+      image: "https://images.unsplash.com/photo-1614680376408-81e91ffe3db7?auto=format&fit=crop&w=800&q=80"
     },
     {
       id: "instagram-auto-dm",
       title: "Instagram Auto DM",
       tagline: "Comment-to-DM Triggers",
-      description: "Auto-send discount codes, direct product links, and booking pages whenever users comment on your Instagram Posts or Reels.",
+      description: "Turn post & reel engagement into instant revenue. Auto-send discount codes, direct product links, and booking pages the moment users comment.",
       stat: "100% Instant DM",
       icon: <FaInstagram className="w-5 h-5 text-pink-600" />,
       image: "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?auto=format&fit=crop&w=800&q=80"
@@ -44,16 +49,43 @@ export default function Features() {
       id: "story-mentions",
       title: "Story Mention Bot",
       tagline: "Story Mention & Reaction Bot",
-      description: "Automatically reply and thank users who mention your brand in their Instagram Stories, turning engagement into high-value conversations.",
+      description: "Automatically reply and send exclusive perks to users who mention your brand in their Instagram Stories, turning engagement into high-value conversations.",
       stat: "Instant Gratification",
       icon: <FiHeart className="w-5 h-5 text-pink-600" />,
       image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80"
     },
     {
+      id: "ai-sales-bot",
+      title: "AI Sales & Support Bot",
+      tagline: "Smart Conversational AI",
+      description: "Deploy 24/7 intelligent chatbots trained on your business FAQs, product catalog, and booking flows to answer questions and close leads instantly.",
+      stat: "94% Auto-Resolution",
+      icon: <FiCpu className="w-5 h-5 text-indigo-600" />,
+      image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      id: "booking-automation",
+      title: "Appointments & Bookings",
+      tagline: "All Business Categories",
+      description: "Automated slot and appointment booking for Turfs, Clinics, Salons, Gyms, Academies, and Any Service Business with instant concurrency locks, reminders, and QR passes.",
+      stat: "Zero Double-Booking",
+      icon: <FiCalendar className="w-5 h-5 text-emerald-600" />,
+      image: "https://images.unsplash.com/photo-1506784365847-bbad939e9335?auto=format&fit=crop&w=800&q=80"
+    },
+    {
+      id: "stock-billing",
+      title: "Billing & Stock Alerts",
+      tagline: "Inventory & Invoicing",
+      description: "Generate instant invoices in chat while tracking inventory in real time with low-stock warnings, stockout alerts, and dead stock reports.",
+      stat: "Real-Time Stock Sync",
+      icon: <FiPackage className="w-5 h-5 text-blue-600" />,
+      image: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80"
+    },
+    {
       id: "team-inbox",
       title: "Unified Team Inbox",
       tagline: "Shared Multi-Agent Team Inbox",
-      description: "Allow your entire team to manage both WhatsApp and Instagram conversations simultaneously with collision alerts and private notes.",
+      description: "Allow your entire team to manage both WhatsApp and Instagram conversations simultaneously with collision alerts, tags, and private notes.",
       stat: "Unlimited Agents",
       icon: <FiUsers className="w-5 h-5 text-emerald-600" />,
       image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80"
@@ -64,14 +96,14 @@ export default function Features() {
       tagline: "Visual No-Code Bot Builder",
       description: "Design branching conversational journeys, lead capture funnels, and customer support menus with intuitive drag-and-drop nodes.",
       stat: "Zero Coding Required",
-      icon: <FiCpu className="w-5 h-5 text-indigo-600" />,
+      icon: <FiSliders className="w-5 h-5 text-teal-600" />,
       image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
     },
     {
       id: "green-tick",
       title: "Meta Green Tick",
       tagline: "Official Meta Green Tick",
-      description: "Establish supreme brand credibility with an official Green Tick badge beside your business name and full Cloud API compliance.",
+      description: "Establish supreme brand credibility with an official Green Tick badge beside your business name and full Meta Cloud API compliance.",
       stat: "Meta Verified Partner",
       icon: <FiCheckCircle className="w-5 h-5 text-emerald-600" />,
       image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80"
@@ -81,7 +113,7 @@ export default function Features() {
       title: "In-Chat Catalogs",
       tagline: "Catalogs & Cart Recovery",
       description: "Sync your product catalog into chat. Send abandoned cart reminders, collect orders, and share automated shipping tracking.",
-      stat: "+34% Recovered Carts",
+      stat: "+38% Recovered Carts",
       icon: <FiShoppingBag className="w-5 h-5 text-emerald-600" />,
       image: "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=800&q=80"
     },
@@ -90,30 +122,23 @@ export default function Features() {
       title: "Real-Time Analytics",
       tagline: "Cross-Channel Analytics & ROI",
       description: "Track message delivery rates, read rates, response times, agent resolution metrics, and sales revenue generated per campaign.",
-      stat: "Real-time Metrics",
+      stat: "Real-Time Metrics",
       icon: <FiBarChart2 className="w-5 h-5 text-emerald-600" />,
       image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80"
-    },
-    {
-      id: "integrations-webhooks",
-      title: "50+ Integrations",
-      tagline: "50+ CRM & Webhook Integrations",
-      description: "Connect Fixvil with Shopify, WooCommerce, Zoho, HubSpot, Google Sheets, and Zapier to trigger automated messages anywhere.",
-      stat: "Instant Sync",
-      icon: <FiSliders className="w-5 h-5 text-emerald-600" />,
-      image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=800&q=80"
     }
   ];
 
   const scrollLeft = () => {
     if (sliderRef.current) {
-      sliderRef.current.scrollBy({ left: -300, behavior: "smooth" });
+      const scrollAmount = sliderRef.current.clientWidth;
+      sliderRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
     }
   };
 
   const scrollRight = () => {
     if (sliderRef.current) {
-      sliderRef.current.scrollBy({ left: 300, behavior: "smooth" });
+      const scrollAmount = sliderRef.current.clientWidth;
+      sliderRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
 
@@ -327,10 +352,14 @@ export default function Features() {
           2. HORIZONTAL INTERACTIVE FEATURE SHOWCASE CAROUSEL
              (Inspired by user's reference image style)
       ───────────────────────────────────────────────────────────── */}
-      <section className="py-14 sm:py-16 bg-gray-50/60 border-t border-gray-200/70 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 sm:py-20 relative bg-gradient-to-b from-gray-50/80 via-emerald-50/30 to-gray-50/80 border-t border-gray-200/70 overflow-hidden">
+        {/* Ambient Frosted Background Orbs for Glassmorphism Depth */}
+        <div className="absolute top-1/3 -left-20 w-80 h-80 bg-emerald-200/35 rounded-full blur-3xl pointer-events-none -z-0"></div>
+        <div className="absolute bottom-1/3 -right-20 w-80 h-80 bg-teal-200/35 rounded-full blur-3xl pointer-events-none -z-0"></div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
-          {/* Section Header with Left Title & Right Slider Arrows */}
+          {/* Section Header with Left Title & Right View Controls */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-4">
             <div className="max-w-2xl">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-950 tracking-tight leading-[1.15]">
@@ -338,85 +367,129 @@ export default function Features() {
               </h2>
             </div>
 
-            {/* Slider Navigation Buttons */}
-            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-              <button
-                onClick={scrollLeft}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-700 hover:bg-gray-50 hover:text-emerald-700 hover:border-emerald-300 transition-all cursor-pointer"
-                aria-label="Scroll left"
-              >
-                <FiArrowLeft className="w-4 h-4" />
-              </button>
-              <button
-                onClick={scrollRight}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-700 hover:bg-gray-50 hover:text-emerald-700 hover:border-emerald-300 transition-all cursor-pointer"
-                aria-label="Scroll right"
-              >
-                <FiArrowRight className="w-4 h-4" />
-              </button>
+            {/* View Toggle & Slider Controls */}
+            <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
+              {/* Slider / Grid Toggle for Desktop */}
+              <div className="hidden sm:inline-flex items-center p-1 bg-white/80 backdrop-blur-md rounded-full border border-gray-200/80 shadow-xs">
+                <button
+                  onClick={() => setViewMode("slider")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === "slider"
+                      ? "bg-[#046c4e] text-white shadow-xs"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <FiSliders className="w-3.5 h-3.5" />
+                  Slider
+                </button>
+                <button
+                  onClick={() => setViewMode("grid")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === "grid"
+                      ? "bg-[#046c4e] text-white shadow-xs"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  <FiGrid className="w-3.5 h-3.5" />
+                  Grid View
+                </button>
+              </div>
+
+              {/* Slider Navigation Buttons (Active in slider mode) */}
+              {viewMode === "slider" && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={scrollLeft}
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 backdrop-blur-md border border-white shadow-sm flex items-center justify-center text-gray-700 hover:bg-white hover:text-emerald-700 hover:border-emerald-300 transition-all cursor-pointer"
+                    aria-label="Scroll left"
+                  >
+                    <FiArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={scrollRight}
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 backdrop-blur-md border border-white shadow-sm flex items-center justify-center text-gray-700 hover:bg-white hover:text-emerald-700 hover:border-emerald-300 transition-all cursor-pointer"
+                    aria-label="Scroll right"
+                  >
+                    <FiArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Horizontal Scrollable Row of Feature Cards (Green & White Theme) */}
+          {/* Cards Display: Responsive Edge-to-Edge Slider OR Full Grid View */}
           <div
             ref={sliderRef}
-            className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto pb-6 pt-2 snap-x snap-mandatory scroll-smooth no-scrollbar"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            className={
+              viewMode === "grid"
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-8 pt-3"
+                : "flex items-stretch gap-4 sm:gap-6 overflow-x-auto pb-8 pt-3 snap-x snap-mandatory scroll-smooth no-scrollbar"
+            }
+            style={viewMode === "slider" ? { scrollbarWidth: "none", msOverflowStyle: "none" } : undefined}
           >
             {showcaseFeatures.map((feature) => {
               return (
                 <div
                   key={feature.id}
-                  className="group w-[250px] sm:w-[270px] md:w-[285px] h-[370px] sm:h-[390px] shrink-0 rounded-2xl sm:rounded-3xl bg-white border border-emerald-100/90 shadow-[0_8px_30px_rgba(4,108,78,0.06)] hover:shadow-[0_20px_40px_rgba(4,108,78,0.14)] hover:border-emerald-300 transition-all duration-300 cursor-pointer snap-start overflow-hidden flex flex-col justify-between p-4 sm:p-4.5 hover:-translate-y-1"
+                  className={`group h-[420px] sm:h-[440px] rounded-[30px] sm:rounded-[34px] bg-gradient-to-b from-white/95 via-white/85 to-emerald-50/70 hover:from-white/95 hover:via-emerald-50/50 hover:to-emerald-100/60 backdrop-blur-2xl border-2 border-white/95 hover:border-emerald-200/90 shadow-[0_14px_34px_-6px_rgba(4,108,78,0.10),0_4px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_22px_45px_-8px_rgba(4,108,78,0.18),0_8px_20px_rgba(0,0,0,0.04)] transition-all duration-400 cursor-pointer snap-start overflow-hidden flex flex-col justify-between p-4 sm:p-5 hover:-translate-y-2 relative ring-1 ring-emerald-500/10 hover:ring-emerald-400/25 ${
+                    viewMode === "grid"
+                      ? "w-full"
+                      : "w-[85vw] sm:w-[320px] md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-2*1.5rem)/3)] xl:w-[calc((100%-3*1.5rem)/4)] shrink-0"
+                  }`}
                 >
                   {/* Top Image Preview Window with Floating Badges */}
                   <div>
-                    <div className="relative aspect-[16/10] w-full rounded-xl sm:rounded-2xl overflow-hidden mb-3 border border-emerald-50 bg-emerald-50/50 shadow-2xs">
+                    <div className="relative aspect-[16/10] w-full rounded-[22px] overflow-hidden mb-3.5 border border-white/80 group-hover:border-emerald-200/60 bg-white/40 shadow-[inset_0_1px_2px_rgba(255,255,255,0.6)] transition-colors duration-300">
                       <img
                         src={feature.image}
                         alt={feature.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-106"
                       />
                       
-                      {/* Subtle Light Emerald Gradient Overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/20 via-transparent to-transparent pointer-events-none"></div>
+                      {/* Subtle Frost & Vignette Overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 via-transparent to-transparent pointer-events-none"></div>
 
-                      {/* Top-Left Icon Badge */}
-                      <div className="absolute top-2 left-2 w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/95 backdrop-blur-md border border-emerald-100/80 flex items-center justify-center text-[#046c4e] shadow-xs group-hover:scale-105 transition-transform">
+                      {/* Top-Left Frosted Glass Icon Badge */}
+                      <div className="absolute top-2.5 left-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xl border border-white/95 flex items-center justify-center text-[#046c4e] shadow-sm group-hover:scale-110 group-hover:bg-emerald-50 transition-all duration-300">
                         {feature.icon}
                       </div>
 
-                      {/* Top-Right Stat Badge */}
-                      <span className="absolute top-2 right-2 text-[9px] sm:text-[10px] font-bold text-emerald-800 bg-white/95 backdrop-blur-md px-2 py-0.5 rounded-full border border-emerald-200/80 shadow-2xs">
+                      {/* Top-Right Frosted Glass Stat Badge */}
+                      <span className="absolute top-2.5 right-2.5 text-[10px] font-bold text-emerald-950 bg-white/90 backdrop-blur-xl px-2.5 py-1 rounded-full border border-white/95 shadow-sm group-hover:bg-emerald-50 group-hover:border-emerald-200/80 transition-all duration-300">
                         {feature.stat}
                       </span>
                     </div>
 
                     {/* Tagline Badge */}
-                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#046c4e] bg-emerald-50 border border-emerald-100/80 px-2 py-0.5 rounded-md inline-block mb-1.5">
-                      {feature.tagline}
-                    </span>
+                    <div className="mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/85 backdrop-blur-md border border-white/90 px-2.5 py-0.5 rounded-full inline-block shadow-2xs group-hover:bg-emerald-100/70 group-hover:text-emerald-950 group-hover:border-emerald-200/80 transition-all duration-300">
+                        {feature.tagline}
+                      </span>
+                    </div>
 
                     {/* Title */}
-                    <h3 className="text-sm sm:text-base font-bold text-gray-900 mb-1 tracking-tight group-hover:text-[#046c4e] transition-colors line-clamp-1">
+                    <h3 className="text-base sm:text-[17px] font-extrabold text-slate-900 group-hover:text-[#046c4e] mb-1.5 tracking-tight transition-colors duration-300 line-clamp-1">
                       {feature.title}
                     </h3>
 
                     {/* Description */}
-                    <p className="text-[11px] sm:text-xs text-gray-500 leading-relaxed font-normal line-clamp-3">
+                    <p className="text-xs text-slate-600 group-hover:text-slate-700 leading-relaxed font-normal line-clamp-3 transition-colors duration-300">
                       {feature.description}
                     </p>
                   </div>
 
-                  {/* Bottom Explore CTA Action */}
-                  <div className="pt-2 border-t border-emerald-50/80 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#046c4e] group-hover:text-[#03543d] transition-colors">
-                      Explore
-                      <FiArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                    </span>
-                    <span className="w-6 h-6 rounded-full bg-emerald-50 group-hover:bg-emerald-100 flex items-center justify-center text-[#046c4e] transition-colors">
-                      <FiArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
+                  {/* Bottom Glassmorphic Action Bar (Directly like user reference image) */}
+                  <div className="pt-3 mt-auto flex items-center gap-2">
+                    <button className="flex-1 py-2.5 px-4 rounded-full bg-white/90 hover:bg-[#046c4e] text-slate-900 hover:text-white font-bold text-xs border border-white shadow-[0_4px_14px_rgba(4,108,78,0.06)] hover:shadow-[0_6px_20px_rgba(4,108,78,0.16)] backdrop-blur-md transition-all duration-300 flex items-center justify-center gap-1.5 group/btn cursor-pointer">
+                      <span>Explore</span>
+                      <FiArrowRight className="w-3.5 h-3.5 text-[#046c4e] group-hover:text-white group-hover/btn:translate-x-1 transition-all" />
+                    </button>
+                    <button 
+                      className="w-10 h-10 rounded-full bg-white/90 hover:bg-[#046c4e] text-[#046c4e] hover:text-white border border-white shadow-[0_4px_14px_rgba(4,108,78,0.06)] backdrop-blur-md flex items-center justify-center transition-all duration-300 cursor-pointer shrink-0"
+                      aria-label="View details"
+                    >
+                      <FiArrowUpRight className="w-4 h-4 transition-transform group-hover:rotate-45" />
+                    </button>
                   </div>
 
                 </div>
