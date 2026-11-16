@@ -135,18 +135,18 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="min-h-screen bg-slate-50 font-sans">
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/20 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 lg:hidden"
           onClick={toggleSidebar}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 transform transition-transform duration-200 ease-in-out flex flex-col ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 h-screen bg-white border-r border-slate-200 transform transition-transform duration-200 ease-in-out flex flex-col ${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:translate-x-0`}
       >
@@ -218,57 +218,56 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen h-[100dvh] overflow-hidden bg-[#f8fafc] relative">
-        {/* Top Header - Fixed & Pinned Across All Devices */}
-        <header className="sticky top-0 z-40 h-16 sm:h-20 bg-white/95 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between px-3 sm:px-6 lg:px-10 shrink-0 w-full shadow-2xs">
-          <div className="flex items-center gap-2 sm:gap-4 flex-1 max-w-xs sm:max-w-sm md:max-w-md lg:w-96">
-            <button 
-              className="lg:hidden p-2 -ml-1 sm:-ml-2 text-slate-600 hover:bg-slate-100 rounded-lg shrink-0"
-              onClick={toggleSidebar}
-              aria-label="Toggle navigation menu"
-            >
-              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
-            </button>
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder={`Search ${businessInfo?.category || "customer"} bookings, chats...`}
-                className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-1.5 sm:py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none transition-all placeholder:truncate"
-              />
-            </div>
+      {/* Top Header - Fixed & Pinned to Viewport Top Across ALL Devices */}
+      <header className="fixed top-0 left-0 lg:left-64 right-0 z-40 h-16 sm:h-20 bg-white/95 backdrop-blur-md border-b border-slate-200/90 flex items-center justify-between px-3 sm:px-6 lg:px-10 shadow-xs">
+        <div className="flex items-center gap-2 sm:gap-4 flex-1 max-w-xs sm:max-w-sm md:max-w-md lg:w-96">
+          <button 
+            className="lg:hidden p-2 -ml-1 sm:-ml-2 text-slate-600 hover:bg-slate-100 rounded-lg shrink-0"
+            onClick={toggleSidebar}
+            aria-label="Toggle navigation menu"
+          >
+            <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder={`Search ${businessInfo?.category || "customer"} bookings, chats...`}
+              className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-1.5 sm:py-2.5 bg-slate-50 border border-slate-200 rounded-full text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-none transition-all placeholder:truncate"
+            />
           </div>
-
-          <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
-            <button className="relative p-2 sm:p-2.5 rounded-full bg-slate-50 text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200">
-              <Bell className="w-4 h-4 sm:w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white"></span>
-            </button>
-            
-            <div className="flex items-center gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-full hover:bg-slate-50 transition-colors pr-2 sm:pr-4">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold uppercase text-xs shrink-0">
-                {businessInfo?.name ? businessInfo.name.charAt(0) : "T"}
-              </div>
-              <div className="block">
-                <p className="text-xs sm:text-sm font-bold text-slate-900 leading-none mb-0.5 sm:mb-1 truncate max-w-[90px] sm:max-w-[150px] md:max-w-none">
-                  {businessInfo?.name || "Fixvil Client"}
-                </p>
-                <p className="text-[10px] sm:text-xs text-emerald-700 font-semibold leading-none capitalize flex items-center gap-1">
-                  <span>{businessInfo?.category || "Turf"}</span>
-                  <span className="text-slate-400 hidden sm:inline">•</span>
-                  <span className="text-slate-500 font-normal hidden sm:inline">{businessInfo?.plan || "Starter Plan"}</span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <div className={`flex-1 overflow-hidden ${pathname === "/dashboard/inbox" ? "p-0 h-full" : "overflow-y-auto p-6 lg:p-10"}`}>
-          {children}
         </div>
-      </main>
+
+        <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 shrink-0">
+          <button className="relative p-2 sm:p-2.5 rounded-full bg-slate-50 text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200">
+            <Bell className="w-4 h-4 sm:w-5 h-5" />
+            <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white"></span>
+          </button>
+          
+          <div className="flex items-center gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-full hover:bg-slate-50 transition-colors pr-2 sm:pr-4">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-100 overflow-hidden border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold uppercase text-xs shrink-0">
+              {businessInfo?.name ? businessInfo.name.charAt(0) : "T"}
+            </div>
+            <div className="block">
+              <p className="text-xs sm:text-sm font-bold text-slate-900 leading-none mb-0.5 sm:mb-1 truncate max-w-[90px] sm:max-w-[150px] md:max-w-none">
+                {businessInfo?.name || "Fixvil Client"}
+              </p>
+              <p className="text-[10px] sm:text-xs text-emerald-700 font-semibold leading-none capitalize flex items-center gap-1">
+                <span>{businessInfo?.category || "Turf"}</span>
+                <span className="text-slate-400 hidden sm:inline">•</span>
+                <span className="text-slate-500 font-normal hidden sm:inline">{businessInfo?.plan || "Starter Plan"}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area with offset for desktop sidebar and fixed header */}
+      <div className="lg:pl-64 flex flex-col min-h-screen bg-[#f8fafc]">
+        <main className={`flex-1 pt-16 sm:pt-20 ${pathname === "/dashboard/inbox" ? "h-[100dvh] overflow-hidden" : "p-4 sm:p-6 lg:p-10"}`}>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
