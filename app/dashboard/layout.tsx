@@ -263,8 +263,8 @@ export default function DashboardLayout({
       </header>
 
       {/* Main Content Area with offset for desktop sidebar and fixed header */}
-      <div className="lg:pl-64 flex flex-col min-h-screen bg-[#f8fafc]">
-        <main className={`flex-1 pt-16 sm:pt-20 ${pathname === "/dashboard/inbox" ? "h-[100dvh] overflow-hidden" : "p-4 sm:p-6 lg:p-10"}`}>
+      <div className="lg:pl-64 flex flex-col min-h-screen bg-[#f8fafc] pt-16 sm:pt-20">
+        <main className={`flex-1 flex flex-col ${pathname === "/dashboard/inbox" ? "h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] overflow-hidden" : "p-4 sm:p-6 lg:p-10"}`}>
           {children}
         </main>
       </div>

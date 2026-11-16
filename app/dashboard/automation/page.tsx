@@ -41,6 +41,7 @@ import {
   MoreHorizontal,
   Gift,
   Star,
+  ChevronDown,
   X
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
@@ -222,6 +223,7 @@ export default function AutomationPage() {
 
   // Dedicated config tabs: "industry" | "messages" | "test"
   const [activeConfigTab, setActiveConfigTab] = useState<"industry" | "messages" | "test">("industry");
+  const [mobileTabDropdownOpen, setMobileTabDropdownOpen] = useState(false);
 
   // Generic Industry Items State (for Institutions, E-Commerce, Restaurants, Real Estate, Other/Custom)
   const [industryItems, setIndustryItems] = useState<
@@ -1461,7 +1463,7 @@ export default function AutomationPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 font-sans pb-24">
+    <div className="w-full space-y-6 font-sans pb-24">
       {/* Toast Notification */}
       {toastMessage && (
         <div
@@ -1703,8 +1705,149 @@ export default function AutomationPage() {
             </button>
           </div>
 
-          {/* 1. TOP TAB BAR (Strictly Category-Relevant + Reply Messages + Live Bot Test) */}
-          <div className="bg-[#f1f5f9] p-1.5 rounded-2xl flex items-center justify-between overflow-x-auto [scrollbar-width:none]">
+          {/* 1. TOP TAB BAR (Mobile Dropdown Selector vs Desktop Tab Bar) */}
+          {/* Mobile View: Dropdown Button Selector */}
+          <div className="sm:hidden relative w-full mb-3">
+            <button
+              type="button"
+              onClick={() => setMobileTabDropdownOpen(!mobileTabDropdownOpen)}
+              className="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/20 active:scale-[0.99] transition-all"
+            >
+              <div className="flex items-center gap-2.5">
+                {activeConfigTab === "industry" && (
+                  <>
+                    {isTurf && <Trophy className="w-4 h-4 text-[#00a884]" />}
+                    {isClinic && <Stethoscope className="w-4 h-4 text-blue-600" />}
+                    {isInstitution && <GraduationCap className="w-4 h-4 text-indigo-600" />}
+                    {isEcommerce && <ShoppingBag className="w-4 h-4 text-violet-600" />}
+                    {isRestaurant && <UtensilsCrossed className="w-4 h-4 text-orange-600" />}
+                    {isRealestate && <Building2 className="w-4 h-4 text-cyan-600" />}
+                    {isOther && <Sparkles className="w-4 h-4 text-emerald-600" />}
+                    <span>
+                      {isTurf
+                        ? "Turf Time Slots"
+                        : isClinic
+                        ? "Clinic Doctors"
+                        : isInstitution
+                        ? "Courses & Admissions"
+                        : isEcommerce
+                        ? "Product Catalog"
+                        : isRestaurant
+                        ? "Menu & Tables"
+                        : isRealestate
+                        ? "Property Listings"
+                        : `${catLabel} Services`}
+                    </span>
+                    <span className="bg-[#e6f4ea] text-[#00a884] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {isTurf ? turfSlots.length : isClinic ? doctors.length : industryItems.length}
+                    </span>
+                  </>
+                )}
+                {activeConfigTab === "messages" && (
+                  <>
+                    <MessageSquare className="w-4 h-4 text-indigo-600" />
+                    <span>Reply Messages</span>
+                  </>
+                )}
+                {activeConfigTab === "test" && (
+                  <>
+                    <Zap className="w-4 h-4 text-amber-500" />
+                    <span>Live Bot Test</span>
+                  </>
+                )}
+              </div>
+              <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${mobileTabDropdownOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {mobileTabDropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setMobileTabDropdownOpen(false)}
+                />
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 p-1.5 space-y-1 animate-in fade-in slide-in-from-top-1">
+                  {/* Option 1: Category engine */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveConfigTab("industry");
+                      setMobileTabDropdownOpen(false);
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-colors ${
+                      activeConfigTab === "industry"
+                        ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
+                        : "hover:bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {isTurf && <Trophy className="w-4 h-4 text-[#00a884]" />}
+                      {isClinic && <Stethoscope className="w-4 h-4 text-blue-600" />}
+                      {isInstitution && <GraduationCap className="w-4 h-4 text-indigo-600" />}
+                      {isEcommerce && <ShoppingBag className="w-4 h-4 text-violet-600" />}
+                      {isRestaurant && <UtensilsCrossed className="w-4 h-4 text-orange-600" />}
+                      {isRealestate && <Building2 className="w-4 h-4 text-cyan-600" />}
+                      {isOther && <Sparkles className="w-4 h-4 text-emerald-600" />}
+                      <span>
+                        {isTurf
+                          ? "Turf Time Slots"
+                          : isClinic
+                          ? "Clinic Doctors"
+                          : isInstitution
+                          ? "Courses & Admissions"
+                          : isEcommerce
+                          ? "Product Catalog"
+                          : isRestaurant
+                          ? "Menu & Tables"
+                          : isRealestate
+                          ? "Property Listings"
+                          : `${catLabel} Services`}
+                      </span>
+                    </div>
+                    <span className="bg-[#e6f4ea] text-[#00a884] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {isTurf ? turfSlots.length : isClinic ? doctors.length : industryItems.length}
+                    </span>
+                  </button>
+
+                  {/* Option 2: Reply Messages */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveConfigTab("messages");
+                      setMobileTabDropdownOpen(false);
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors ${
+                      activeConfigTab === "messages"
+                        ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
+                        : "hover:bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <MessageSquare className="w-4 h-4 text-indigo-600" />
+                    <span>Reply Messages</span>
+                  </button>
+
+                  {/* Option 3: Live Bot Test */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveConfigTab("test");
+                      setMobileTabDropdownOpen(false);
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors ${
+                      activeConfigTab === "test"
+                        ? "bg-emerald-50 text-emerald-900 border border-emerald-200"
+                        : "hover:bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <Zap className="w-4 h-4 text-amber-500" />
+                    <span>Live Bot Test</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Desktop & Tablet View: Horizontal Tab Bar */}
+          <div className="hidden sm:flex bg-[#f1f5f9] p-1.5 rounded-2xl items-center justify-between overflow-x-auto [scrollbar-width:none]">
             <div className="flex items-center gap-1.5 w-full">
               {/* Tab 1: Selected Business Category Engine */}
               <button

@@ -243,17 +243,6 @@ export default function DashboardPage() {
       {/* 1. TAILORED WELCOME BANNER (Only Shows Relevant Industry) */}
       {/* ========================================================= */}
       <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-6 lg:p-8 flex flex-col justify-center border border-emerald-100">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold w-fit mb-3">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            {isTurf && "Turf & Arena Booking Engine Active"}
-            {isClinic && "Clinic & Doctor Schedule Engine Active"}
-            {isEcommerce && "WhatsApp Product Catalog Engine Active"}
-            {isInstitutions && "Admissions & Student Inquiry Engine Active"}
-            {isRestaurant && "Table Reservation & Digital Menu Active"}
-            {isRealestate && "Property Listings & Visit Booking Active"}
-            {!isTurf && !isClinic && !isEcommerce && !isInstitutions && !isRestaurant && !isRealestate && `${businessCategory.toUpperCase()} Automation Engine Active`}
-          </div>
-
           <h2 className="text-2xl lg:text-3xl font-extrabold text-slate-900">
             Welcome, {businessName}!
           </h2>
