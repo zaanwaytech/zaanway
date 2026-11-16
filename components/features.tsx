@@ -276,10 +276,10 @@ export default function Features() {
                     <span className="flex items-center gap-1">
                       <FaInstagram className="text-pink-600" /> IG Comment-to-DM
                     </span>
-                    <span className="font-bold text-gray-900">88% (1,240/1,400)</span>
+                    <span className="font-bold text-pink-700">95% (1,330/1,400)</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-1.5 sm:h-2 overflow-hidden">
-                    <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-1.5 sm:h-2 rounded-full transition-all duration-1000" style={{ width: "88%" }}></div>
+                    <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-1.5 sm:h-2 rounded-full transition-all duration-1000" style={{ width: "95%" }}></div>
                   </div>
                 </div>
 
@@ -289,10 +289,10 @@ export default function Features() {
                     <span className="flex items-center gap-1">
                       <FiCpu className="text-indigo-600" /> AI Bot Auto-Resolution
                     </span>
-                    <span className="font-bold text-indigo-700">82% (410/500)</span>
+                    <span className="font-bold text-indigo-700">92% (460/500)</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-1.5 sm:h-2 overflow-hidden">
-                    <div className="bg-indigo-600 h-1.5 sm:h-2 rounded-full transition-all duration-1000" style={{ width: "82%" }}></div>
+                    <div className="bg-indigo-600 h-1.5 sm:h-2 rounded-full transition-all duration-1000" style={{ width: "92%" }}></div>
                   </div>
                 </div>
               </div>
