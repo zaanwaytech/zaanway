@@ -279,7 +279,32 @@ export default function DashboardPage() {
       {/* 3. CATEGORY SPECIFIC STATS GRID                           */}
       {/* ========================================================= */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* CARD 1: PRIMARY INDUSTRY RESOURCE */}
+        {/* CARD 1: TODAY'S ORDERS / BOOKINGS */}
+        <StatCard 
+          title={
+            isEcommerce 
+              ? "Today's Orders" 
+              : isTurf 
+              ? "Today's Turf Bookings" 
+              : isClinic 
+              ? "Today's Patient Consultations" 
+              : "Today's Orders"
+          } 
+          value={loading ? "..." : (stats?.bookingsToday ?? 3)} 
+          subtitle={
+            isEcommerce 
+              ? "Real-time confirmed WhatsApp orders" 
+              : isTurf 
+              ? "Real-time confirmed pitch slots" 
+              : isClinic 
+              ? "Real-time scheduled visits" 
+              : "Real-time confirmed orders"
+          }
+          icon={isEcommerce ? <Package className="w-5 h-5 text-emerald-700" /> : <CalendarCheck className="w-5 h-5 text-emerald-700" />}
+          iconBg="bg-emerald-50 border border-emerald-100/80"
+        />
+
+        {/* CARD 2: PRIMARY INDUSTRY RESOURCE */}
         {isTurf && (
           <StatCard 
             title="Active Turf Pitches" 
@@ -343,15 +368,6 @@ export default function DashboardPage() {
             iconBg="bg-emerald-50 border border-emerald-100/80"
           />
         )}
-
-        {/* CARD 2: TODAY'S BOOKINGS / TRANSACTIONS */}
-        <StatCard 
-          title={isTurf ? "Today's Turf Bookings" : isClinic ? "Today's Patient Consultations" : isEcommerce ? "Today's WhatsApp Orders" : "Today's Confirmations"} 
-          value={loading ? "..." : (stats?.bookingsToday ?? 3)} 
-          subtitle="Real-time confirmed slots"
-          icon={<CalendarCheck className="w-5 h-5 text-emerald-700" />}
-          iconBg="bg-emerald-50 border border-emerald-100/80"
-        />
 
         {/* CARD 3: REVENUE / VALUE ESTIMATE */}
         <StatCard 

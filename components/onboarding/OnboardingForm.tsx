@@ -317,13 +317,13 @@ export default function OnboardingForm() {
                   <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
                     Step 1 of 2: Business Profile
                   </span>
-                  <h2 className="text-2xl font-extrabold text-slate-900 mt-2 mb-1">Enter Your Business Category</h2>
-                  <p className="text-slate-500 text-xs">Enter your business name or category to personalize customer bookings and reminders.</p>
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-2 mb-1">Enter Your Business Name</h2>
+                  <p className="text-slate-500 text-xs">Enter your business name to personalize customer bookings and reminders.</p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Enter Your Business Category <span className="text-rose-500">*</span>
+                    Your Business Name <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
@@ -334,7 +334,7 @@ export default function OnboardingForm() {
                       required
                       value={formData.businessName}
                       onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
-                      placeholder="e.g. Turf Arena, City Clinic, E-Commerce Store, Academy..."
+                      placeholder="e.g. ABC Tuition Academy, Playo Toys, City Clinic..."
                       className="block w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 font-medium"
                     />
                   </div>
