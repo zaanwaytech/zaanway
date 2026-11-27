@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
+import { getAuthenticatedTenant } from "@/lib/tenant";
+import { encryptToken } from "@/lib/encryption";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     await connectDB();
-    let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-
-    if (!business) {
-      business = await Business.create({
-        name: "Sol Clinic & Turf",
-        category: "clinic",
-        status: "active"
-      });
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
+
+    const business = tenant.business;
 
     return NextResponse.json({
       success: true,
@@ -31,7 +30,7 @@ export async function GET() {
           phone: business.phone || "",
           phoneNumberId: business.phoneNumberId || "",
           wabaId: business.wabaId || "",
-          hasToken: Boolean(business.accessToken)
+          hasToken: Boolean(business.accessToken || business.encryptedAccessToken)
         }
       }
     });
@@ -44,11 +43,15 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
-    const body = await req.json();
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
 
-    let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    const body = await req.json();
+    const business = await Business.findById(tenant.businessId);
     if (!business) {
-      business = new Business();
+      return NextResponse.json({ success: false, error: "Business not found" }, { status: 404 });
     }
 
     if (!business.automations) {
@@ -86,8 +89,11 @@ export async function POST(req: NextRequest) {
     if (body.automationActive !== undefined) {
       business.automationActive = Boolean(body.automationActive);
     }
+
     if (body.accessToken) {
-      business.accessToken = String(body.accessToken).trim();
+      const tokenStr = String(body.accessToken).trim();
+      business.accessToken = tokenStr;
+      business.encryptedAccessToken = encryptToken(tokenStr);
     }
     if (body.phoneNumberId) {
       business.phoneNumberId = String(body.phoneNumberId).trim();
@@ -101,23 +107,16 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Automations saved successfully!",
+      message: "Automation settings saved successfully",
       data: {
         businessName: business.name,
         category: business.category,
-        welcomeMessage: business.automations.welcomeMessage,
-        fallbackMessage: business.automations.fallbackMessage,
-        rules: business.automations.rules,
-        automationActive: business.automationActive,
-        hasToken: Boolean(business.accessToken)
+        rulesCount: business.automations.rules?.length || 0,
+        automationActive: business.automationActive
       }
     });
   } catch (error: any) {
     console.error("Automations POST error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
-}
-
-export async function PUT(req: NextRequest) {
-  return POST(req);
 }

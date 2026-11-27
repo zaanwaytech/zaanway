@@ -2,6 +2,8 @@ import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { Message } from "@/models/Message";
 import { Conversation } from "@/models/Conversation";
+import { decryptToken } from "@/lib/encryption";
+import { checkAndReserveMessageQuota, releaseReservedMessageQuota } from "@/lib/quota";
 
 const META_GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 const META_BASE_URL = `https://graph.facebook.com/${META_GRAPH_API_VERSION}`;
@@ -18,12 +20,11 @@ export interface SendResult {
   metaMessageId?: string;
   error?: string;
   details?: any;
+  quotaBlocked?: boolean;
 }
 
 /**
  * Normalizes phone numbers into E.164 digits without leading '+'.
- * E.g., "+91 89431-39694" -> "918943139694"
- * E.g., "8943139694" (10 digits) -> "918943139694" (defaults to India code 91 if 10 digits)
  */
 export function normalizePhoneNumber(phone: string): string {
   if (!phone) return "";
@@ -35,8 +36,7 @@ export function normalizePhoneNumber(phone: string): string {
 }
 
 /**
- * Resolves active WhatsApp Cloud API credentials for a business.
- * Priority: Specific Business by businessId or phoneId -> Active Business -> Fallback to Environment.
+ * Resolves active WhatsApp Cloud API credentials for a business with decrypted tokens.
  */
 export async function getWhatsAppCredentials(
   identifier?: { businessId?: string; phoneNumberId?: string; wabaId?: string }
@@ -68,15 +68,17 @@ export async function getWhatsAppCredentials(
     business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
   }
 
-  const accessToken =
-    business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+  let rawToken = business?.encryptedAccessToken
+    ? decryptToken(business.encryptedAccessToken)
+    : business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+
   const phoneNumberId =
     business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "1390548524140017";
   const wabaId =
     business?.wabaId || process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || "4474921252776291";
 
   return {
-    accessToken,
+    accessToken: rawToken,
     phoneNumberId,
     wabaId,
     businessId: business?._id?.toString()
@@ -85,7 +87,6 @@ export async function getWhatsAppCredentials(
 
 /**
  * Immediately mark incoming message as read on Meta Cloud API.
- * This triggers DOUBLE BLUE TICKS on the customer's phone!
  */
 export async function markMessageAsRead(
   messageId: string,
@@ -99,7 +100,6 @@ export async function markMessageAsRead(
       : await getWhatsAppCredentials(credentials);
 
     if (!creds.accessToken || !creds.phoneNumberId) {
-      console.warn("⚠️ Cannot mark message as read: missing access token or phone ID");
       return false;
     }
 
@@ -117,15 +117,15 @@ export async function markMessageAsRead(
     });
 
     const json = await res.json();
-    return json.success === true;
+    return Boolean(json.success);
   } catch (err: any) {
-    console.warn("⚠️ Mark read error:", err.message);
+    console.warn("markMessageAsRead error:", err.message);
     return false;
   }
 }
 
 /**
- * Send a plain text message via Meta WhatsApp Cloud API.
+ * Send a plain WhatsApp text message through Meta Cloud API with quota check.
  */
 export async function sendWhatsAppText(
   to: string,
@@ -145,8 +145,21 @@ export async function sendWhatsAppText(
   if (!creds.accessToken || !creds.phoneNumberId) {
     return {
       success: false,
-      error: "WhatsApp Cloud API credentials (Access Token or Phone Number ID) not configured"
+      error: "WhatsApp Cloud API credentials not configured"
     };
+  }
+
+  // Quota check and reservation for Starter ₹899 plan
+  if (creds.businessId) {
+    const quota = await checkAndReserveMessageQuota(creds.businessId);
+    if (!quota.allowed) {
+      console.warn(`🛑 Message quota exceeded for business ${creds.businessId}. Send rejected.`);
+      return {
+        success: false,
+        quotaBlocked: true,
+        error: "Monthly message allowance (2,500 messages) exhausted for Starter package."
+      };
+    }
   }
 
   try {
@@ -170,7 +183,6 @@ export async function sendWhatsAppText(
     if (json.messages && json.messages.length > 0) {
       const metaMessageId = json.messages[0].id;
 
-      // Persist in Message collection with status 'accepted'
       try {
         await Message.create({
           businessId: creds.businessId,
@@ -183,11 +195,6 @@ export async function sendWhatsAppText(
           status: "accepted",
           timestamp: new Date()
         });
-
-        // Increment messagesSentCount
-        if (creds.businessId) {
-          await Business.findByIdAndUpdate(creds.businessId, { $inc: { messagesSentCount: 1 } });
-        }
       } catch (dbErr) {
         console.warn("⚠️ Message persistence warning:", dbErr);
       }
@@ -195,18 +202,23 @@ export async function sendWhatsAppText(
       return { success: true, metaMessageId, details: json };
     }
 
+    // Release quota on permanent Meta failure
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
+    }
+
     const errorMessage = json.error?.message || "Failed to send text message via Meta API";
-    console.error("❌ Meta sendText error:", json.error || json);
     return { success: false, error: errorMessage, details: json.error };
   } catch (err: any) {
-    console.error("❌ Meta sendText network exception:", err.message);
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
+    }
     return { success: false, error: err.message };
   }
 }
 
 /**
- * Send an interactive quick-reply button message (up to 3 buttons).
- * If more than 3 buttons are supplied, automatically falls back to an interactive list or text.
+ * Send an interactive quick-reply button message with quota check.
  */
 export async function sendWhatsAppButtons(
   to: string,
@@ -223,14 +235,19 @@ export async function sendWhatsAppButtons(
     return { success: false, error: "Recipient and message body are required" };
   }
 
-  // If more than 3 buttons, route to interactive list to comply with WhatsApp 3-button limit
   if (buttons.length > 3) {
-    return sendWhatsAppList(to, bodyText, "Choose Option", [
-      {
-        title: "Options",
-        rows: buttons.map((b) => ({ id: b.id, title: b.title.slice(0, 24) }))
-      }
-    ], options);
+    return sendWhatsAppList(
+      to,
+      bodyText,
+      "Choose Option",
+      [
+        {
+          title: "Options",
+          rows: buttons.map((b) => ({ id: b.id, title: b.title.slice(0, 24) }))
+        }
+      ],
+      options
+    );
   }
 
   const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
@@ -241,12 +258,23 @@ export async function sendWhatsAppButtons(
     };
   }
 
+  if (creds.businessId) {
+    const quota = await checkAndReserveMessageQuota(creds.businessId);
+    if (!quota.allowed) {
+      return {
+        success: false,
+        quotaBlocked: true,
+        error: "Monthly message allowance (2,500 messages) exhausted for Starter package."
+      };
+    }
+  }
+
   try {
     const formattedButtons = buttons.slice(0, 3).map((b) => ({
       type: "reply",
       reply: {
         id: b.id,
-        title: b.title.slice(0, 20) // WhatsApp 20-char max title limit
+        title: b.title.slice(0, 20)
       }
     }));
 
@@ -273,7 +301,6 @@ export async function sendWhatsAppButtons(
 
     if (json.messages && json.messages.length > 0) {
       const metaMessageId = json.messages[0].id;
-
       try {
         await Message.create({
           businessId: creds.businessId,
@@ -284,39 +311,33 @@ export async function sendWhatsAppButtons(
           whatsappMessageId: metaMessageId,
           recipientPhone: recipient,
           status: "accepted",
-          rawPayload: { buttons },
           timestamp: new Date()
         });
-
-        if (creds.businessId) {
-          await Business.findByIdAndUpdate(creds.businessId, { $inc: { messagesSentCount: 1 } });
-        }
       } catch (dbErr) {
-        console.warn("⚠️ Message persistence warning:", dbErr);
+        console.warn("Message log warning:", dbErr);
       }
-
       return { success: true, metaMessageId, details: json };
     }
 
-    // Fallback: If interactive buttons rejected by Meta (e.g. policy or device limit), send formatted text
-    console.warn("⚠️ Interactive buttons rejected, falling back to text list:", json.error?.message);
-    const textFallback =
-      `${bodyText}\n\n` +
-      buttons.map((b, idx) => `👉 Reply *${idx + 1}* for *${b.title}*`).join("\n");
-    return sendWhatsAppText(recipient, textFallback, options);
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
+    }
+    return { success: false, error: json.error?.message || "Failed to send buttons", details: json.error };
   } catch (err: any) {
-    console.error("❌ sendWhatsAppButtons exception:", err.message);
-    return sendWhatsAppText(recipient, bodyText, options);
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
+    }
+    return { success: false, error: err.message };
   }
 }
 
 /**
- * Send an interactive list message (for up to 10 options, e.g. doctors or time slots).
+ * Send an interactive list message with quota check.
  */
 export async function sendWhatsAppList(
   to: string,
   bodyText: string,
-  buttonLabel: string,
+  buttonTitle: string,
   sections: Array<{
     title: string;
     rows: Array<{ id: string; title: string; description?: string }>;
@@ -328,17 +349,34 @@ export async function sendWhatsAppList(
   }
 ): Promise<SendResult> {
   const recipient = normalizePhoneNumber(to);
-  const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
+  if (!recipient || !bodyText) {
+    return { success: false, error: "Recipient and message body are required" };
+  }
 
+  const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
   if (!creds.accessToken || !creds.phoneNumberId) {
-    return { success: false, error: "WhatsApp credentials missing" };
+    return {
+      success: false,
+      error: "WhatsApp Cloud API credentials not configured"
+    };
+  }
+
+  if (creds.businessId) {
+    const quota = await checkAndReserveMessageQuota(creds.businessId);
+    if (!quota.allowed) {
+      return {
+        success: false,
+        quotaBlocked: true,
+        error: "Monthly message allowance (2,500 messages) exhausted for Starter package."
+      };
+    }
   }
 
   try {
-    const formattedSections = sections.map((sec) => ({
-      title: sec.title.slice(0, 24),
-      rows: sec.rows.slice(0, 10).map((r) => ({
-        id: r.id,
+    const sanitizedSections = sections.map((s) => ({
+      title: s.title.slice(0, 24),
+      rows: s.rows.slice(0, 10).map((r) => ({
+        id: r.id.slice(0, 200),
         title: r.title.slice(0, 24),
         description: r.description ? r.description.slice(0, 72) : undefined
       }))
@@ -359,8 +397,8 @@ export async function sendWhatsAppList(
           type: "list",
           body: { text: bodyText },
           action: {
-            button: (buttonLabel || "View Options").slice(0, 20),
-            sections: formattedSections
+            button: buttonTitle.slice(0, 20),
+            sections: sanitizedSections
           }
         }
       })
@@ -369,7 +407,6 @@ export async function sendWhatsAppList(
     const json = await res.json();
     if (json.messages && json.messages.length > 0) {
       const metaMessageId = json.messages[0].id;
-
       try {
         await Message.create({
           businessId: creds.businessId,
@@ -382,43 +419,65 @@ export async function sendWhatsAppList(
           status: "accepted",
           timestamp: new Date()
         });
-
-        if (creds.businessId) {
-          await Business.findByIdAndUpdate(creds.businessId, { $inc: { messagesSentCount: 1 } });
-        }
       } catch (dbErr) {
-        console.warn("⚠️ Message persistence warning:", dbErr);
+        console.warn("Message log warning:", dbErr);
       }
-
       return { success: true, metaMessageId, details: json };
     }
 
-    // Text fallback if list rejected
-    console.warn("⚠️ List rejected, sending text fallback:", json.error?.message);
-    let fallbackText = `${bodyText}\n\n`;
-    let count = 1;
-    for (const sec of sections) {
-      for (const row of sec.rows) {
-        fallbackText += `• Reply *${count}* for *${row.title}*\n`;
-        count++;
-      }
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
     }
-    return sendWhatsAppText(recipient, fallbackText, options);
+    return { success: false, error: json.error?.message || "Failed to send list", details: json.error };
   } catch (err: any) {
-    console.error("❌ sendWhatsAppList exception:", err.message);
-    return sendWhatsAppText(recipient, bodyText, options);
+    if (creds.businessId) {
+      await releaseReservedMessageQuota(creds.businessId);
+    }
+    return { success: false, error: err.message };
   }
 }
 
 /**
- * Register phone number on Meta Cloud API for two-step verification.
- * Enables live double ticks!
+ * Handle delivery status updates ('sent', 'delivered', 'read', 'failed')
+ */
+export async function handleMetaStatusUpdate(statusItem: {
+  id: string;
+  status: "sent" | "delivered" | "read" | "failed";
+  timestamp: string;
+  recipient_id: string;
+  errors?: any[];
+}): Promise<boolean> {
+  try {
+    await connectDB();
+    const updateData: any = {
+      status: statusItem.status,
+      timestamp: new Date(Number(statusItem.timestamp) * 1000)
+    };
+
+    if (statusItem.status === "failed" && statusItem.errors?.[0]) {
+      updateData.failureCode = statusItem.errors[0].code;
+      updateData.failureReason = statusItem.errors[0].message;
+    }
+
+    await Message.findOneAndUpdate(
+      { whatsappMessageId: statusItem.id },
+      { $set: updateData }
+    );
+    return true;
+  } catch (err) {
+    console.error("handleMetaStatusUpdate error:", err);
+    return false;
+  }
+}
+
+/**
+ * Register phone number with Meta Cloud API.
  */
 export async function registerPhoneNumberOnMeta(
   phoneNumberId: string,
   accessToken: string,
   pin: string = "123456"
-): Promise<{ success: boolean; message: string; details?: any }> {
+): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     const res = await fetch(`${META_BASE_URL}/${phoneNumberId}/register`, {
       method: "POST",
@@ -428,99 +487,39 @@ export async function registerPhoneNumberOnMeta(
       },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        pin: String(pin)
+        pin: pin
       })
     });
-
     const json = await res.json();
     if (json.success) {
-      return {
-        success: true,
-        message: "Phone number registered successfully on Meta Cloud API!",
-        details: json
-      };
+      return { success: true, data: json };
     }
-    return {
-      success: false,
-      message: json.error?.message || "Registration failed",
-      details: json
-    };
+    return { success: false, error: json.error?.message || "Registration failed", data: json };
   } catch (err: any) {
-    return { success: false, message: err.message };
+    return { success: false, error: err.message };
   }
 }
 
 /**
- * Subscribes a WABA to this Meta App's webhooks.
+ * Subscribe WABA to Fixvil App Webhooks.
  */
 export async function subscribeWabaToApp(
   wabaId: string,
   accessToken: string
-): Promise<{ success: boolean; message: string; details?: any }> {
+): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     const res = await fetch(`${META_BASE_URL}/${wabaId}/subscribed_apps`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${accessToken}` }
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      }
     });
-
     const json = await res.json();
     if (json.success) {
-      return {
-        success: true,
-        message: "WABA subscribed successfully to webhooks!",
-        details: json
-      };
+      return { success: true, data: json };
     }
-    return {
-      success: false,
-      message: json.error?.message || "WABA subscription failed",
-      details: json
-    };
+    return { success: false, error: json.error?.message || "Subscription failed", data: json };
   } catch (err: any) {
-    return { success: false, message: err.message };
-  }
-}
-
-/**
- * Update message delivery status from Meta Webhook status updates.
- * Tracks: 'sent' -> 'delivered' (double grey ticks) -> 'read' (double blue ticks) -> 'failed'
- */
-export async function handleMetaStatusUpdate(statusObj: any): Promise<void> {
-  const metaMessageId = statusObj?.id;
-  const newStatus = statusObj?.status; // 'sent' | 'delivered' | 'read' | 'failed'
-  const recipientPhone = statusObj?.recipient_id;
-  const timestamp = statusObj?.timestamp ? new Date(Number(statusObj.timestamp) * 1000) : new Date();
-
-  if (!metaMessageId || !newStatus) return;
-
-  try {
-    await connectDB();
-
-    const updateFields: any = {
-      status: newStatus,
-      updatedAt: new Date()
-    };
-
-    if (newStatus === "failed" && statusObj.errors?.length > 0) {
-      updateFields.failureCode = statusObj.errors[0].code;
-      updateFields.failureReason = statusObj.errors[0].message || statusObj.errors[0].title;
-    }
-
-    // Update Message document
-    await Message.findOneAndUpdate(
-      { whatsappMessageId: metaMessageId },
-      { $set: updateFields }
-    );
-
-    // If read, update unread count on conversation
-    if (newStatus === "read" && recipientPhone) {
-      const cleanPhone = normalizePhoneNumber(recipientPhone);
-      await Conversation.findOneAndUpdate(
-        { customerPhone: cleanPhone },
-        { $set: { unreadCount: 0 } }
-      );
-    }
-  } catch (err: any) {
-    console.error("❌ handleMetaStatusUpdate error:", err.message);
+    return { success: false, error: err.message };
   }
 }

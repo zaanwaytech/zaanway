@@ -1,35 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Contact } from "@/models/Contact";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 export async function GET(req: NextRequest) {
   try {
     await connectDB();
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: true, data: [], total: 0 });
+    }
+
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search") || "";
     const tag = searchParams.get("tag") || "";
 
-    const query: any = {};
+    const query: any = { businessId: tenant.businessId };
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: "i" } },
         { phone: { $regex: search, $options: "i" } }
       ];
     }
-    if (tag) {
+    if (tag && tag !== "all") {
       query.tags = tag;
     }
 
     const contacts = await Contact.find(query).sort({ lastActive: -1 }).lean();
 
     const formatted = contacts.map((c: any) => ({
-      id: c._id,
+      id: c._id.toString(),
       name: c.name || `User +${c.phone?.slice(-4) || "0000"}`,
       email: `${c.phone}@whatsapp.user`,
       phone: `+${c.phone}`,
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(c.name || "User")}&background=e0e7ff&color=4338ca`,
       tags: c.tags || ["WhatsApp Lead"],
-      category: c.category || "clinic",
+      category: c.category || tenant.business.category || "clinic",
       totalBookings: c.totalBookings || 0,
       status: "Active",
       lastActive: c.lastActive ? new Date(c.lastActive).toLocaleDateString() : "Today"
@@ -45,6 +51,11 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await req.json();
     const { name, phone, tags = [] } = body;
 
@@ -55,7 +66,7 @@ export async function POST(req: NextRequest) {
     const cleanPhone = String(phone).replace(/[^0-9]/g, "");
 
     const contact = await Contact.findOneAndUpdate(
-      { phone: cleanPhone },
+      { businessId: tenant.businessId, phone: cleanPhone },
       {
         $set: {
           name: name || `Contact +${cleanPhone.slice(-4)}`,

@@ -440,60 +440,35 @@ const INITIAL_CONVERSATIONS = [
 ];
 
 export default function InboxPage() {
-  const [conversations, setConversations] = useState<any[]>(INITIAL_CONVERSATIONS);
-  const [activeChat, setActiveChat] = useState<any>(INITIAL_CONVERSATIONS[0]);
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [activeChat, setActiveChat] = useState<any>(null);
   const [inputText, setInputText] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "auto">("all");
   const [mobileView, setMobileView] = useState<"list" | "chat">("list");
   const [sending, setSending] = useState(false);
-  const [connectedNumber, setConnectedNumber] = useState<string>("8943139694");
+  const [connectedNumber, setConnectedNumber] = useState<string>("");
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   // Poll for real conversations or live WhatsApp webhook messages
   const fetchConversations = async () => {
     try {
-      const res = await fetch("/api/conversations");
+      const res = await fetch("/api/inbox");
       if (res.ok) {
-        const data = await res.json();
-        if (data.conversations && data.conversations.length > 0) {
-          const liveList = data.conversations.map((c: any) => ({
-            id: c._id || c.id,
-            name: c.userName || c.name || `Customer +${c.userPhone?.slice(-4) || "Cust"}`,
-            phone: c.userPhone || c.phone || "8943139694",
-            avatarInitials: (c.userName || "CU").slice(0, 2).toUpperCase(),
-            avatarBg: "#059669",
-            status: c.status || "auto-replied",
-            lastMessage: c.lastMessage || "Live message received",
-            time: c.updatedAt
-              ? new Date(c.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-              : "Just now",
-            unread: c.unreadCount || 0,
-            isAutomated: true,
-            messages: (c.messages || []).map((m: any) => ({
-              id: m._id || m.id || Math.random().toString(),
-              sender: m.sender === "user" ? "user" : "bot",
-              text: m.text || m.content || "",
-              time: m.timestamp
-                ? new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                : "10:00 AM",
-              type: "text",
-            })),
-          }));
-
-          setConversations((prev) => {
-            const merged = [...liveList];
-            INITIAL_CONVERSATIONS.forEach((init) => {
-              if (!merged.some((m) => m.phone === init.phone || m.id === init.id)) {
-                merged.push(init);
-              }
-            });
-            return merged;
+        const json = await res.json();
+        if (json.data && Array.isArray(json.data)) {
+          setConversations(json.data);
+          setActiveChat((current: any) => {
+            if (!current && json.data.length > 0) return json.data[0];
+            if (current) {
+              const updated = json.data.find((c: any) => c.id === current.id);
+              if (updated) return updated;
+            }
+            return current;
           });
         }
-
-        if (data.activeLine) {
-          setConnectedNumber(data.activeLine);
+        if (json.connectedNumber) {
+          setConnectedNumber(json.connectedNumber);
         }
       }
     } catch (e) {

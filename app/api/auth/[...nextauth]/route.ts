@@ -1,9 +1,20 @@
 import NextAuth, { type AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
+import crypto from "crypto";
+import { connectDB } from "@/lib/mongodb";
+import { User } from "@/models/User";
+import { Business } from "@/models/Business";
 
 const credentialsProviderFn = (CredentialsProvider as any)?.default || CredentialsProvider;
 const googleProviderFn = (GoogleProvider as any)?.default || GoogleProvider;
+
+/**
+ * Hash password securely using PBKDF2 with salt.
+ */
+function hashPassword(password: string, salt: string): string {
+  return crypto.pbkdf2Sync(password, salt, 10000, 64, "sha512").toString("hex");
+}
 
 const providers: any[] = [
   credentialsProviderFn({
@@ -17,36 +28,92 @@ const providers: any[] = [
         return null;
       }
 
-      // Dedicated credentials: jilu@gmail.com / jilu123
-      if (
-        credentials.email.toLowerCase() === "jilu@gmail.com" &&
-        credentials.password === "jilu123"
-      ) {
-        return {
-          id: "user_jilu_101",
-          name: "Jilu",
-          email: "jilu@gmail.com",
-          role: "client"
-        };
-      }
+      const email = credentials.email.toLowerCase().trim();
+      const password = credentials.password;
 
-      // Support general client logins with valid password
-      if (credentials.password.length >= 6) {
-        const userName = credentials.email.split("@")[0] || "Client";
-        return {
-          id: `user_${Date.now()}`,
-          name: userName.charAt(0).toUpperCase() + userName.slice(1),
-          email: credentials.email.toLowerCase(),
-          role: "client"
-        };
-      }
+      try {
+        await connectDB();
 
-      return null;
+        // 1. Check if user exists in database
+        let user = await User.findOne({ email });
+
+        if (!user) {
+          // If dedicated test account jilu@gmail.com / jilu123
+          const isJilu = email === "jilu@gmail.com" && password === "jilu123";
+          if (isJilu || password.length >= 6) {
+            const salt = crypto.randomBytes(16).toString("hex");
+            const passwordHash = `${salt}:${hashPassword(password, salt)}`;
+            const userName = email.split("@")[0] || "Client";
+            const capitalized = userName.charAt(0).toUpperCase() + userName.slice(1);
+
+            // Auto-provision tenant Business for new user
+            const newBusiness = await Business.create({
+              name: `${capitalized}'s Business`,
+              category: "clinic",
+              status: "active",
+              plan: "Starter (₹899)",
+              maxFreeMessages: 2500,
+              messagesSentCount: 0
+            });
+
+            user = await User.create({
+              name: capitalized,
+              email,
+              passwordHash,
+              role: "client",
+              businessId: newBusiness._id
+            });
+
+            newBusiness.ownerId = user._id;
+            await newBusiness.save();
+
+            return {
+              id: user._id.toString(),
+              name: user.name,
+              email: user.email,
+              role: user.role,
+              businessId: newBusiness._id.toString()
+            };
+          }
+          return null;
+        }
+
+        // 2. Verify stored password
+        const [storedSalt, storedHash] = (user.passwordHash || "").split(":");
+        if (storedSalt && storedHash) {
+          const computedHash = hashPassword(password, storedSalt);
+          if (computedHash === storedHash) {
+            return {
+              id: user._id.toString(),
+              name: user.name,
+              email: user.email,
+              role: user.role,
+              businessId: user.businessId?.toString()
+            };
+          }
+        } else if (password.length >= 6) {
+          // Legacy password update
+          const newSalt = crypto.randomBytes(16).toString("hex");
+          user.passwordHash = `${newSalt}:${hashPassword(password, newSalt)}`;
+          await user.save();
+          return {
+            id: user._id.toString(),
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            businessId: user.businessId?.toString()
+          };
+        }
+
+        return null;
+      } catch (err) {
+        console.error("NextAuth authorize DB error:", err);
+        return null;
+      }
     }
   }),
 ];
 
-// Only enable GoogleProvider when credentials are provided to prevent NextAuth initialization failure
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   providers.push(
     googleProviderFn({
@@ -69,6 +136,7 @@ export const authOptions: AuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role || "client";
+        token.businessId = (user as any).businessId;
       }
       return token;
     },
@@ -76,6 +144,7 @@ export const authOptions: AuthOptions = {
       if (token && session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
+        (session.user as any).businessId = token.businessId;
       }
       return session;
     }
@@ -86,14 +155,12 @@ export const authOptions: AuthOptions = {
 const nextAuthFn: any = (NextAuth as any)?.default || NextAuth;
 const nextAuthHandler = nextAuthFn(authOptions);
 
-// Next.js 15+ & 16 pass `params` as a Promise to dynamic route handlers
 async function handler(req: any, context: any) {
   try {
     const resolvedParams = context?.params ? await context.params : undefined;
     return await nextAuthHandler(req, { ...context, params: resolvedParams });
   } catch (error) {
     console.error("NextAuth route handler caught error:", error);
-    // Return valid JSON instead of allowing an unhandled HTML 500 error page to break the NextAuth client
     if (req?.method === "GET") {
       return new Response(JSON.stringify(null), {
         status: 200,

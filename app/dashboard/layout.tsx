@@ -71,140 +71,21 @@ export default function DashboardLayout({
       link: "/dashboard/inbox"
     }));
 
-    let categoryNotifs: Array<{
-      id: string;
-      title: string;
-      detail: string;
-      time: string;
-      type: "booking" | "whatsapp" | "system" | "reminder";
-      read: boolean;
-      link?: string;
-    }> = [];
-
-    if (isClinic) {
-      categoryNotifs = [
-        {
-          id: "notif-1",
-          title: "New Patient Consultation Booked",
-          detail: "Patient +91 8714103289 confirmed Dr. Faouzan (Cardiology) appointment for 10:30 AM tomorrow.",
-          time: "5m ago",
-          type: "booking",
-          read: false,
-          link: "/dashboard/automation"
-        },
-        {
-          id: "notif-2",
-          title: "Pre-Visit Reminder Dispatched",
-          detail: "Automated WhatsApp reminder sent to patient with directions & time slot.",
-          time: "30m ago",
-          type: "reminder",
-          read: false,
-          link: "/dashboard/inbox"
-        },
-        {
-          id: "notif-3",
-          title: "Meta WhatsApp Cloud API Live",
-          detail: `Double-ticks delivery active for ${name}. 24/7 patient auto-reply running.`,
-          time: "2h ago",
-          type: "system",
-          read: false,
-          link: "/dashboard/automation"
-        }
-      ];
-    } else if (isTurf) {
-      categoryNotifs = [
-        {
-          id: "notif-1",
-          title: "Turf Match Slot 07:00 PM Confirmed",
-          detail: "Player Muhammed Midlaj (+91 9633863256) reserved Main Pitch (7v7).",
-          time: "10m ago",
-          type: "booking",
-          read: false,
-          link: "/dashboard/automation"
-        },
-        {
-          id: "notif-2",
-          title: "30-Min Pre-Match Reminder Sent",
-          detail: "WhatsApp reminder dispatched for 08:00 PM Floodlight Slot.",
-          time: "45m ago",
-          type: "reminder",
-          read: false,
-          link: "/dashboard/inbox"
-        },
-        {
-          id: "notif-3",
-          title: "Meta WhatsApp API Active",
-          detail: `Pitch slot auto-confirmation active for ${name}.`,
-          time: "2h ago",
-          type: "system",
-          read: false,
-          link: "/dashboard/automation"
-        }
-      ];
-    } else if (isEcommerce) {
-      categoryNotifs = [
-        {
-          id: "notif-1",
-          title: "WhatsApp Order Received (#ORD-592)",
-          detail: "Customer +91 9847231823 ordered 2 items via WhatsApp catalog.",
-          time: "12m ago",
-          type: "booking",
-          read: false,
-          link: "/dashboard"
-        },
-        {
-          id: "notif-2",
-          title: "Cart Recovery Reminder Dispatched",
-          detail: "Automated recovery message sent to customer WhatsApp cart.",
-          time: "1h ago",
-          type: "reminder",
-          read: false,
-          link: "/dashboard/inbox"
-        },
-        {
-          id: "notif-3",
-          title: "Product Catalog Live",
-          detail: `WhatsApp catalog browsing & checkout active for ${name}.`,
-          time: "3h ago",
-          type: "system",
-          read: false,
-          link: "/dashboard/automation"
-        }
-      ];
-    } else {
-      categoryNotifs = [
-        {
-          id: "notif-1",
-          title: "New Customer WhatsApp Inquiry",
-          detail: "24/7 automated AI flow responded to incoming inquiry instantly.",
-          time: "8m ago",
-          type: "whatsapp",
-          read: false,
-          link: "/dashboard/inbox"
-        },
-        {
-          id: "notif-2",
-          title: "Starter Plan Active (₹899)",
-          detail: "2,500 monthly messages and 2,000 customer contacts enabled.",
-          time: "1h ago",
-          type: "system",
-          read: false,
-          link: "/dashboard/plan-info"
-        },
-        {
-          id: "notif-3",
-          title: "Meta WhatsApp API Connected",
-          detail: `Automations active for ${name} with official double-tick delivery.`,
-          time: "2h ago",
-          type: "system",
-          read: false,
-          link: "/dashboard/automation"
-        }
-      ];
+    if (dynamicNotifs.length > 0) {
+      return dynamicNotifs.slice(0, 6);
     }
 
-    const combined = [...dynamicNotifs, ...categoryNotifs];
-    return combined.slice(0, 6);
+    return [
+      {
+        id: "sys-active",
+        title: "Starter Plan Active (₹899)",
+        detail: `2,500 monthly messages & real-time WhatsApp automation running for ${name}.`,
+        time: "Active",
+        type: "system" as const,
+        read: false,
+        link: "/dashboard/plan-info"
+      }
+    ];
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;

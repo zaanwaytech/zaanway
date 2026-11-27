@@ -81,9 +81,9 @@ export default function PlanInfoPage() {
   const [currentPlanPrice, setCurrentPlanPrice] = useState<string | number>(899);
   const [businessName, setBusinessName] = useState("My Business");
   const [businessCategory, setBusinessCategory] = useState("Business");
-  const [totalContacts, setTotalContacts] = useState(14);
+  const [totalContacts, setTotalContacts] = useState(0);
   const [maxContacts, setMaxContacts] = useState(2000);
-  const [messagesUsed, setMessagesUsed] = useState(48);
+  const [messagesUsed, setMessagesUsed] = useState(0);
   const [maxMessages, setMaxMessages] = useState<number | null>(2500);
 
   useEffect(() => {

@@ -8,18 +8,22 @@ export interface IAutomationRule {
 }
 
 export interface IBusiness extends Document {
+  ownerId?: mongoose.Types.ObjectId;
   name: string;
   category: string;
   phone?: string;
   phoneNumberId?: string;
   wabaId?: string;
   accessToken?: string;
+  encryptedAccessToken?: string;
   status: "active" | "inactive";
   plan: string;
   maxContacts: number;
   maxFreeMessages: number;
   messagesSentCount: number;
   contactsCount: number;
+  billingCycleStart?: Date;
+  billingCycleEnd?: Date;
   automationActive: boolean;
   automations?: {
     welcomeMessage: string;
@@ -78,18 +82,25 @@ const defaultRules: IAutomationRule[] = [
 
 const BusinessSchema: Schema = new Schema(
   {
+    ownerId: { type: Schema.Types.ObjectId, ref: "User", index: true },
     name: { type: String, required: true, default: "Fixvil Client" },
     category: { type: String, default: "clinic" },
     phone: { type: String, default: "" },
-    phoneNumberId: { type: String, default: "" },
-    wabaId: { type: String, default: "" },
+    phoneNumberId: { type: String, default: "", index: true },
+    wabaId: { type: String, default: "", index: true },
     accessToken: { type: String, default: "" },
-    status: { type: String, default: "active" },
+    encryptedAccessToken: { type: String, default: "" },
+    status: { type: String, default: "active", index: true },
     plan: { type: String, default: "Starter (₹899)" },
     maxContacts: { type: Number, default: 2000 },
     maxFreeMessages: { type: Number, default: 2500 },
     messagesSentCount: { type: Number, default: 0 },
     contactsCount: { type: Number, default: 0 },
+    billingCycleStart: { type: Date, default: Date.now },
+    billingCycleEnd: {
+      type: Date,
+      default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    },
     automationActive: { type: Boolean, default: true },
     automations: {
       welcomeMessage: { type: String, default: defaultWelcome },
@@ -107,6 +118,7 @@ const BusinessSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+BusinessSchema.index({ ownerId: 1 });
 BusinessSchema.index({ phoneNumberId: 1 });
 BusinessSchema.index({ wabaId: 1 });
 BusinessSchema.index({ status: 1 });

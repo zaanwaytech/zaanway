@@ -44,15 +44,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         message: "✅ Successfully linked WABA to Webhook! Incoming messages will now reach Fixvil.",
-        details: subResult.details
+        details: subResult.data
       });
     }
 
     return NextResponse.json(
       {
         success: false,
-        error: subResult.message || "Meta API subscription check failed.",
-        details: subResult.details
+        error: subResult.error || "Meta API subscription check failed.",
+        details: subResult.data
       },
       { status: 400 }
     );

@@ -44,15 +44,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         message: "Phone number registered successfully on Meta Cloud API! Double ticks are now active.",
-        metaResponse: regResult.details
+        metaResponse: regResult.data
       });
     }
 
     return NextResponse.json(
       {
         success: false,
-        error: regResult.message || "Failed to register number on Meta",
-        metaResponse: regResult.details
+        error: regResult.error || "Failed to register number on Meta",
+        metaResponse: regResult.data
       },
       { status: 400 }
     );

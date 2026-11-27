@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Search, 
   Filter, 
@@ -75,11 +75,42 @@ const CONTACTS_DATA = [
   }
 ];
 
+export interface ContactItem {
+  id: string | number;
+  name: string;
+  email: string;
+  phone: string;
+  avatar: string;
+  tags: string[];
+  status: string;
+  lastActive: string;
+}
+
 export default function ContactsPage() {
-  const [contactsList, setContactsList] = useState(CONTACTS_DATA);
+  const [contactsList, setContactsList] = useState<ContactItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    async function fetchContacts() {
+      try {
+        const res = await fetch("/api/contacts");
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && Array.isArray(json.data)) {
+            setContactsList(json.data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch contacts:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchContacts();
+  }, []);
 
   // Filter & Label dropdown states
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -225,7 +256,7 @@ export default function ContactsPage() {
                   <td>${c.email}</td>
                   <td>${c.phone}</td>
                   <td><span class="status ${c.status === 'Active' ? 'status-active' : 'status-inactive'}">${c.status}</span></td>
-                  <td>${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}</td>
+                  <td>${c.tags ? c.tags.map((t: string) => `<span class="tag">${t}</span>`).join('') : ''}</td>
                   <td>${c.lastActive}</td>
                 </tr>
               `).join('')}

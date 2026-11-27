@@ -14,7 +14,7 @@ git add -A
 
 echo.
 echo [3/4] Committing updates...
-git commit -m "fix: remove register call causing error 2388001, add outbound wake-up ping, and restore double ticks"
+git commit -m "feat: complete multi-tenant WhatsApp SaaS architecture, ₹899 Starter quota enforcement, AES-256 token encryption, and dynamic flow engine"
 
 echo.
 echo [4/4] Pushing to origin main...

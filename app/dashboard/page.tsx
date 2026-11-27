@@ -82,26 +82,26 @@ export default function DashboardPage() {
           setStats({
             businessName: localName || "My Business",
             businessCategory: localCat || "turf",
-            totalCustomers: 14,
-            totalConversations: 14,
-            messagesToday: 48,
-            totalBookings: 8,
-            bookingsToday: 3,
-            automationExecutions: 32,
+            totalCustomers: 0,
+            totalConversations: 0,
+            messagesToday: 0,
+            totalBookings: 0,
+            bookingsToday: 0,
+            automationExecutions: 0,
             plan: {
               name: "Starter Plan",
               price: 899,
               maxContacts: 2000,
               maxFreeMessages: 2500,
-              contactsUsed: 14,
-              messagesUsed: 48,
-              whatsappConnected: true
+              contactsUsed: 0,
+              messagesUsed: 0,
+              whatsappConnected: false
             },
             connectedWhatsApp: {
-              phone: "8943139694",
-              phoneNumberId: "1390548524140017",
-              wabaId: "1405070211688783",
-              isConnected: true
+              phone: "",
+              phoneNumberId: "",
+              wabaId: "",
+              isConnected: false
             },
             recentAutomations: []
           });
@@ -194,19 +194,19 @@ export default function DashboardPage() {
     price: 899,
     maxContacts: 2000,
     maxFreeMessages: 2500,
-    contactsUsed: 14,
-    messagesUsed: 48,
-    whatsappConnected: true
+    contactsUsed: 0,
+    messagesUsed: 0,
+    whatsappConnected: false
   };
 
   const connectedWA = stats?.connectedWhatsApp || {
-    phone: "8943139694",
-    phoneNumberId: "1390548524140017",
-    wabaId: "1405070211688783",
-    isConnected: true
+    phone: "",
+    phoneNumberId: "",
+    wabaId: "",
+    isConnected: false
   };
 
-  const messagesUsed = plan.messagesUsed || stats?.messagesToday || 48;
+  const messagesUsed = plan.messagesUsed ?? stats?.messagesToday ?? 0;
   const messagesLimit = plan.maxFreeMessages || 2500;
   const messagesRemaining = Math.max(0, messagesLimit - messagesUsed);
   const messagesPercentage = Math.min(100, Math.round((messagesUsed / messagesLimit) * 100));
@@ -469,10 +469,10 @@ export default function DashboardPage() {
                 Active WhatsApp Number
               </span>
               <p className="text-sm font-extrabold text-slate-900 font-mono">
-                +{connectedWA.phone || "8943139694"}
+                {connectedWA.phone ? (connectedWA.phone.startsWith("+") ? connectedWA.phone : `+${connectedWA.phone}`) : "Not Connected"}
               </p>
               <span className="text-[10px] text-emerald-600 font-semibold mt-0.5 block">
-                ● Direct Customer Line
+                {connectedWA.phone ? "● Direct Customer Line" : "○ Pending Meta Connection"}
               </span>
             </div>
 
@@ -481,7 +481,7 @@ export default function DashboardPage() {
                 Selected Industry
               </span>
               <p className="text-sm font-extrabold text-emerald-700 capitalize truncate">
-                {businessCategory}
+                {businessCategory || "Not Selected"}
               </p>
               <span className="text-[10px] text-slate-500 font-medium mt-0.5 block">
                 Tailored Logic Loaded
@@ -492,11 +492,11 @@ export default function DashboardPage() {
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Meta Phone Number ID
               </span>
-              <p className="text-xs font-extrabold text-slate-900 font-mono truncate" title={connectedWA.phoneNumberId || "1390548524140017"}>
-                {connectedWA.phoneNumberId || "1390548524140017"}
+              <p className="text-xs font-extrabold text-slate-900 font-mono truncate" title={connectedWA.phoneNumberId || "Pending Setup"}>
+                {connectedWA.phoneNumberId || "Pending Setup"}
               </p>
               <span className="text-[10px] text-slate-500 font-medium mt-0.5 block">
-                Meta Cloud API Verified
+                {connectedWA.phoneNumberId ? "Meta Cloud API Verified" : "Not Linked Yet"}
               </span>
             </div>
           </div>
