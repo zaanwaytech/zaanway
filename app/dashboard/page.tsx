@@ -439,7 +439,7 @@ export default function DashboardPage() {
               ))
             ) : (
               <div className="py-8 text-center text-slate-400 text-xs font-medium">
-                No recent automation executions yet. Incoming messages to +{connectedWA.phone || "8943139694"} will appear here live.
+                No recent automation executions yet. Incoming messages to {connectedWA.phone ? (connectedWA.phone.startsWith("+") ? connectedWA.phone : `+${connectedWA.phone}`) : "your WhatsApp line"} will appear here live.
               </div>
             )}
           </div>

@@ -315,7 +315,12 @@ export default function AutomationPage() {
   const [showTokenInput, setShowTokenInput] = useState(false);
 
   // Live Test State
-  const [testPhone, setTestPhone] = useState("8943139694");
+  const [testPhone, setTestPhone] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("fixvil_business_phone") || "";
+    }
+    return "";
+  });
   const [testing, setTesting] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -1426,7 +1431,7 @@ export default function AutomationPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: testPhone.replace(/\D/g, "") || "8943139694",
+          phone: testPhone.replace(/\D/g, "") || (whatsappInfo?.phone || "").replace(/\D/g, ""),
           text: actionText,
         }),
       });
@@ -2985,7 +2990,7 @@ export default function AutomationPage() {
                     type="text"
                     value={testPhone}
                     onChange={(e) => setTestPhone(e.target.value)}
-                    placeholder="Phone: 8943139694"
+                    placeholder="Phone: e.g. 919876543210"
                     className="w-full sm:w-64 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono"
                   />
                   <button

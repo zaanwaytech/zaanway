@@ -78,16 +78,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Fallback to existing environment credentials if not provided
-    if (!accessToken && process.env.WHATSAPP_ACCESS_TOKEN) {
-      accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-    }
-    if (!phoneNumberId && process.env.WHATSAPP_PHONE_NUMBER_ID) {
-      phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    }
-    if (!wabaId && process.env.WHATSAPP_BUSINESS_ACCOUNT_ID) {
-      wabaId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
-    }
+    // 3. Keep client-provided credentials clean without leaking developer env credentials
+    const cleanPhone = (phoneNumber || "").replace(/\D/g, "");
 
     // 4. AUTOMATIC META REGISTRATION & WEBHOOK SUBSCRIPTION FOR THE NEW NUMBER
     if (phoneNumberId && accessToken) {
@@ -146,15 +138,17 @@ export async function POST(req: NextRequest) {
 
       if (tenant && tenant.businessId) {
         business = await Business.findById(tenant.businessId);
+      } else if (cleanPhone) {
+        business = await Business.findOne({ phone: cleanPhone });
       }
 
       if (business) {
         business.name = selectedName;
         business.clientName = clientName || business.clientName || "Owner";
         business.category = selectedCategory;
-        business.phone = phoneNumber || business.phone;
-        business.phoneNumberId = phoneNumberId || business.phoneNumberId;
-        business.wabaId = wabaId || business.wabaId;
+        business.phone = cleanPhone || business.phone;
+        business.phoneNumberId = phoneNumberId || business.phoneNumberId || "";
+        business.wabaId = wabaId || business.wabaId || "";
         if (accessToken) {
           business.accessToken = accessToken;
           business.encryptedAccessToken = encryptToken(accessToken);
@@ -169,10 +163,10 @@ export async function POST(req: NextRequest) {
           name: selectedName,
           clientName: clientName || "Owner",
           category: selectedCategory,
-          phone: phoneNumber,
-          phoneNumberId,
-          wabaId,
-          accessToken,
+          phone: cleanPhone,
+          phoneNumberId: phoneNumberId || "",
+          wabaId: wabaId || "",
+          accessToken: accessToken || "",
           encryptedAccessToken: accessToken ? encryptToken(accessToken) : "",
           pin: pin || "123456",
           status: "active",
@@ -250,12 +244,12 @@ export async function POST(req: NextRequest) {
       businessCategory: selectedCategory,
       businessName: selectedName,
       connectedWhatsApp: {
-        phone: phoneNumber || "",
+        phone: cleanPhone || phoneNumber || "",
         phoneNumberId: phoneNumberId || "",
         wabaId: wabaId || "",
         automationActive: true,
         plan: plan || "starter",
-        isConnected: Boolean(phoneNumberId || phoneNumber)
+        isConnected: Boolean(phoneNumberId || cleanPhone)
       }
     });
 
@@ -264,8 +258,8 @@ export async function POST(req: NextRequest) {
     response.cookies.set("fixvil_business_id", businessId, { path: "/", maxAge: 31536000, sameSite: "lax" });
     response.cookies.set("fixvil_category", selectedCategory, { path: "/", maxAge: 31536000, sameSite: "lax" });
     response.cookies.set("fixvil_name", selectedName, { path: "/", maxAge: 31536000, sameSite: "lax" });
-    if (phoneNumber) {
-      response.cookies.set("fixvil_phone", phoneNumber, { path: "/", maxAge: 31536000, sameSite: "lax" });
+    if (cleanPhone || phoneNumber) {
+      response.cookies.set("fixvil_phone", cleanPhone || phoneNumber, { path: "/", maxAge: 31536000, sameSite: "lax" });
     }
 
     return response;

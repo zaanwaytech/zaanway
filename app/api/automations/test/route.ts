@@ -3,13 +3,19 @@ import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { sendWhatsAppText, normalizePhoneNumber } from "@/lib/whatsapp";
 
+import { getAuthenticatedTenant } from "@/lib/tenant";
+
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
+    const tenant = await getAuthenticatedTenant(req);
     const body = await req.json().catch(() => ({}));
 
-    const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-    let recipient = body.recipientPhone || business?.phone || "8943139694";
+    const business = tenant?.business || (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    let recipient = body.recipientPhone || business?.phone;
+    if (!recipient) {
+      return NextResponse.json({ success: false, error: "Recipient phone number required" }, { status: 400 });
+    }
     const textToSend =
       body.messageText ||
       business?.automations?.welcomeMessage ||

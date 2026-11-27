@@ -90,29 +90,37 @@ export async function getAuthenticatedTenant(
     }
 
     if (registeredCookie === "true") {
-      const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+      const phoneCookie = req.cookies.get("fixvil_phone")?.value;
+      if (phoneCookie) {
+        const business = await Business.findOne({ phone: phoneCookie.replace(/\D/g, "") });
+        if (business) {
+          return {
+            userId: business.ownerId ? business.ownerId.toString() : "registered_client",
+            userEmail: sessionUser?.email || "client@fixvil.com",
+            role: "client",
+            business,
+            businessId: business._id as mongoose.Types.ObjectId
+          };
+        }
+      }
+    }
+  }
+
+  // 3. Fallback: if session user has email, look for user's business
+  if (sessionUser?.email) {
+    const user = await User.findOne({ email: sessionUser.email.toLowerCase() });
+    if (user?.businessId) {
+      const business = await Business.findById(user.businessId);
       if (business) {
         return {
-          userId: business.ownerId ? business.ownerId.toString() : "registered_client",
-          userEmail: sessionUser?.email || "client@fixvil.com",
-          role: "client",
+          userId: user._id.toString(),
+          userEmail: user.email,
+          role: user.role || "client",
           business,
           businessId: business._id as mongoose.Types.ObjectId
         };
       }
     }
-  }
-
-  // 3. Fallback for development/testing: resolve any active business
-  const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-  if (business) {
-    return {
-      userId: business.ownerId ? business.ownerId.toString() : "default_user",
-      userEmail: sessionUser?.email || "client@fixvil.com",
-      role: "client",
-      business,
-      businessId: business._id as mongoose.Types.ObjectId
-    };
   }
 
   return null;

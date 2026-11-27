@@ -22,59 +22,6 @@ import {
   ArrowUpDown
 } from 'lucide-react';
 
-const CONTACTS_DATA = [
-  {
-    id: 1,
-    name: "Sarah Jenkins",
-    email: "sarah.j@example.com",
-    phone: "+1 (555) 123-4567",
-    avatar: "https://ui-avatars.com/api/?name=Sarah+Jenkins&background=FCE7F3&color=DB2777",
-    tags: ["VIP", "Customer"],
-    status: "Active",
-    lastActive: "2 hours ago"
-  },
-  {
-    id: 2,
-    name: "Michael Chen",
-    email: "m.chen@example.com",
-    phone: "+1 (555) 987-6543",
-    avatar: "https://ui-avatars.com/api/?name=Michael+Chen&background=DBEAFE&color=2563EB",
-    tags: ["Lead"],
-    status: "Active",
-    lastActive: "1 day ago"
-  },
-  {
-    id: 3,
-    name: "Emma Watson",
-    email: "emma.w@example.com",
-    phone: "+44 7700 900077",
-    avatar: "https://ui-avatars.com/api/?name=Emma+Watson&background=D1FAE5&color=059669",
-    tags: ["Customer"],
-    status: "Inactive",
-    lastActive: "1 week ago"
-  },
-  {
-    id: 4,
-    name: "David Smith",
-    email: "david.smith@example.com",
-    phone: "+1 (555) 321-4321",
-    avatar: "https://ui-avatars.com/api/?name=David+Smith&background=FEF3C7&color=D97706",
-    tags: ["Lead", "Cold"],
-    status: "Active",
-    lastActive: "3 days ago"
-  },
-  {
-    id: 5,
-    name: "Olivia Martinez",
-    email: "olivia.m@example.com",
-    phone: "+1 (555) 654-0987",
-    avatar: "https://ui-avatars.com/api/?name=Olivia+Martinez&background=E0E7FF&color=4338CA",
-    tags: ["Partner"],
-    status: "Active",
-    lastActive: "Just now"
-  }
-];
-
 export interface ContactItem {
   id: string | number;
   name: string;
@@ -699,23 +646,29 @@ export default function ContactsPage() {
           </div>
         )}
 
-        {/* Empty State when filters produce no match */}
+        {/* Empty State when tenant has no contacts or filters produce no match */}
         {filteredContacts.length === 0 && (
           <div className="p-12 text-center space-y-3">
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-              <Search className="w-5 h-5" />
+              {contactsList.length === 0 ? <User className="w-5 h-5 text-emerald-600" /> : <Search className="w-5 h-5" />}
             </div>
-            <h3 className="text-sm font-bold text-slate-800">No contacts found</h3>
+            <h3 className="text-sm font-bold text-slate-800">
+              {contactsList.length === 0 ? "No contacts yet" : "No matching contacts found"}
+            </h3>
             <p className="text-xs text-slate-400 max-w-xs mx-auto">
-              No contacts match your current search, status, or label filters.
+              {contactsList.length === 0
+                ? "Customer leads and inquiries to your WhatsApp line will automatically be recorded here."
+                : "No contacts match your current search, status, or label filters."}
             </p>
-            <button
-              type="button"
-              onClick={clearAllFilters}
-              className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-bold transition-colors"
-            >
-              Reset All Filters
-            </button>
+            {contactsList.length > 0 && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-xs font-bold transition-colors"
+              >
+                Reset All Filters
+              </button>
+            )}
           </div>
         )}
 

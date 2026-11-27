@@ -230,16 +230,19 @@ export default function OnboardingForm() {
       });
 
       const resJson = await res.json();
-      console.log("✅ Onboarding API Response:", resJson);
-
       // Permanently mark user as registered so they have direct access to dashboard
       if (typeof window !== "undefined") {
+        if (resJson.businessId) {
+          localStorage.setItem("fixvil_business_id", resJson.businessId);
+          document.cookie = `fixvil_business_id=${resJson.businessId}; path=/; max-age=31536000; SameSite=Lax`;
+        }
         localStorage.setItem("fixvil_business_registered", "true");
         localStorage.setItem("fixvil_business_name", payload.businessName);
         localStorage.setItem("fixvil_business_category", selectedCategory);
         localStorage.setItem("fixvil_business_phone", payload.phoneNumber);
         sessionStorage.setItem("fixvil_show_welcome_intro", "true");
         document.cookie = "fixvil_registered=true; path=/; max-age=31536000; SameSite=Lax";
+        document.cookie = `fixvil_phone=${encodeURIComponent(payload.phoneNumber)}; path=/; max-age=31536000; SameSite=Lax`;
         document.cookie = `fixvil_category=${encodeURIComponent(selectedCategory)}; path=/; max-age=31536000; SameSite=Lax`;
         document.cookie = `fixvil_name=${encodeURIComponent(payload.businessName)}; path=/; max-age=31536000; SameSite=Lax`;
       }
@@ -256,6 +259,10 @@ export default function OnboardingForm() {
         localStorage.setItem("fixvil_business_registered", "true");
         localStorage.setItem("fixvil_business_name", formData.businessName || "My Business");
         localStorage.setItem("fixvil_business_category", selectedCat);
+        if (formData.phoneNumber) {
+          localStorage.setItem("fixvil_business_phone", formData.phoneNumber);
+          document.cookie = `fixvil_phone=${encodeURIComponent(formData.phoneNumber)}; path=/; max-age=31536000; SameSite=Lax`;
+        }
         document.cookie = "fixvil_registered=true; path=/; max-age=31536000; SameSite=Lax";
         document.cookie = `fixvil_category=${encodeURIComponent(selectedCat)}; path=/; max-age=31536000; SameSite=Lax`;
         document.cookie = `fixvil_name=${encodeURIComponent(formData.businessName || "My Business")}; path=/; max-age=31536000; SameSite=Lax`;
