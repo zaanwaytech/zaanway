@@ -114,18 +114,28 @@ export default function OnboardingForm() {
       // Listen for Meta Embedded Signup message events to capture phone_number_id & waba_id
       const handleMetaMessage = (event: MessageEvent) => {
         const origin = event.origin || "";
-        if (!origin.includes("facebook.com")) {
+        if (!origin.includes("facebook.com") && !origin.includes("meta.com")) {
           return;
         }
 
         try {
-          const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-          if (data && (data.type === "WA_EMBEDDED_SIGNUP" || data.event === "FINISH")) {
-            console.log("📡 [Meta Embedded Signup Message Event]", data);
-            const signupData = data.data || data;
-            const phoneId = signupData.phone_number_id || signupData.phoneNumberId;
-            const wabaId = signupData.waba_id || signupData.wabaId;
-            const phone = signupData.phone_number || signupData.phoneNumber;
+          const raw = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+          if (!raw) return;
+
+          console.log("📡 [Meta Message Event]", raw);
+
+          const isEmbeddedSignup =
+            raw.type === "WA_EMBEDDED_SIGNUP" ||
+            raw.event === "FINISH" ||
+            raw.event === "SUBMIT" ||
+            raw.type === "wa_embedded_signup" ||
+            (raw.data && (raw.data.phone_number_id || raw.data.waba_id));
+
+          if (isEmbeddedSignup) {
+            const signupData = raw.data || raw;
+            const phoneId = signupData.phone_number_id || signupData.phoneNumberId || signupData.phone_number_id_str;
+            const wabaId = signupData.waba_id || signupData.wabaId || signupData.waba_id_str;
+            const phone = signupData.phone_number || signupData.phoneNumber || signupData.display_phone_number;
 
             if (phoneId) {
               metaSessionDataRef.current.phoneNumberId = String(phoneId);

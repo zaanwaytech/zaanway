@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
+import { User } from "@/models/User";
 import { Doctor } from "@/models/Doctor";
 import { TurfSlot } from "@/models/TurfSlot";
 import { Category, BUILT_IN_CATEGORIES } from "@/models/Category";
@@ -179,6 +180,14 @@ export async function POST(req: NextRequest) {
 
       await business.save();
       businessId = business._id.toString();
+
+      if (tenant?.userId) {
+        await User.findByIdAndUpdate(tenant.userId, { businessId: business._id });
+        if (!business.ownerId) {
+          business.ownerId = tenant.userId as any;
+          await business.save();
+        }
+      }
 
       // Auto-seed doctors scoped to this businessId if clinic
       if (business.category === "clinic" || business.category === "both") {
