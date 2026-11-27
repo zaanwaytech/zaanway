@@ -468,7 +468,18 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    // Custom matched rule defined by business owner takes priority!
+    // 1. FLOW CHAT INITIAL GREETING / TRIGGERS (Takes priority over generic default rules)
+    else if (flowChat && flowChat.welcomeMessage && (isGreeting || buttonId === "btn_menu")) {
+      conv.sessionState = { step: "idle" };
+      replyText = flowChat.welcomeMessage.replace(/\*Fixvil Client\*/g, `*${business.name}*`);
+      if (flowChat.initialOptions && flowChat.initialOptions.length > 0) {
+        buttonsToSend = flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
+          id: `flow_opt_${opt.id}`,
+          title: opt.label.slice(0, 20)
+        }));
+      }
+    }
+    // Custom matched rule defined by business owner
     else if (matchedRule && buttonId !== "btn_menu") {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
@@ -485,21 +496,12 @@ export async function POST(req: NextRequest) {
         ];
       }
     }
-    // 1. GREETING / MAIN MENU
+    // 2. DEFAULT FALLBACK GREETING / MAIN MENU (when no flowChat welcomeMessage)
     else if (isGreeting || buttonId === "btn_menu") {
       conv.sessionState = { step: "idle" };
 
-      if (flowChat && flowChat.welcomeMessage) {
-        replyText = flowChat.welcomeMessage.replace(/\*Fixvil Client\*/g, `*${business.name}*`);
-        if (flowChat.initialOptions && flowChat.initialOptions.length > 0) {
-          buttonsToSend = flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
-            id: `flow_opt_${opt.id}`,
-            title: opt.label.slice(0, 20)
-          }));
-        }
-      } else {
-        const customGreeting = business.automations?.welcomeMessage;
-        if (customGreeting && customGreeting.trim()) {
+      const customGreeting = business.automations?.welcomeMessage;
+      if (customGreeting && customGreeting.trim()) {
           replyText = customGreeting;
         } else if (business.category === "clinic") {
           replyText = `👋 Welcome to *${business.name}*!\n\nWe provide expert healthcare & consultation bookings. Please choose an option below:`;
@@ -545,7 +547,6 @@ export async function POST(req: NextRequest) {
             { id: "btn_clinic_enquiry", title: "Enquiries" }
           ];
         }
-      }
     }
     // 2. CLINIC: USER SELECTS "Book Doctor"
     else if (
