@@ -85,7 +85,7 @@ export default function OnboardingForm() {
   }, []);
 
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
-  const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "987023327496628";
+  const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1180550357661172";
 
   const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
 
