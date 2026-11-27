@@ -48,7 +48,7 @@ export default function OnboardingForm() {
     clientName: "",
     businessCategory: "turf",
     customCategory: "",
-    phoneNumber: "8943139694",
+    phoneNumber: "",
     phoneNumberId: "",
     wabaId: "",
     accessToken: "",
@@ -212,9 +212,9 @@ export default function OnboardingForm() {
         businessName: formData.businessName || formData.clientName || "Fixvil Workspace",
         clientName: formData.clientName || "Business Admin",
         category: selectedCategory,
-        phoneNumber: formData.phoneNumber || "8943139694",
-        phoneNumberId: metaSessionDataRef.current.phoneNumberId || formData.phoneNumberId,
-        wabaId: metaSessionDataRef.current.wabaId || formData.wabaId,
+        phoneNumber: formData.phoneNumber || "",
+        phoneNumberId: metaSessionDataRef.current.phoneNumberId || formData.phoneNumberId || "",
+        wabaId: metaSessionDataRef.current.wabaId || formData.wabaId || "",
         accessToken: formData.accessToken,
         metaCode: metaPayload.metaCode,
         pin: formData.pin || "123456",
@@ -592,14 +592,14 @@ export default function OnboardingForm() {
                     Welcome, {formData.businessName || "Partner"}!
                   </h3>
                   <p className="text-slate-600 text-sm max-w-sm mx-auto">
-                    Your WhatsApp number <strong className="text-emerald-700">{formData.phoneNumber || "8943139694"}</strong> is connected on your <strong>Starter Plan (₹899)</strong>.
+                    Your WhatsApp number <strong className="text-emerald-700">{formData.phoneNumber ? (formData.phoneNumber.startsWith("+") ? formData.phoneNumber : `+${formData.phoneNumber}`) : "your line"}</strong> is connected on your <strong>Starter Plan (₹899)</strong>.
                   </p>
                 </div>
 
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 max-w-sm w-full space-y-2.5 text-left">
                   <div className="flex justify-between font-semibold">
                     <span>Connected Number:</span>
-                    <span className="text-emerald-700 font-bold">{formData.phoneNumber || "+91 8943139694"}</span>
+                    <span className="text-emerald-700 font-bold">{formData.phoneNumber ? (formData.phoneNumber.startsWith("+") ? formData.phoneNumber : `+${formData.phoneNumber}`) : "Pending Setup"}</span>
                   </div>
                   {formData.phoneNumberId && (
                     <div className="flex justify-between font-semibold">

@@ -5,6 +5,8 @@ import { Doctor } from "@/models/Doctor";
 import { TurfSlot } from "@/models/TurfSlot";
 import { Category, BUILT_IN_CATEGORIES } from "@/models/Category";
 import { registerPhoneNumberOnMeta, subscribeWabaToApp } from "@/lib/whatsapp";
+import { getAuthenticatedTenant } from "@/lib/tenant";
+import { encryptToken } from "@/lib/encryption";
 
 const META_APP_ID = process.env.META_APP_ID || "1020860290572585";
 const META_APP_SECRET = process.env.META_APP_SECRET || "fcab3bf6e2f6e7f2410d32300352487d";
@@ -139,7 +141,12 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      let business = await Business.findOne({ status: "active" });
+      let business: any = null;
+      const tenant = await getAuthenticatedTenant(req);
+
+      if (tenant && tenant.businessId) {
+        business = await Business.findById(tenant.businessId);
+      }
 
       if (business) {
         business.name = selectedName;
@@ -148,9 +155,12 @@ export async function POST(req: NextRequest) {
         business.phone = phoneNumber || business.phone;
         business.phoneNumberId = phoneNumberId || business.phoneNumberId;
         business.wabaId = wabaId || business.wabaId;
-        business.accessToken = accessToken || business.accessToken;
+        if (accessToken) {
+          business.accessToken = accessToken;
+          business.encryptedAccessToken = encryptToken(accessToken);
+        }
         business.status = "active";
-        business.plan = plan || business.plan || "starter";
+        business.plan = plan || business.plan || "Starter (₹899)";
         business.maxContacts = maxContacts || 2000;
         business.maxFreeMessages = maxFreeMessages || 2500;
         business.automationActive = true;
@@ -163,9 +173,10 @@ export async function POST(req: NextRequest) {
           phoneNumberId,
           wabaId,
           accessToken,
+          encryptedAccessToken: accessToken ? encryptToken(accessToken) : "",
           pin: pin || "123456",
           status: "active",
-          plan: plan || "starter",
+          plan: plan || "Starter (₹899)",
           maxContacts: maxContacts || 2000,
           maxFreeMessages: maxFreeMessages || 2500,
           automationActive: true
@@ -239,7 +250,7 @@ export async function POST(req: NextRequest) {
       businessCategory: selectedCategory,
       businessName: selectedName,
       connectedWhatsApp: {
-        phone: phoneNumber || "8943139694",
+        phone: phoneNumber || "",
         phoneNumberId: phoneNumberId || "",
         wabaId: wabaId || "",
         automationActive: true,
@@ -250,9 +261,12 @@ export async function POST(req: NextRequest) {
 
     // Set permanent registration cookies so direct access to dashboard is granted!
     response.cookies.set("fixvil_registered", "true", { path: "/", maxAge: 31536000, sameSite: "lax" });
+    response.cookies.set("fixvil_business_id", businessId, { path: "/", maxAge: 31536000, sameSite: "lax" });
     response.cookies.set("fixvil_category", selectedCategory, { path: "/", maxAge: 31536000, sameSite: "lax" });
     response.cookies.set("fixvil_name", selectedName, { path: "/", maxAge: 31536000, sameSite: "lax" });
-    response.cookies.set("fixvil_phone", phoneNumber || "8943139694", { path: "/", maxAge: 31536000, sameSite: "lax" });
+    if (phoneNumber) {
+      response.cookies.set("fixvil_phone", phoneNumber, { path: "/", maxAge: 31536000, sameSite: "lax" });
+    }
 
     return response;
   } catch (error: any) {
