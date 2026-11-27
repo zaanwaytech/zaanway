@@ -393,8 +393,8 @@ export async function POST(req: NextRequest) {
     // AUTOMATION FLOW EVALUATION
     // -------------------------------------------------------------
 
-    // Custom matched rule (not main menu)
-    if (matchedRule && !isGreeting && buttonId !== "btn_menu") {
+    // Custom matched rule defined by business owner takes priority!
+    if (matchedRule && buttonId !== "btn_menu") {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
         buttonsToSend = [
@@ -414,8 +414,8 @@ export async function POST(req: NextRequest) {
     else if (isGreeting || buttonId === "btn_menu") {
       conv.sessionState = { step: "idle" };
 
-      if (flowChat) {
-        replyText = flowChat.welcomeMessage || `👋 Welcome to *${business.name}*!\n\nHow can we help you today?`;
+      if (flowChat && flowChat.welcomeMessage) {
+        replyText = flowChat.welcomeMessage.replace(/\*Fixvil Client\*/g, `*${business.name}*`);
         if (flowChat.initialOptions && flowChat.initialOptions.length > 0) {
           buttonsToSend = flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
             id: `flow_opt_${opt.id}`,
