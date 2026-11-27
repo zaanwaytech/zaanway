@@ -393,8 +393,83 @@ export async function POST(req: NextRequest) {
     // AUTOMATION FLOW EVALUATION
     // -------------------------------------------------------------
 
+    // 0. ONGOING FLOW CHAT OR FLOW OPTION CLICKED (HIGHEST PRIORITY)
+    if (flowChat && (buttonId?.startsWith("flow_opt_") || buttonId?.startsWith("flow_step_") || currentStep === "flow_chat")) {
+      if (buttonId?.startsWith("flow_opt_")) {
+        const optId = buttonId.replace("flow_opt_", "");
+        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === optId);
+        if (selectedOpt?.action === "reply") {
+          replyText = selectedOpt.replyText || "Thank you for inquiring!";
+          buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+        } else {
+          const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
+          conv.sessionState = { step: "flow_chat", stepIndex: 0, answers: {}, activeOptId: optId };
+          const firstStep = activeSteps?.[0];
+          if (firstStep) {
+            replyText = `*Step 1: ${firstStep.title}*\n\n${firstStep.question}`;
+            if (firstStep.type === "select" && firstStep.options?.length) {
+              buttonsToSend = firstStep.options.slice(0, 3).map((opt: string, i: number) => ({
+                id: `flow_step_0_opt_${i}`,
+                title: opt.slice(0, 20)
+              }));
+            }
+          }
+        }
+      } else if (currentStep === "flow_chat") {
+        const stepIdx = conv.sessionState?.stepIndex ?? 0;
+        const activeOptId = conv.sessionState?.activeOptId;
+        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === activeOptId);
+        const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
+        const currentStepDef = activeSteps?.[stepIdx];
+
+        if (currentStepDef) {
+          let answerText = incomingText;
+          if (buttonId?.startsWith(`flow_step_${stepIdx}_opt_`)) {
+            const optIndex = parseInt(buttonId.split(`flow_step_${stepIdx}_opt_`)[1], 10);
+            answerText = currentStepDef.options?.[optIndex] || incomingText;
+          }
+
+          const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
+          const nextIdx = stepIdx + 1;
+
+          if (nextIdx < (activeSteps?.length || 0)) {
+            conv.sessionState = { step: "flow_chat", stepIndex: nextIdx, answers, activeOptId };
+            const nextStepDef = activeSteps[nextIdx];
+            replyText = `*Step ${nextIdx + 1}: ${nextStepDef.title}*\n\n${nextStepDef.question}`;
+            if (nextStepDef.type === "select" && nextStepDef.options?.length) {
+              buttonsToSend = nextStepDef.options.slice(0, 3).map((opt: string, i: number) => ({
+                id: `flow_step_${nextIdx}_opt_${i}`,
+                title: opt.slice(0, 20)
+              }));
+            }
+          } else {
+            conv.sessionState = { step: "idle" };
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const refPrefix = selectedOpt?.idPrefix || flowChat.idPrefix || "REF";
+            const refId = `#${refPrefix}-${randomNum}`;
+            let confMsg = selectedOpt?.confirmationMessage || flowChat.confirmationMessage || "Your request has been received!";
+            confMsg = confMsg.replace(/\{\{applicationId\}\}/g, refId);
+            Object.entries(answers).forEach(([k, v]) => {
+              const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
+              confMsg = confMsg.replace(regex, String(v));
+            });
+            confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
+            replyText = confMsg;
+
+            if (flowChat.confirmationButtons?.length) {
+              buttonsToSend = flowChat.confirmationButtons.slice(0, 3).map((b: string, i: number) => ({
+                id: `btn_conf_${i}`,
+                title: b.slice(0, 20)
+              }));
+            } else {
+              buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+            }
+          }
+        }
+      }
+    }
     // Custom matched rule defined by business owner takes priority!
-    if (matchedRule && buttonId !== "btn_menu") {
+    else if (matchedRule && buttonId !== "btn_menu") {
       replyText = matchedRule.replyText;
       if (business.category === "clinic") {
         buttonsToSend = [
@@ -869,79 +944,6 @@ export async function POST(req: NextRequest) {
         { id: "btn_clinic_appt", title: "🩺 Book Doctor" },
         { id: "btn_clinic_timing", title: "📍 Timings & Info" }
       ];
-    } else if (flowChat && (buttonId?.startsWith("flow_opt_") || currentStep === "flow_chat")) {
-      if (buttonId?.startsWith("flow_opt_")) {
-        const optId = buttonId.replace("flow_opt_", "");
-        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === optId);
-        if (selectedOpt?.action === "reply") {
-          replyText = selectedOpt.replyText || "Thank you for inquiring!";
-          buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
-        } else {
-          const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
-          conv.sessionState = { step: "flow_chat", stepIndex: 0, answers: {}, activeOptId: optId };
-          const firstStep = activeSteps?.[0];
-          if (firstStep) {
-            replyText = `*Step 1: ${firstStep.title}*\n\n${firstStep.question}`;
-            if (firstStep.type === "select" && firstStep.options?.length) {
-              buttonsToSend = firstStep.options.slice(0, 3).map((opt: string, i: number) => ({
-                id: `flow_step_0_opt_${i}`,
-                title: opt.slice(0, 20)
-              }));
-            }
-          }
-        }
-      } else if (currentStep === "flow_chat") {
-        const stepIdx = conv.sessionState?.stepIndex ?? 0;
-        const activeOptId = conv.sessionState?.activeOptId;
-        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === activeOptId);
-        const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
-        const currentStepDef = activeSteps?.[stepIdx];
-
-        if (currentStepDef) {
-          let answerText = incomingText;
-          if (buttonId?.startsWith(`flow_step_${stepIdx}_opt_`)) {
-            const optIndex = parseInt(buttonId.split(`flow_step_${stepIdx}_opt_`)[1], 10);
-            answerText = currentStepDef.options?.[optIndex] || incomingText;
-          }
-
-          const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
-          const nextIdx = stepIdx + 1;
-
-          if (nextIdx < (activeSteps?.length || 0)) {
-            conv.sessionState = { step: "flow_chat", stepIndex: nextIdx, answers, activeOptId };
-            const nextStepDef = activeSteps[nextIdx];
-            replyText = `*Step ${nextIdx + 1}: ${nextStepDef.title}*\n\n${nextStepDef.question}`;
-            if (nextStepDef.type === "select" && nextStepDef.options?.length) {
-              buttonsToSend = nextStepDef.options.slice(0, 3).map((opt: string, i: number) => ({
-                id: `flow_step_${nextIdx}_opt_${i}`,
-                title: opt.slice(0, 20)
-              }));
-            }
-          } else {
-            conv.sessionState = { step: "idle" };
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
-            const refPrefix = selectedOpt?.idPrefix || flowChat.idPrefix || "REF";
-            const refId = `#${refPrefix}-${randomNum}`;
-            let confMsg = selectedOpt?.confirmationMessage || flowChat.confirmationMessage || "Your request has been received!";
-            confMsg = confMsg.replace(/\{\{applicationId\}\}/g, refId);
-            Object.entries(answers).forEach(([k, v]) => {
-              const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
-              confMsg = confMsg.replace(regex, String(v));
-            });
-            confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
-            replyText = confMsg;
-
-            if (flowChat.confirmationButtons?.length) {
-              buttonsToSend = flowChat.confirmationButtons.slice(0, 3).map((b: string, i: number) => ({
-                id: `btn_conf_${i}`,
-                title: b.slice(0, 20)
-              }));
-            } else {
-              buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
-            }
-          }
-        }
-      }
     } else {
       replyText =
         business.automations?.fallbackMessage ||
