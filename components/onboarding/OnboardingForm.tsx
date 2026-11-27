@@ -85,7 +85,7 @@ export default function OnboardingForm() {
   }, []);
 
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
-  const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1405070211688783";
+  const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "987023327496628";
 
   const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
 
@@ -113,31 +113,36 @@ export default function OnboardingForm() {
 
       // Listen for Meta Embedded Signup message events to capture phone_number_id & waba_id
       const handleMetaMessage = (event: MessageEvent) => {
-        if (
-          event.origin !== "https://www.facebook.com" &&
-          event.origin !== "https://web.facebook.com"
-        ) {
+        const origin = event.origin || "";
+        if (!origin.includes("facebook.com")) {
           return;
         }
 
         try {
           const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-          if (data.type === "WA_EMBEDDED_SIGNUP") {
+          if (data && (data.type === "WA_EMBEDDED_SIGNUP" || data.event === "FINISH")) {
             console.log("📡 [Meta Embedded Signup Message Event]", data);
-            if (data.event === "FINISH") {
-              const { phone_number_id, waba_id, current_step } = data.data || {};
-              if (phone_number_id) {
-                metaSessionDataRef.current.phoneNumberId = String(phone_number_id);
-              }
-              if (waba_id) {
-                metaSessionDataRef.current.wabaId = String(waba_id);
-              }
-              setFormData((prev) => ({
-                ...prev,
-                phoneNumberId: String(phone_number_id || prev.phoneNumberId),
-                wabaId: String(waba_id || prev.wabaId)
-              }));
+            const signupData = data.data || data;
+            const phoneId = signupData.phone_number_id || signupData.phoneNumberId;
+            const wabaId = signupData.waba_id || signupData.wabaId;
+            const phone = signupData.phone_number || signupData.phoneNumber;
+
+            if (phoneId) {
+              metaSessionDataRef.current.phoneNumberId = String(phoneId);
             }
+            if (wabaId) {
+              metaSessionDataRef.current.wabaId = String(wabaId);
+            }
+            if (phone) {
+              metaSessionDataRef.current.phoneNumber = String(phone);
+            }
+
+            setFormData((prev) => ({
+              ...prev,
+              phoneNumberId: String(phoneId || prev.phoneNumberId || ""),
+              wabaId: String(wabaId || prev.wabaId || ""),
+              phoneNumber: String(phone || prev.phoneNumber || "")
+            }));
           }
         } catch (e) {}
       };
@@ -145,7 +150,7 @@ export default function OnboardingForm() {
       window.addEventListener("message", handleMetaMessage);
       return () => window.removeEventListener("message", handleMetaMessage);
     }
-  }, [META_APP_ID]);
+  }, [META_APP_ID, META_CONFIG_ID]);
 
   // Launch Meta Embedded Signup or Direct fallback
   const launchMetaEmbeddedSignup = () => {
@@ -212,10 +217,10 @@ export default function OnboardingForm() {
         businessName: formData.businessName || formData.clientName || "Fixvil Workspace",
         clientName: formData.clientName || "Business Admin",
         category: selectedCategory,
-        phoneNumber: formData.phoneNumber || "",
+        phoneNumber: metaSessionDataRef.current.phoneNumber || formData.phoneNumber || "",
         phoneNumberId: metaSessionDataRef.current.phoneNumberId || formData.phoneNumberId || "",
         wabaId: metaSessionDataRef.current.wabaId || formData.wabaId || "",
-        accessToken: formData.accessToken,
+        accessToken: metaPayload.accessToken || formData.accessToken || "",
         metaCode: metaPayload.metaCode,
         pin: formData.pin || "123456",
         plan: "Starter (₹899)",
