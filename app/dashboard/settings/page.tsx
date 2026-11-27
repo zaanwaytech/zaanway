@@ -28,6 +28,7 @@ export default function SettingsPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [wabaId, setWabaId] = useState("");
+  const [accessToken, setAccessToken] = useState("");
 
   // Categories list matching onboarding
   const DEFAULT_CATEGORIES = [
@@ -113,6 +114,7 @@ export default function SettingsPage() {
           phoneNumber,
           phoneNumberId,
           wabaId,
+          accessToken,
           pin: "123456"
         })
       });
@@ -276,6 +278,20 @@ export default function SettingsPage() {
                     />
                     <p className="text-[10px] text-slate-400 mt-1">Your Meta Business Account ID.</p>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Meta Access Token
+                  </label>
+                  <input
+                    type="password"
+                    value={accessToken}
+                    onChange={(e) => setAccessToken(e.target.value)}
+                    placeholder="Paste permanent Meta System User token (starts with EAA...)"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">Required for sending automated replies, bookings, and reminders.</p>
                 </div>
               </div>
             </div>
