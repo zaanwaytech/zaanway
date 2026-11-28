@@ -42,7 +42,7 @@ export interface FlowStep {
   id: string;
   title: string;
   question: string;
-  type: "select" | "text";
+  type: "select" | "text" | "number" | "date" | "time";
   variable: string;
   options?: string[];
   syncedSectionId?: string;
@@ -394,6 +394,94 @@ export default function InstitutionFlowChat({
       };
     }
 
+    if (isEcom) {
+      const defaultProducts = firstTabTitles || [
+        "Premium Jersey & Kit",
+        "Match Football (Size 5)",
+        "Grip Socks & Shin Guards",
+        "Training Kit Bag",
+      ];
+
+      return {
+        triggers: "hi, hello, shop, order, buy, store, products, catalog",
+        welcomeMessage: `🛍️ Welcome to *${businessName || "Fixvil Store"}*!\n\nBrowse official gear, place quick orders, and get live tracking directly on WhatsApp.\n\nPlease choose an option below:`,
+        initialOptions: [
+          {
+            id: "opt_1",
+            label: "Order Products",
+            action: "flow",
+            steps: [
+              {
+                id: "step_1",
+                title: "Select Item",
+                question: "Which product or item would you like to purchase?",
+                type: "select",
+                variable: "selectedProduct",
+                options: defaultProducts,
+              },
+              {
+                id: "step_2",
+                title: "Size / Variant",
+                question: "Please select your preferred size or variant:",
+                type: "select",
+                variable: "productVariant",
+                options: ["Small (S)", "Medium (M)", "Large (L)", "Extra Large (XL)", "Standard Size"],
+              },
+              {
+                id: "step_3",
+                title: "Order Quantity",
+                question: "How many items would you like to order? (Reply with a number, e.g. 1, 2, 5):",
+                type: "number",
+                variable: "quantity",
+              },
+              {
+                id: "step_4",
+                title: "Shipping Address",
+                question: "Please enter your Full Name, Delivery Address & Pincode:",
+                type: "text",
+                variable: "shippingAddress",
+              },
+            ],
+            idPrefix: "ORD",
+            confirmationMessage: `📦 *Order Placed Successfully!*\n\nItem: *{{selectedProduct}}* ({{productVariant}})\nQty: *{{quantity}}*\nPrice: *{{price}}*\nDelivery To: *{{shippingAddress}}*\n\n🔖 *Order ID:* {{applicationId}}\n\nWe have received your order and will dispatch it within 24 hours. Track anytime via WhatsApp!`,
+          },
+          {
+            id: "opt_2",
+            label: "Product Catalog",
+            action: "reply",
+            replyText: `🛍️ *Store Catalog:*\n${
+              firstTabItems.length > 0
+                ? firstTabItems.map((it) => `• ${it.title} - ${it.price || "₹999"}`).join("\n")
+                : "• Premium Jersey (₹1,299)\n• Match Football (₹799)\n• Grip Socks (₹299)"
+            }\n\nTap 'Order Products' or reply 'Order' to place your order!`,
+          },
+          {
+            id: "opt_3",
+            label: "Track Delivery",
+            action: "reply",
+            replyText: "🚚 To track your package, reply with your Order ID (e.g., #ORD-1234) or call +91 98765 43210.",
+          },
+        ],
+        chatSteps: [
+          {
+            id: "step_1",
+            title: "Select Item",
+            question: "Which product would you like to order?",
+            type: "select",
+            variable: "selectedProduct",
+            options: defaultProducts,
+          },
+        ],
+        idPrefix: "ORD",
+        confirmationMessage: `📦 *Order Placed!*\nOrder ID: {{applicationId}}`,
+        confirmationButtons: ["Track Order", "Support", "Main Menu"],
+        autoGenerateId: true,
+        instantReceipt: true,
+        notifyTeam: true,
+        sendBrochure: false,
+      };
+    }
+
     // Default / Other / Custom category (e.g. Spa, Saloon, Retail, etc.)
     const defaultServices = firstTabTitles || [
       "Standard Service",
@@ -621,7 +709,7 @@ export default function InstitutionFlowChat({
   const [editingQuestionStepId, setEditingQuestionStepId] = useState<string | null>(null);
   const [newQTitle, setNewQTitle] = useState("");
   const [newQPrompt, setNewQPrompt] = useState("");
-  const [newQType, setNewQType] = useState<"select" | "text">("text");
+  const [newQType, setNewQType] = useState<"select" | "text" | "number" | "date" | "time">("text");
   const [newQOptionsStr, setNewQOptionsStr] = useState("");
   const [newQSyncedSectionId, setNewQSyncedSectionId] = useState<string>("");
   const [newQSyncedSectionTitle, setNewQSyncedSectionTitle] = useState<string>("");
@@ -882,6 +970,8 @@ export default function InstitutionFlowChat({
     const prefix = getIdPrefixForOption(simActiveOpt);
     const appId = `#${prefix}-8429`;
     msg = msg.replace(/\{\{applicationId\}\}/g, appId);
+    msg = msg.replace(/\{\{customer\.name\}\}/g, "John Doe");
+    msg = msg.replace(/\{\{customerName\}\}/g, simAnswers["customerName"] || simAnswers["playerName"] || "John Doe");
 
     Object.entries(simAnswers).forEach(([k, v]) => {
       const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
@@ -1279,7 +1369,7 @@ export default function InstitutionFlowChat({
                                           </span>
                                           <span className="font-bold text-slate-900">{st.title}</span>
                                           <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 font-medium">
-                                            {st.type === "select" ? "🔘 Tap Choice" : "✍️ Type Text"}
+                                            {st.type === "select" ? "🔘 Tap Choice" : st.type === "number" ? "🔢 Number" : st.type === "date" ? "📅 Date" : st.type === "time" ? "⏰ Time" : "✍️ Type Text"}
                                           </span>
                                           {st.syncedSectionTitle && (
                                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1">
@@ -1361,11 +1451,14 @@ export default function InstitutionFlowChat({
                                     />
                                     <select
                                       value={newQType}
-                                      onChange={(e) => setNewQType(e.target.value as "select" | "text")}
+                                      onChange={(e) => setNewQType(e.target.value as "select" | "text" | "number" | "date" | "time")}
                                       className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     >
                                       <option value="text">✍️ Customer Types Text</option>
                                       <option value="select">🔘 Customer Taps an Option</option>
+                                      <option value="number">🔢 Number / Quantity Input</option>
+                                      <option value="date">📅 Date Selection</option>
+                                      <option value="time">⏰ Time / Hour Input</option>
                                     </select>
                                   </div>
 
@@ -1488,6 +1581,41 @@ export default function InstitutionFlowChat({
                                 placeholder="Receipt message sent when all questions are answered..."
                                 className="w-full p-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 leading-relaxed font-mono focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                               />
+
+                              {/* Clickable Variable Inserter Chips */}
+                              <div className="pt-1 space-y-1">
+                                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
+                                  <Sparkles className="w-3 h-3 text-amber-500" />
+                                  <span>Insert Dynamic Variable:</span>
+                                </div>
+                                <div className="flex flex-wrap gap-1">
+                                  {[
+                                    { label: "Application/Order ID", val: "{{applicationId}}" },
+                                    { label: "Customer Name", val: "{{customer.name}}" },
+                                    { label: "Price/Fee", val: "{{price}}" },
+                                    ...steps.map((st) => ({
+                                      label: st.title || st.variable,
+                                      val: `{{${st.variable}}}`,
+                                    })),
+                                  ].map((chip, chipIdx) => (
+                                    <button
+                                      key={chipIdx}
+                                      type="button"
+                                      onClick={() => {
+                                        const current = confMsg || "";
+                                        handleUpdateOption(opt.id, {
+                                          confirmationMessage: `${current} ${chip.val}`.trim(),
+                                        });
+                                      }}
+                                      className="px-2 py-0.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 rounded text-[10px] font-semibold transition-colors flex items-center gap-1"
+                                      title={`Click to append ${chip.val}`}
+                                    >
+                                      <span>+ {chip.label}</span>
+                                      <code className="text-[9px] text-slate-400 font-mono">{chip.val}</code>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
                           </div>
                         )}

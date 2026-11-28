@@ -435,6 +435,9 @@ export async function POST(req: NextRequest) {
 
         if (currentStepDef) {
           let answerText = incomingText;
+          let isValidInput = true;
+          let validationErrorMsg = "";
+
           if (buttonId?.startsWith(`flow_step_${stepIdx}_opt_`)) {
             const optIndex = parseInt(buttonId.split(`flow_step_${stepIdx}_opt_`)[1], 10);
             answerText = currentStepDef.options?.[optIndex] || incomingText;
@@ -449,34 +452,53 @@ export async function POST(req: NextRequest) {
               );
               if (matchedChoice) answerText = matchedChoice;
             }
+          } else if (currentStepDef.type === "number") {
+            // Validate that the answer contains numeric digits
+            const cleanNum = incomingText.replace(/[^0-9.]/g, "");
+            if (!cleanNum || isNaN(Number(cleanNum))) {
+              isValidInput = false;
+              validationErrorMsg = `⚠️ Please enter a valid number (e.g. 1, 2, 5):\n\n*${currentStepDef.question}*`;
+            } else {
+              answerText = cleanNum;
+            }
           }
 
-          const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
-          const nextIdx = stepIdx + 1;
-
-          if (nextIdx < (activeSteps?.length || 0)) {
-            conv.sessionState = { step: "flow_chat", stepIndex: nextIdx, answers, activeOptId };
-            const nextStepDef = activeSteps[nextIdx];
-            replyText = `*Step ${nextIdx + 1}: ${nextStepDef.title}*\n\n${nextStepDef.question}`;
-            if (nextStepDef.type === "select" && nextStepDef.options?.length) {
-              buttonsToSend = nextStepDef.options.slice(0, 3).map((opt: string, i: number) => ({
-                id: `flow_step_${nextIdx}_opt_${i}`,
-                title: opt.slice(0, 20)
-              }));
-            }
+          if (!isValidInput) {
+            replyText = validationErrorMsg;
           } else {
-            conv.sessionState = { step: "idle" };
-            const randomNum = Math.floor(1000 + Math.random() * 9000);
-            const refPrefix = selectedOpt?.idPrefix || flowChat.idPrefix || "REF";
-            const refId = `#${refPrefix}-${randomNum}`;
-            let confMsg = selectedOpt?.confirmationMessage || flowChat.confirmationMessage || "Your request has been received!";
-            confMsg = confMsg.replace(/\{\{applicationId\}\}/g, refId);
-            Object.entries(answers).forEach(([k, v]) => {
-              const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
-              confMsg = confMsg.replace(regex, String(v));
-            });
-            confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
-            replyText = confMsg;
+            const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
+            const nextIdx = stepIdx + 1;
+
+            if (nextIdx < (activeSteps?.length || 0)) {
+              conv.sessionState = { step: "flow_chat", stepIndex: nextIdx, answers, activeOptId };
+              const nextStepDef = activeSteps[nextIdx];
+              let qText = nextStepDef.question;
+              // Interpolate previously answered variables into question prompt
+              Object.entries(answers).forEach(([k, v]) => {
+                qText = qText.replace(new RegExp(`\\{\\{${k}\\}\\}`, "g"), String(v));
+              });
+              replyText = `*Step ${nextIdx + 1}: ${nextStepDef.title}*\n\n${qText}`;
+              if (nextStepDef.type === "select" && nextStepDef.options?.length) {
+                buttonsToSend = nextStepDef.options.slice(0, 3).map((opt: string, i: number) => ({
+                  id: `flow_step_${nextIdx}_opt_${i}`,
+                  title: opt.slice(0, 20)
+                }));
+              }
+            } else {
+              conv.sessionState = { step: "idle" };
+              const randomNum = Math.floor(1000 + Math.random() * 9000);
+              const refPrefix = selectedOpt?.idPrefix || flowChat.idPrefix || "REF";
+              const refId = `#${refPrefix}-${randomNum}`;
+              let confMsg = selectedOpt?.confirmationMessage || flowChat.confirmationMessage || "Your request has been received!";
+              confMsg = confMsg.replace(/\{\{applicationId\}\}/g, refId);
+              confMsg = confMsg.replace(/\{\{customer\.name\}\}/g, conv.customerName || "Customer");
+              confMsg = confMsg.replace(/\{\{customerName\}\}/g, conv.customerName || answers.name || answers.playerName || answers.studentDetails || "Customer");
+              Object.entries(answers).forEach(([k, v]) => {
+                const regex = new RegExp(`\\{\\{${k}\\}\\}`, "g");
+                confMsg = confMsg.replace(regex, String(v));
+              });
+              confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
+              replyText = confMsg;
 
             // Automatically record inquiry / booking into database for tracking
             try {
@@ -506,7 +528,8 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    // 1. FLOW CHAT INITIAL GREETING / TRIGGERS (Takes priority over generic default rules)
+  }
+  // 1. FLOW CHAT INITIAL GREETING / TRIGGERS (Takes priority over generic default rules)
     else if (flowChat && flowChat.welcomeMessage && (isGreeting || buttonId === "btn_menu")) {
       conv.sessionState = { step: "idle" };
       replyText = flowChat.welcomeMessage.replace(/\*Fixvil Client\*/g, `*${business.name}*`);
