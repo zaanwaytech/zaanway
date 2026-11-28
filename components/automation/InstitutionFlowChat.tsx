@@ -475,6 +475,13 @@ export default function InstitutionFlowChat({
   // State
   const [data, setData] = useState<FlowChatData>(() => initialData || getDefaultData());
 
+  // Sync internal state when initialData is fetched from DB
+  useEffect(() => {
+    if (initialData) {
+      setData(initialData);
+    }
+  }, [initialData]);
+
   // Input states for adding options & questions
   const [newOptionTitle, setNewOptionTitle] = useState("");
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);

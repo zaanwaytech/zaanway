@@ -393,17 +393,35 @@ export async function POST(req: NextRequest) {
     // AUTOMATION FLOW EVALUATION
     // -------------------------------------------------------------
 
-    // 0. ONGOING FLOW CHAT OR FLOW OPTION CLICKED (HIGHEST PRIORITY)
-    if (flowChat && (buttonId?.startsWith("flow_opt_") || buttonId?.startsWith("flow_step_") || currentStep === "flow_chat")) {
+    // Check if user selected one of flowChat's initial options via text or button
+    let matchedFlowOpt = null;
+    if (flowChat?.initialOptions?.length) {
       if (buttonId?.startsWith("flow_opt_")) {
         const optId = buttonId.replace("flow_opt_", "");
-        const selectedOpt = flowChat.initialOptions?.find((o: any) => o.id === optId);
-        if (selectedOpt?.action === "reply") {
-          replyText = selectedOpt.replyText || "Thank you for inquiring!";
+        matchedFlowOpt = flowChat.initialOptions.find((o: any) => o.id === optId);
+      } else if (currentStep === "idle" || !currentStep) {
+        // Match by exact/partial title or 1-based index (e.g. user typed "1" or "Ball name")
+        matchedFlowOpt = flowChat.initialOptions.find((o: any, idx: number) => {
+          const optLabel = (o.label || "").toLowerCase().trim();
+          return (
+            normalized === String(idx + 1) ||
+            normalized === optLabel ||
+            (optLabel.length >= 3 && (normalized.includes(optLabel) || optLabel.includes(normalized)))
+          );
+        });
+      }
+    }
+
+    // 0. ONGOING FLOW CHAT OR FLOW OPTION SELECTED (HIGHEST PRIORITY)
+    if (flowChat && (matchedFlowOpt || buttonId?.startsWith("flow_step_") || currentStep === "flow_chat")) {
+      if (matchedFlowOpt) {
+        if (matchedFlowOpt.action === "reply") {
+          replyText = matchedFlowOpt.replyText || "Thank you for inquiring!";
           buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
+          conv.sessionState = { step: "idle" };
         } else {
-          const activeSteps = (selectedOpt?.steps && selectedOpt.steps.length > 0) ? selectedOpt.steps : flowChat.chatSteps;
-          conv.sessionState = { step: "flow_chat", stepIndex: 0, answers: {}, activeOptId: optId };
+          const activeSteps = (matchedFlowOpt.steps && matchedFlowOpt.steps.length > 0) ? matchedFlowOpt.steps : flowChat.chatSteps;
+          conv.sessionState = { step: "flow_chat", stepIndex: 0, answers: {}, activeOptId: matchedFlowOpt.id };
           const firstStep = activeSteps?.[0];
           if (firstStep) {
             replyText = `*Step 1: ${firstStep.title}*\n\n${firstStep.question}`;
@@ -427,6 +445,17 @@ export async function POST(req: NextRequest) {
           if (buttonId?.startsWith(`flow_step_${stepIdx}_opt_`)) {
             const optIndex = parseInt(buttonId.split(`flow_step_${stepIdx}_opt_`)[1], 10);
             answerText = currentStepDef.options?.[optIndex] || incomingText;
+          } else if (currentStepDef.type === "select" && currentStepDef.options?.length) {
+            // Check if user answered by typing number (1, 2, 3...) or part of option text
+            const numIdx = parseInt(normalized, 10) - 1;
+            if (!isNaN(numIdx) && currentStepDef.options[numIdx]) {
+              answerText = currentStepDef.options[numIdx];
+            } else {
+              const matchedChoice = currentStepDef.options.find((opt: string) =>
+                normalized.includes(opt.toLowerCase()) || opt.toLowerCase().includes(normalized)
+              );
+              if (matchedChoice) answerText = matchedChoice;
+            }
           }
 
           const answers = { ...(conv.sessionState?.answers || {}), [currentStepDef.variable]: answerText };
@@ -455,6 +484,22 @@ export async function POST(req: NextRequest) {
             });
             confMsg = confMsg.replace(/\{\{[^}]+\}\}/g, "[Recorded]");
             replyText = confMsg;
+
+            // Automatically record inquiry / booking into database for tracking
+            try {
+              await Booking.create({
+                businessId: business._id,
+                category: business.category === "clinic" ? "clinic" : "turf",
+                bookingRef: `${refPrefix}-${randomNum}`,
+                customerPhone: from,
+                customerName: conv.customerName || answers.name || answers.studentDetails || answers.customerName || "Customer",
+                bookingDate: todayStr,
+                timeSlot: String(answers.selectedSlot || answers.timeSlot || answers.preferredBatch || "Standard"),
+                status: "confirmed"
+              });
+            } catch (bookErr) {
+              console.warn("Flow booking persistence info:", bookErr);
+            }
 
             if (flowChat.confirmationButtons?.length) {
               buttonsToSend = flowChat.confirmationButtons.slice(0, 3).map((b: string, i: number) => ({
@@ -962,6 +1007,7 @@ export async function POST(req: NextRequest) {
     });
     conv.lastMessage = replyText.slice(0, 80);
     conv.lastMessageTime = new Date();
+    conv.markModified("sessionState");
     await conv.save();
 
     // -------------------------------------------------------------
