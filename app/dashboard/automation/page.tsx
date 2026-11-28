@@ -2966,6 +2966,7 @@ export default function AutomationPage() {
                 businessName={businessName}
                 initialData={flowChatData}
                 onSave={handleSaveFlowChat}
+                onChange={setFlowChatData}
                 saving={saving}
                 firstTabItems={firstTabItems}
                 firstTabLabel={firstTabLabel}

@@ -90,8 +90,9 @@ export async function POST(req: NextRequest) {
       business.automationActive = Boolean(body.automationActive);
     }
 
-    if (body.accessToken) {
-      const tokenStr = String(body.accessToken).trim();
+    const incomingToken = body.accessToken || body.metaAccessToken;
+    if (incomingToken) {
+      const tokenStr = String(incomingToken).trim();
       business.accessToken = tokenStr;
       business.encryptedAccessToken = encryptToken(tokenStr);
     }

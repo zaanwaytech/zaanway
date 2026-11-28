@@ -255,34 +255,27 @@ export async function POST(req: NextRequest) {
 
     const normalized = incomingText.toLowerCase().trim();
 
-    // 6. Look up client business by incoming phone_number_id or wabaId
+    // 6. Look up client business STRICTLY by incoming phone_number_id, display_phone_number, or wabaId
     let business = null;
     if (incomingPhoneId) {
       business = await Business.findOne({ phoneNumberId: String(incomingPhoneId) });
     }
+    if (!business && metadata?.display_phone_number) {
+      const displayClean = metadata.display_phone_number.replace(/\D/g, "");
+      business = await Business.findOne({
+        $or: [
+          { phone: displayClean },
+          { phone: displayClean.slice(-10) }
+        ]
+      });
+    }
     if (!business && incomingWabaId) {
       business = await Business.findOne({ wabaId: String(incomingWabaId) });
     }
-    if (!business) {
-      business = await Business.findOne({ accessToken: { $exists: true, $ne: "" }, status: "active" });
-    }
-    if (!business) {
-      business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-    }
 
     if (!business) {
-      business = await Business.create({
-        name: "Babu Turf & Clinic",
-        category: "turf",
-        phone: "8943139694",
-        phoneNumberId: incomingPhoneId || "1390548524140017",
-        wabaId: incomingWabaId || "4474921252776291",
-        status: "active",
-        plan: "Starter (₹899)",
-        maxContacts: 2000,
-        maxFreeMessages: 2500,
-        automationActive: true
-      });
+      console.warn(`⚠️ [Tenant Isolation] No registered business matched incoming phone_number_id '${incomingPhoneId}' or WABA '${incomingWabaId}'. Discarding event.`);
+      return NextResponse.json({ success: true, message: "UNREGISTERED_PHONE_ID_IGNORED" });
     }
 
     // Auto-heal phoneId and wabaId if verified
@@ -527,18 +520,13 @@ export async function POST(req: NextRequest) {
     // Custom matched rule defined by business owner
     else if (matchedRule && buttonId !== "btn_menu") {
       replyText = matchedRule.replyText;
-      if (business.category === "clinic") {
-        buttonsToSend = [
-          { id: "btn_clinic_appt", title: "Book Doctor" },
-          { id: "btn_clinic_enquiry", title: "Clinic Enquiry" },
-          { id: "btn_menu", title: "Main Menu" }
-        ];
+      if (flowChat?.initialOptions?.length) {
+        buttonsToSend = flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
+          id: `flow_opt_${opt.id}`,
+          title: opt.label.slice(0, 20)
+        }));
       } else {
-        buttonsToSend = [
-          { id: "btn_turf_book", title: "Book Turf Slot" },
-          { id: "btn_turf_rates", title: "Turf Rates" },
-          { id: "btn_menu", title: "Main Menu" }
-        ];
+        buttonsToSend = [{ id: "btn_menu", title: "🏠 Main Menu" }];
       }
     }
     // 2. DEFAULT FALLBACK GREETING / MAIN MENU (when no flowChat welcomeMessage)

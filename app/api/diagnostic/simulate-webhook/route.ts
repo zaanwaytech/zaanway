@@ -1,17 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
+    const tenant = await getAuthenticatedTenant(req);
     const body = await req.json().catch(() => ({}));
-    const senderPhone = body.senderPhone || "918943139694";
+    const senderPhone = body.senderPhone || body.phone || "918943139694";
     const text = body.text || "hi";
     const buttonId = body.buttonId;
     const buttonTitle = body.buttonTitle || text;
 
-    let business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    let business: any = tenant?.business;
+    if (!business && body.businessId) {
+      business = await Business.findById(body.businessId);
+    }
+    if (!business) {
+      business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
+    }
     const phoneId = business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "1390548524140017";
     const wabaId = business?.wabaId || process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || "4474921252776291";
 

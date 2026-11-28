@@ -95,6 +95,7 @@ interface InstitutionFlowChatProps {
   businessName: string;
   initialData?: FlowChatData | null;
   onSave: (data: FlowChatData) => Promise<void>;
+  onChange?: (data: FlowChatData) => void;
   saving: boolean;
   firstTabItems?: TabItem[];
   firstTabLabel?: string;
@@ -106,6 +107,7 @@ export default function InstitutionFlowChat({
   businessName,
   initialData,
   onSave,
+  onChange,
   saving,
   firstTabItems = [],
   firstTabLabel = "Offerings & Services",
@@ -481,6 +483,13 @@ export default function InstitutionFlowChat({
       setData(initialData);
     }
   }, [initialData]);
+
+  // Keep parent component synchronized whenever internal flow data changes
+  useEffect(() => {
+    if (onChange && data) {
+      onChange(data);
+    }
+  }, [data, onChange]);
 
   // Input states for adding options & questions
   const [newOptionTitle, setNewOptionTitle] = useState("");
