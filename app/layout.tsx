@@ -15,16 +15,59 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Fixvil - WhatsApp Automation Platform",
+  metadataBase: new URL("https://www.fixvil.com"),
+  title: {
+    default: "Fixvil - WhatsApp & Instagram Automation Platform",
+    template: "%s | Fixvil",
+  },
   description:
-    "Fixvil provides WhatsApp automation, AI solutions, customer engagement tools, and workflow automation services for businesses.",
+    "Fixvil provides WhatsApp Business API automation, Instagram DM automation, AI chatbots, team inbox, and booking workflows for growing businesses.",
   keywords: [
     "Fixvil",
     "WhatsApp Automation",
-    "AI Solutions",
     "WhatsApp Business API",
+    "Instagram Automation",
+    "AI Chatbot",
     "Customer Support Automation",
+    "Booking Automation",
   ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "https://www.fixvil.com",
+    siteName: "Fixvil",
+    title: "Fixvil - WhatsApp & Instagram Automation Platform",
+    description:
+      "Transform customer conversations into scalable revenue with Fixvil's WhatsApp Business API and Instagram automation.",
+    images: [
+      {
+        url: "/logo/Logo.png",
+        width: 512,
+        height: 512,
+        alt: "Fixvil Logo",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Fixvil - WhatsApp & Instagram Automation Platform",
+    description:
+      "Transform customer conversations into scalable revenue with Fixvil's WhatsApp Business API and Instagram automation.",
+    images: ["/logo/Logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   other: {
     "color-scheme": "light",
     "darkreader-lock": "true",
