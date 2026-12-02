@@ -458,46 +458,7 @@ export default function OnboardingForm() {
                   )}
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-[#25D366] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        WA
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-900 text-sm">Meta WhatsApp Cloud Integration</h4>
-                        <p className="text-[11px] text-slate-500">Starter Plan (₹899) • 2,000 Contacts</p>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-1 text-[11px] bg-white p-1 rounded-lg border border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => setConnectMethod("embedded")}
-                        className={`px-2.5 py-1 rounded font-bold transition-all ${
-                          connectMethod === "embedded" ? "bg-emerald-600 text-white" : "text-slate-600"
-                        }`}
-                      >
-                        Auto Connect
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConnectMethod("direct")}
-                        className={`px-2.5 py-1 rounded font-bold transition-all ${
-                          connectMethod === "direct" ? "bg-emerald-600 text-white" : "text-slate-600"
-                        }`}
-                      >
-                        Phone ID / Direct
-                      </button>
-                    </div>
-                  </div>
-
-                  {connectMethod === "embedded" && (
-                    <div className="text-[11px] text-slate-600 bg-slate-100/70 p-2.5 rounded-xl border border-slate-200">
-                      💡 <strong>Note:</strong> Connects your business number using Meta popup. If you already have your <strong>Phone Number ID</strong>, switch to the <strong>Phone ID / Direct</strong> tab for instant 10-second setup.
-                    </div>
-                  )}
-
+                <div className="space-y-4">
                   {connectMethod === "direct" && (
                     <div className="space-y-3 pt-2 text-xs">
                       <div>

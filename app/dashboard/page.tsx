@@ -31,6 +31,43 @@ import {
 } from "lucide-react";
 import WelcomeIntroSplash from "@/components/dashboard/WelcomeIntroSplash";
 
+import DashboardTour, { TourStep } from "@/components/dashboard/DashboardTour";
+
+const DASHBOARD_TOUR_STEPS: TourStep[] = [
+  {
+    id: "welcome",
+    targetSelector: 'a[href="/dashboard"]',
+    badge: "Section 1 · Dashboard Overview",
+    title: "Dashboard Command Center",
+    description:
+      "Your main overview showing Today's Orders first, followed by live revenue, active chats, and WhatsApp bot performance.",
+  },
+  {
+    id: "inbox",
+    targetSelector: 'a[href="/dashboard/inbox"]',
+    badge: "Section 2 · Team Inbox",
+    title: "Live WhatsApp Inbox",
+    description:
+      "View all incoming customer WhatsApp messages in real time, reply manually, or take over from the bot anytime.",
+  },
+  {
+    id: "automation",
+    targetSelector: 'a[href="/dashboard/automation"]',
+    badge: "Section 3 · Automation & Bot",
+    title: "Automation & Reply Flow",
+    description:
+      "Configure your business offerings, customize auto-greetings, build interactive menu buttons, and test your bot live.",
+  },
+  {
+    id: "settings",
+    targetSelector: 'a[href="/dashboard/settings"]',
+    badge: "Section 4 · Settings",
+    title: "Business & API Settings",
+    description:
+      "Manage your business profile, WhatsApp Cloud API connection, notification preferences, and active subscription plan.",
+  },
+];
+
 export default function DashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState<any>(null);
@@ -563,6 +600,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      <DashboardTour tourKey="dashboard" steps={DASHBOARD_TOUR_STEPS} />
     </div>
   );
 }

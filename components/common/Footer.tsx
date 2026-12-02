@@ -16,9 +16,9 @@ const Footer = () => {
             <div className="md:col-span-5 max-w-sm">
               <Link href="/" className="inline-flex items-center gap-2 mb-2.5 group">
                 <img
-                  src="/logo/Logo.jpeg"
+                  src="/logo/Logo.png"
                   alt="Fixvil Logo"
-                  className="w-8 h-8 rounded-lg object-cover shadow-xs group-hover:scale-105 transition-transform"
+                  className="w-10 h-10 rounded-lg bg-[#0a192f] border border-[#1e3a5f] object-cover shadow-xs group-hover:scale-105 transition-transform"
                 />
                 <span className="font-extrabold text-xl text-gray-950 tracking-tight">
                   Fixvil
@@ -31,7 +31,7 @@ const Footer = () => {
 
               <div className="flex items-center gap-2">
                 <a
-                  href="https://twitter.com"
+                  href="https://www.instagram.com/fixvil.in/"
                   target="_blank"
                   rel="noreferrer"
                   className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/70 flex items-center justify-center text-gray-600 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-100 transition-all cursor-pointer"
@@ -40,7 +40,7 @@ const Footer = () => {
                   <FaXTwitter className="w-3 h-3" />
                 </a>
                 <a
-                  href="https://instagram.com"
+                  href="https://www.instagram.com/fixvil.in/"
                   target="_blank"
                   rel="noreferrer"
                   className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/70 flex items-center justify-center text-gray-600 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-100 transition-all cursor-pointer"
@@ -49,7 +49,7 @@ const Footer = () => {
                   <FaInstagram className="w-3 h-3" />
                 </a>
                 <a
-                  href="https://linkedin.com"
+                  href="https://www.instagram.com/fixvil.in/"
                   target="_blank"
                   rel="noreferrer"
                   className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/70 flex items-center justify-center text-gray-600 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-100 transition-all cursor-pointer"
@@ -58,7 +58,7 @@ const Footer = () => {
                   <FaLinkedin className="w-3 h-3" />
                 </a>
                 <a
-                  href="https://youtube.com"
+                  href="https://www.instagram.com/fixvil.in/"
                   target="_blank"
                   rel="noreferrer"
                   className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/70 flex items-center justify-center text-gray-600 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-100 transition-all cursor-pointer"
@@ -67,7 +67,7 @@ const Footer = () => {
                   <FaYoutube className="w-3 h-3" />
                 </a>
                 <a
-                  href="https://github.com"
+                  href="https://www.instagram.com/fixvil.in/"
                   target="_blank"
                   rel="noreferrer"
                   className="w-7 h-7 rounded-lg bg-gray-50 border border-gray-200/70 flex items-center justify-center text-gray-600 hover:text-gray-950 hover:border-gray-300 hover:bg-gray-100 transition-all cursor-pointer"

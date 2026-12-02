@@ -47,6 +47,48 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import { BUILT_IN_CATEGORIES } from "@/lib/categories-data";
 import InstitutionFlowChat, { FlowChatData } from "@/components/automation/InstitutionFlowChat";
+import DashboardTour, { TourStep } from "@/components/dashboard/DashboardTour";
+
+const AUTOMATION_TOUR_STEPS: TourStep[] = [
+  {
+    id: "auto-welcome",
+    badge: "Automation Walkthrough",
+    title: "Build Your WhatsApp Bot",
+    description:
+      "Configure your business offerings, automated greeting menus, and guided booking flows—all without writing any code.",
+  },
+  {
+    id: "auto-offerings",
+    targetSelector: '[data-tour="auto-tab-offerings"]',
+    badge: "Step 2 of 5 · Offerings",
+    title: "1. Manage Offerings & Catalog",
+    description:
+      "Start in the Offerings tab to add your doctors, turf slots, courses, or services. Your bot automatically syncs with these items.",
+  },
+  {
+    id: "auto-reply-messages",
+    targetSelector: '[data-tour="auto-tab-messages"]',
+    badge: "Step 3 of 5 · Reply Messages",
+    title: "2. Reply Messages & Flow Builder",
+    description:
+      "Switch to the Reply Messages tab to set trigger keywords (e.g. hi, hello), customize your greeting message, and configure what happens for each menu button.",
+  },
+  {
+    id: "auto-live-preview",
+    targetSelector: '[data-tour="auto-tab-test"]',
+    badge: "Step 4 of 5 · Live Bot Test",
+    title: "3. Live Bot Test & Simulator",
+    description:
+      "Use the Live Bot Test tab (or the Live Preview phone inside Reply Messages) to test your greeting, tap menu buttons, and verify guided questions in real time.",
+  },
+  {
+    id: "auto-save",
+    badge: "Step 5 of 5 · Publish",
+    title: "4. Save & Go Live",
+    description:
+      "Click 'Save Automation Flow' whenever you make changes so your live WhatsApp bot updates immediately.",
+  },
+];
 
 interface AutomationRule {
   id: string;
@@ -1857,6 +1899,7 @@ export default function AutomationPage() {
               {/* Tab 1: Selected Business Category Engine */}
               <button
                 type="button"
+                data-tour="auto-tab-offerings"
                 onClick={() => setActiveConfigTab("industry")}
                 className={`py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
                   activeConfigTab === "industry"
@@ -1894,6 +1937,7 @@ export default function AutomationPage() {
               {/* Tab 3: Reply Messages */}
               <button
                 type="button"
+                data-tour="auto-tab-messages"
                 onClick={() => setActiveConfigTab("messages")}
                 className={`py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
                   activeConfigTab === "messages"
@@ -3416,6 +3460,75 @@ export default function AutomationPage() {
           </div>
         </div>
       )}
+
+      <DashboardTour
+        tourKey="automation"
+        steps={[
+          {
+            id: "auto-offerings",
+            targetSelector: '[data-tour="auto-tab-offerings"]',
+            badge: "Tab 1 · Offerings & Catalog",
+            title: "Product Catalog & Services",
+            description:
+              "Add and manage your products, doctors, turf slots, or courses here. Your WhatsApp bot automatically syncs with these items.",
+            onEnter: () => setActiveConfigTab("industry"),
+          },
+          {
+            id: "auto-reply-messages",
+            targetSelector: '[data-tour="auto-tab-messages"]',
+            badge: "Tab 2 · Reply Messages",
+            title: "Reply Messages & Flow Builder",
+            description:
+              "Now let's explore everything inside Reply Messages: triggers, greeting menu, option actions, and live preview.",
+            onEnter: () => setActiveConfigTab("messages"),
+          },
+          {
+            id: "auto-flow-step-1",
+            targetSelector: '[data-tour="flow-step-1"]',
+            badge: "Reply Messages · Step 1",
+            title: "1. Customer Starts Chat",
+            description:
+              "Set comma-separated trigger words (e.g. hi, hello, doctor). Fixvil Bot automatically starts whenever a customer sends any of these.",
+            onEnter: () => setActiveConfigTab("messages"),
+          },
+          {
+            id: "auto-flow-step-2",
+            targetSelector: '[data-tour="flow-step-2"]',
+            badge: "Reply Messages · Step 2",
+            title: "2. Greeting & Options Menu",
+            description:
+              "Customize the first greeting message and add numbered menu buttons that customers can tap.",
+            onEnter: () => setActiveConfigTab("messages"),
+          },
+          {
+            id: "auto-flow-step-3",
+            targetSelector: '[data-tour="flow-step-3"]',
+            badge: "Reply Messages · Step 3",
+            title: "3. Option Actions & Questions",
+            description:
+              "For each menu button, choose Quick Text Reply or Guided Questions & Receipt to collect customer details.",
+            onEnter: () => setActiveConfigTab("messages"),
+          },
+          {
+            id: "auto-flow-preview",
+            targetSelector: '[data-tour="flow-live-preview"]',
+            badge: "Reply Messages · Preview",
+            title: "Interactive Live Preview",
+            description:
+              "Test your greeting, tap menu buttons, and preview the exact WhatsApp conversation in real time.",
+            onEnter: () => setActiveConfigTab("messages"),
+          },
+          {
+            id: "auto-live-preview",
+            targetSelector: '[data-tour="auto-tab-test"]',
+            badge: "Tab 3 · Live Bot Test",
+            title: "Live Bot Test & Simulator",
+            description:
+              "Test your complete WhatsApp bot conversation flow here before going live with customers.",
+            onEnter: () => setActiveConfigTab("test"),
+          },
+        ]}
+      />
     </div>
   );
 }

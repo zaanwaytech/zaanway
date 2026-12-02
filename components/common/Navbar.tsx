@@ -28,7 +28,7 @@ const Navbar = () => {
   return (
     <header className="fixed top-3.5 sm:top-5 left-0 right-0 z-50 flex justify-center px-3 sm:px-6 pointer-events-none">
       <div
-        className={`pointer-events-auto bg-white/95 backdrop-blur-xl border border-emerald-100/90 rounded-full shadow-[0_12px_36px_rgba(4,108,78,0.12)] transition-all duration-300 px-3 sm:px-5 md:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-3 sm:gap-6 md:gap-8 w-full max-w-4xl lg:max-w-5xl mx-auto ${
+        className={`pointer-events-auto bg-white/95 backdrop-blur-xl border border-emerald-100/90 rounded-full shadow-[0_12px_36px_rgba(4,108,78,0.12)] transition-all duration-300 px-3 sm:px-5 md:px-6 py-1.5 flex items-center justify-between gap-3 sm:gap-6 md:gap-8 w-full max-w-4xl lg:max-w-5xl mx-auto ${
           scrolled ? "ring-2 ring-emerald-500/20 shadow-[0_16px_40px_rgba(4,108,78,0.16)] scale-[0.99]" : ""
         }`}
       >
@@ -37,9 +37,9 @@ const Navbar = () => {
           className="flex items-center gap-2.5 group shrink-0"
           aria-label="Fixvil Home"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center overflow-hidden shadow-xs group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0a192f] border border-[#1e3a5f] flex items-center justify-center overflow-hidden shadow-xs group-hover:scale-105 transition-transform">
             <img
-              src="/logo/Logo.jpeg"
+              src="/logo/Logo.png"
               alt="Fixvil"
               className="w-full h-full object-cover"
             />
@@ -149,19 +149,8 @@ const Navbar = () => {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {session ? (
+          {session && (
             <div className="flex items-center gap-1.5">
-              <Link
-                href="/dashboard"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#046c4e] hover:bg-emerald-100 hover:scale-105 transition-all shadow-xs shrink-0 overflow-hidden"
-                title="Dashboard"
-              >
-                {session.user?.image ? (
-                  <img src={session.user.image} alt="User profile" className="w-full h-full object-cover" />
-                ) : (
-                  <FiUser className="w-4 h-4" />
-                )}
-              </Link>
               <button
                 onClick={() => signOut()}
                 className="text-xs text-gray-500 hover:text-red-600 font-medium px-1.5 py-1 transition-colors"
@@ -170,15 +159,6 @@ const Navbar = () => {
                 Logout
               </button>
             </div>
-          ) : (
-            <Link
-              href="/login"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center justify-center text-[#046c4e] hover:scale-105 transition-all shadow-xs shrink-0"
-              title="Login to Fixvil"
-              aria-label="Login"
-            >
-              <FiUser className="w-4 h-4" />
-            </Link>
           )}
 
           <Link

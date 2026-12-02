@@ -7,7 +7,7 @@ import LogoTicker from "./LogoTicker";
 import FeaturesSection from "./FeaturesSection";
 import HowItWorksSection from "./HowItWorksSection";
 import PricingSection from "./PricingSection";
-import TestimonialsSection from "./TestimonialsSection";
+// import TestimonialsSection from "./TestimonialsSection";
 import Footer from "../common/Footer";
 
 export default function LandingPage() {
@@ -20,7 +20,7 @@ export default function LandingPage() {
         <FeaturesSection />
         <HowItWorksSection />
         <PricingSection />
-        <TestimonialsSection />
+        {/* <TestimonialsSection /> */}
       </main>
       <Footer />
     </div>
