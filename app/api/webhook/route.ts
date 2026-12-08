@@ -376,7 +376,16 @@ export async function POST(req: NextRequest) {
       bizCat.includes("store") ||
       bizCat.includes("retail");
 
-    if (isEcommerceBiz || buttonId?.startsWith("ecom_") || currentStep.startsWith("ecom_")) {
+    const hasCustomFlowChat = Boolean(
+      business.automations?.flowChat?.initialOptions &&
+      business.automations.flowChat.initialOptions.length > 0
+    );
+
+    if (
+      (isEcommerceBiz && !hasCustomFlowChat) ||
+      buttonId?.startsWith("ecom_") ||
+      currentStep.startsWith("ecom_")
+    ) {
       const ecomRes = await executeEcommerceFlow({
         incomingText: incomingText || normalized || "",
         buttonId,
