@@ -563,6 +563,20 @@ export default function InstitutionFlowChat({
   };
 
   // State
+  const [ecomCategories, setEcomCategories] = useState<any[]>([]);
+  const [ecomProducts, setEcomProducts] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!isEcom) return;
+    Promise.all([
+      fetch("/api/ecommerce/categories").then((r) => r.json()).catch(() => null),
+      fetch("/api/ecommerce/products").then((r) => r.json()).catch(() => null)
+    ]).then(([catData, prodData]) => {
+      if (catData?.success) setEcomCategories(catData.categories || []);
+      if (prodData?.success) setEcomProducts(prodData.products || []);
+    });
+  }, [isEcom]);
+
   const [data, setData] = useState<FlowChatData>(() => initialData || getDefaultData());
 
   // Sync internal state when initialData is fetched from DB
@@ -629,18 +643,42 @@ export default function InstitutionFlowChat({
       });
     }
 
+    // Ecommerce live database categories & products
+    if (isEcom) {
+      if (ecomCategories.length > 0) {
+        list.push({
+          id: "sec_ecom_categories",
+          title: "Product Categories",
+          icon: "🏷️",
+          items: ecomCategories.filter((c: any) => c.isActive !== false).map((c: any) => c.name),
+        });
+      }
+      if (ecomProducts.length > 0) {
+        list.push({
+          id: "sec_ecom_products",
+          title: "All Products",
+          icon: "🛍️",
+          items: ecomProducts
+            .filter((p: any) => p.isActive !== false)
+            .map((p: any) => `${p.name} — ₹${p.price}`),
+        });
+      }
+    }
+
     // 3. Built-in interactive sections
-    list.push({
-      id: "sec_time_slots",
-      title: "Preferred Time Slots",
-      icon: "⏰",
-      items: [
-        "Morning (09:00 AM - 12:00 PM)",
-        "Afternoon (01:00 PM - 05:00 PM)",
-        "Evening (06:00 PM - 09:00 PM)",
-        "Night (09:00 PM - 11:00 PM)",
-      ],
-    });
+    if (!isEcom) {
+      list.push({
+        id: "sec_time_slots",
+        title: "Preferred Time Slots",
+        icon: "⏰",
+        items: [
+          "Morning (09:00 AM - 12:00 PM)",
+          "Afternoon (01:00 PM - 05:00 PM)",
+          "Evening (06:00 PM - 09:00 PM)",
+          "Night (09:00 PM - 11:00 PM)",
+        ],
+      });
+    }
 
     list.push({
       id: "sec_days_week",
@@ -1114,23 +1152,41 @@ export default function InstitutionFlowChat({
               </label>
               <div className="flex flex-wrap gap-2">
                 {data.initialOptions.map((opt, idx) => (
-                  <button
+                  <div
                     key={opt.id}
-                    type="button"
-                    onClick={() => setExpandedOptionId(opt.id)}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                       expandedOptionId === opt.id
                         ? "bg-[#009b5a] text-white border-[#009b5a] shadow-xs"
                         : "bg-[#eafaf1] text-[#0c4a2b] border-[#a6e7c7] hover:bg-emerald-100"
                     }`}
                   >
-                    <span>
-                      {idx + 1}. {opt.label}
-                    </span>
-                    <span className="text-[10px] opacity-75">
-                      {opt.action === "flow" ? "📋 Form" : "💬 Reply"}
-                    </span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedOptionId(opt.id)}
+                      className="inline-flex items-center gap-2"
+                    >
+                      <span>
+                        {idx + 1}. {opt.label || "(Empty)"}
+                      </span>
+                      <span className="text-[10px] opacity-75">
+                        {opt.action === "flow" ? "📋 Form" : "💬 Reply"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setData((prev) => ({
+                          ...prev,
+                          initialOptions: prev.initialOptions.filter((o) => o.id !== opt.id),
+                        }));
+                      }}
+                      title="Delete option"
+                      className="ml-1 px-1 rounded hover:bg-red-500 hover:text-white text-[11px] leading-none opacity-75 hover:opacity-100"
+                    >
+                      ×
+                    </button>
+                  </div>
                 ))}
               </div>
 
