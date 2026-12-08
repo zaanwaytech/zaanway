@@ -289,7 +289,7 @@ export default function EcommerceCatalogManager() {
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           <Tag className="w-4 h-4 text-emerald-600" />
-          <h3>Product Categories</h3>
+          <h3>1. Categories</h3>
         </div>
         <form onSubmit={handleAddCategory} className="flex flex-wrap gap-2">
           <input
@@ -339,7 +339,7 @@ export default function EcommerceCatalogManager() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-slate-900">
             <Package className="w-4 h-4 text-emerald-600" />
-            <h3>{editingId ? "Edit Product" : "Add New Product"}</h3>
+            <h3>{editingId ? "Edit Product" : "2. Add Product"}</h3>
           </div>
           {editingId && (
             <button type="button" onClick={resetProductForm} className="text-xs text-slate-500 underline">
@@ -464,7 +464,7 @@ export default function EcommerceCatalogManager() {
 
       {/* Product List */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-        <h3 className="font-bold text-slate-900">Product Catalogue ({products.length})</h3>
+        <h3 className="font-bold text-slate-900">3. Products ({products.length})</h3>
         <div className="divide-y divide-slate-100">
           {products.map((p) => (
             <div key={p._id} className="py-3 flex items-center justify-between gap-3">
@@ -530,7 +530,7 @@ export default function EcommerceCatalogManager() {
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           <ShoppingBag className="w-4 h-4 text-emerald-600" />
-          <h3>Recent WhatsApp Orders ({orders.length})</h3>
+          <h3>4. Orders ({orders.length})</h3>
         </div>
         {orders.length === 0 ? (
           <p className="text-xs text-slate-500">No orders placed yet.</p>

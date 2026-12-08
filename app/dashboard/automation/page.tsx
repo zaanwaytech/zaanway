@@ -2393,7 +2393,8 @@ export default function AutomationPage() {
           {/* ========================================================================= */}
           {/* TAB CONTENT B2: INSTITUTIONS, E-COMMERCE, RESTAURANT, REAL ESTATE & OTHER */}
           {/* ========================================================================= */}
-          {activeConfigTab === "industry" && !isTurf && !isClinic && (
+          {activeConfigTab === "industry" && isEcommerce && <EcommerceCatalogManager />}
+          {activeConfigTab === "industry" && !isTurf && !isClinic && !isEcommerce && (
             <div className="space-y-6 animate-in fade-in">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column: Add New Item + Customizable Labels */}
@@ -3006,7 +3007,6 @@ export default function AutomationPage() {
 
             return (
               <>
-                {isEcommerce && <EcommerceCatalogManager />}
                 <InstitutionFlowChat
                 key={businessCategory}
                 businessCategory={businessCategory}
