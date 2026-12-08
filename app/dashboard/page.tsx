@@ -216,7 +216,10 @@ export default function DashboardPage() {
     }
   };
 
-  const businessCategory = (stats?.businessCategory || "turf").toLowerCase();
+  const businessCategory = (
+    stats?.businessCategory ||
+    (typeof window !== "undefined" ? localStorage.getItem("fixvil_business_category") || "" : "")
+  ).toLowerCase();
   const businessName = stats?.businessName || "Fixvil Client";
 
   const isTurf = businessCategory === "turf" || businessCategory.includes("sport");

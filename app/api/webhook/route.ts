@@ -18,6 +18,7 @@ import {
   normalizePhoneNumber
 } from "@/lib/whatsapp";
 import { executeEcommerceFlow } from "@/lib/ecommerce-flow";
+import { ProductCategory } from "@/models/ProductCategory";
 
 const VERIFY_TOKEN =
   process.env.META_WEBHOOK_VERIFY_TOKEN ||
@@ -398,6 +399,31 @@ export async function POST(req: NextRequest) {
       });
       if (ecomRes.handled) {
         return NextResponse.json({ status: "ok", mode: "ecommerce_flow", nextStep: ecomRes.nextStep });
+      }
+    }
+
+    // If Ecommerce business is in custom flowChat and customer selects a ProductCategory name (e.g. "Wedding"),
+    // seamlessly hand off to executeEcommerceFlow to display that category's products & images!
+    if (isEcommerceBiz && currentStep === "flow_chat" && incomingText && !isResetMsg) {
+      const escaped = incomingText.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const matchedCat = await ProductCategory.findOne({
+        businessId: business._id,
+        name: { $regex: new RegExp(`^${escaped}$`, "i") },
+        isActive: true
+      }).lean();
+      if (matchedCat) {
+        const ecomRes = await executeEcommerceFlow({
+          incomingText,
+          buttonId: `ecom_cat_${(matchedCat as any)._id}`,
+          messageId,
+          senderPhone: from,
+          contactName: conv.customerName || "Customer",
+          business,
+          conversation: conv
+        });
+        if (ecomRes.handled) {
+          return NextResponse.json({ status: "ok", mode: "ecommerce_category_handoff", nextStep: ecomRes.nextStep });
+        }
       }
     }
 
