@@ -122,14 +122,13 @@ export default function EcommerceCatalogManager() {
     }
     setNewCatName("");
     setNewCatDesc("");
+    setCategories((prev) => [...prev, data.category]);
     setStatusMsg({ type: "ok", text: `Category "${data.category.name}" created.` });
-    loadAll();
   };
 
   const handleDeleteCategory = async (id: string) => {
-    const res = await fetch(`/api/ecommerce/categories?id=${id}`, { method: "DELETE" });
-    const data = await res.json();
-    if (data.success) loadAll();
+    setCategories((prev) => prev.filter((c) => c._id !== id));
+    await fetch(`/api/ecommerce/categories?id=${id}`, { method: "DELETE" });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -216,32 +215,36 @@ export default function EcommerceCatalogManager() {
       setStatusMsg({ type: "err", text: data.error });
       return;
     }
+    if (editingId) {
+      setProducts((prev) => prev.map((p) => (p._id === editingId ? data.product : p)));
+    } else {
+      setProducts((prev) => [...prev, data.product]);
+    }
     setStatusMsg({ type: "ok", text: editingId ? "Product updated." : "Product added to catalogue." });
     resetProductForm();
-    loadAll();
   };
 
   const handleToggleProduct = async (p: ProductItem) => {
+    setProducts((prev) => prev.map((item) => (item._id === p._id ? { ...item, isActive: !item.isActive } : item)));
     await fetch("/api/ecommerce/products", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: p._id, isActive: !p.isActive })
     });
-    loadAll();
   };
 
   const handleDeleteProduct = async (id: string) => {
+    setProducts((prev) => prev.filter((p) => p._id !== id));
     await fetch(`/api/ecommerce/products?id=${id}`, { method: "DELETE" });
-    loadAll();
   };
 
   const handleOrderStatus = async (id: string, status: OrderItem["status"]) => {
+    setOrders((prev) => prev.map((o) => (o._id === id ? { ...o, status } : o)));
     await fetch("/api/ecommerce/orders", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status })
     });
-    loadAll();
   };
 
   if (loading) {

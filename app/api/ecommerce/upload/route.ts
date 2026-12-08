@@ -1,18 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import path from "path";
-import fs from "fs/promises";
 import crypto from "crypto";
 import { connectDB } from "@/lib/mongodb";
 import { getAuthenticatedTenant } from "@/lib/tenant";
 import { getEcommerceLimits, getEcommerceUsage } from "@/lib/ecommerce-limits";
 
-const ALLOWED_MIME_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp"
-};
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function getCloudinaryConfig() {
+  return {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "h6qajmxe",
+    apiKey: process.env.CLOUDINARY_API_KEY || "563672477599887",
+    apiSecret: process.env.CLOUDINARY_API_SECRET || "vXS36dQWlTLcn2tLcGVEf2knfhs"
+  };
+}
+
+function signCloudinaryParams(params: Record<string, string | number>, apiSecret: string): string {
+  const sorted = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  return crypto.createHash("sha1").update(sorted + apiSecret).digest("hex");
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,8 +38,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "No image file provided" }, { status: 400 });
     }
 
-    const ext = ALLOWED_MIME_TYPES[file.type];
-    if (!ext) {
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
       return NextResponse.json(
         { success: false, error: "Invalid image format. Allowed: JPG, PNG, WEBP." },
         { status: 400 }
@@ -69,25 +77,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
     const businessIdStr = tenant.businessId.toString();
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "ecommerce", businessIdStr);
-    await fs.mkdir(uploadDir, { recursive: true });
+    const folder = `fixvil/ecommerce/${businessIdStr}`;
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = signCloudinaryParams({ folder, timestamp }, apiSecret);
 
-    const filename = `${crypto.randomUUID()}.${ext}`;
-    const filePath = path.join(uploadDir, filename);
-    const buffer = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(filePath, buffer);
+    const cloudForm = new FormData();
+    cloudForm.append("file", file);
+    cloudForm.append("api_key", apiKey);
+    cloudForm.append("timestamp", String(timestamp));
+    cloudForm.append("folder", folder);
+    cloudForm.append("signature", signature);
 
-    const publicPath = `/uploads/ecommerce/${businessIdStr}/${filename}`;
-    const baseUrl = (process.env.NEXTAUTH_URL || req.nextUrl.origin).replace(/\/+$/, "");
-    const url = `${baseUrl}${publicPath}`;
+    const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: "POST",
+      body: cloudForm
+    });
+
+    const cloudJson = await cloudRes.json();
+    if (!cloudRes.ok || !cloudJson.secure_url) {
+      return NextResponse.json(
+        { success: false, error: cloudJson.error?.message || "Cloudinary upload failed" },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       image: {
-        url,
-        publicPath,
-        sizeBytes: file.size,
+        url: cloudJson.secure_url,
+        publicPath: cloudJson.public_id,
+        sizeBytes: cloudJson.bytes || file.size,
         mimeType: file.type
       }
     });
@@ -108,14 +129,26 @@ export async function DELETE(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const publicPath = searchParams.get("publicPath") || "";
     const businessIdStr = tenant.businessId.toString();
-    const expectedPrefix = `/uploads/ecommerce/${businessIdStr}/`;
+    const expectedPrefix = `fixvil/ecommerce/${businessIdStr}/`;
 
-    if (!publicPath.startsWith(expectedPrefix) || publicPath.includes("..")) {
+    if (!publicPath.startsWith(expectedPrefix)) {
       return NextResponse.json({ success: false, error: "Forbidden image path" }, { status: 403 });
     }
 
-    const fullPath = path.join(process.cwd(), "public", publicPath.replace(/^\/+/, ""));
-    await fs.unlink(fullPath).catch(() => null);
+    const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = signCloudinaryParams({ public_id: publicPath, timestamp }, apiSecret);
+
+    const cloudForm = new FormData();
+    cloudForm.append("public_id", publicPath);
+    cloudForm.append("api_key", apiKey);
+    cloudForm.append("timestamp", String(timestamp));
+    cloudForm.append("signature", signature);
+
+    await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+      method: "POST",
+      body: cloudForm
+    }).catch(() => null);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

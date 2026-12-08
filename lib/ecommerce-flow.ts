@@ -101,8 +101,12 @@ export async function executeEcommerceFlow(input: EcommerceFlowInput): Promise<{
 
   // 1. Greeting / Root
   if (isReset || currentStep === "idle") {
+    const flowChat = business.automations?.flowChat;
+    const rawWelcome = business.automations?.welcomeMessage || "";
+    const isLegacyDefault = rawWelcome.includes("Type *'doctor'* for Clinic appointments");
     const welcome =
-      business.automations?.welcomeMessage ||
+      flowChat?.greetingMessage?.trim() ||
+      (!isLegacyDefault && rawWelcome.trim() ? rawWelcome.trim() : "") ||
       `Welcome to ${business.name}! 🛍️\n\nWhat would you like to do?`;
 
     await sendWhatsAppButtons(
