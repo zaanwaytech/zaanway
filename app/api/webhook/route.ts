@@ -381,10 +381,11 @@ export async function POST(req: NextRequest) {
       business.automations.flowChat.initialOptions.length > 0
     );
 
+    const isResetMsg = ["hi", "hello", "hey", "start", "menu", "restart", "help"].includes(normalized);
     if (
       (isEcommerceBiz && !hasCustomFlowChat) ||
       buttonId?.startsWith("ecom_") ||
-      currentStep.startsWith("ecom_")
+      (currentStep.startsWith("ecom_") && !(hasCustomFlowChat && isResetMsg))
     ) {
       const ecomRes = await executeEcommerceFlow({
         incomingText: incomingText || normalized || "",
