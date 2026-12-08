@@ -8,6 +8,8 @@ import { TurfSlot } from "@/models/TurfSlot";
 import { Category, BUILT_IN_CATEGORIES } from "@/models/Category";
 import { registerPhoneNumberOnMeta, subscribeWabaToApp } from "@/lib/whatsapp";
 import { getAuthenticatedTenant } from "@/lib/tenant";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { encryptToken } from "@/lib/encryption";
 
 const META_APP_ID = process.env.META_APP_ID || "1020860290572585";
@@ -187,6 +189,19 @@ export async function POST(req: NextRequest) {
         if (!business.ownerId) {
           business.ownerId = tenant.userId as any;
           await business.save();
+        }
+      } else {
+        const session = await getServerSession(authOptions).catch(() => null);
+        if (session?.user?.email) {
+          const dbUser = await User.findOne({ email: session.user.email.toLowerCase().trim() });
+          if (dbUser) {
+            dbUser.businessId = business._id;
+            await dbUser.save();
+            if (!business.ownerId) {
+              business.ownerId = dbUser._id as any;
+              await business.save();
+            }
+          }
         }
       }
 
