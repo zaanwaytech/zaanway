@@ -1199,7 +1199,11 @@ export default function InstitutionFlowChat({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleAddOption();
                   }}
-                  placeholder="+ Add new menu option (e.g. Book Slot, Pricing, Timings)..."
+                  placeholder={
+                    isEcom
+                      ? "+ Add new menu option (e.g. Order Cakes, View Categories, Contact Us)..."
+                      : "+ Add new menu option (e.g. Book Slot, Pricing, Timings)..."
+                  }
                   className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                 />
                 <button

@@ -292,7 +292,12 @@ export default function AutomationPage() {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
   // Business Category & Mode
-  const [businessCategory, setBusinessCategory] = useState<string>("turf");
+  const [businessCategory, setBusinessCategory] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("fixvil_business_category") || "";
+    }
+    return "";
+  });
   const [businessName, setBusinessName] = useState("Fixvil Client");
   const [flowChatData, setFlowChatData] = useState<FlowChatData | null>(null);
 
