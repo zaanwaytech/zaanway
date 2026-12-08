@@ -18,7 +18,7 @@ const PricingSection = () => {
       priceYearly: "719",
       features: [
         "One WhatsApp or Instagram",
-        "2499+ Service + Utility Messages",
+        "2500+ free messages",
         "Basic Chatbots",
         "Access to Dashboard",
         "Access to Analytics",
@@ -151,9 +151,9 @@ const PricingSection = () => {
               <button 
                 onClick={() => {
                   if (!session) {
-                    router.push('/login');
+                    router.push("/login");
                   } else {
-                    console.log('Proceed to trial');
+                    router.push("/auth/redirect");
                   }
                 }}
                 className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all duration-200 shadow-sm ${

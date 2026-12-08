@@ -47,6 +47,7 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import { BUILT_IN_CATEGORIES } from "@/lib/categories-data";
 import InstitutionFlowChat, { FlowChatData } from "@/components/automation/InstitutionFlowChat";
+import EcommerceCatalogManager from "@/components/automation/EcommerceCatalogManager";
 import DashboardTour, { TourStep } from "@/components/dashboard/DashboardTour";
 
 const AUTOMATION_TOUR_STEPS: TourStep[] = [
@@ -3004,7 +3005,9 @@ export default function AutomationPage() {
                 ];
 
             return (
-              <InstitutionFlowChat
+              <>
+                {isEcommerce && <EcommerceCatalogManager />}
+                <InstitutionFlowChat
                 key={businessCategory}
                 businessCategory={businessCategory}
                 businessName={businessName}
@@ -3016,6 +3019,7 @@ export default function AutomationPage() {
                 firstTabLabel={firstTabLabel}
                 customSections={customSections}
               />
+              </>
             );
           })()}
 

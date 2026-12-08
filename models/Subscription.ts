@@ -9,6 +9,11 @@ export interface ISubscription extends Document {
   maxPhoneConnections: number;
   monthlyMessageLimit: number;
   messagesUsed: number;
+  maxProducts: number;
+  maxCategories: number;
+  maxImagesPerProduct: number;
+  maxTotalImages: number;
+  maxStorageBytes: number;
   billingCycleStart: Date;
   billingCycleEnd: Date;
   razorpaySubscriptionId?: string;
@@ -28,6 +33,11 @@ const SubscriptionSchema: Schema = new Schema(
     maxPhoneConnections: { type: Number, default: 1 },
     monthlyMessageLimit: { type: Number, default: 2500 },
     messagesUsed: { type: Number, default: 0 },
+    maxProducts: { type: Number, default: 50 },
+    maxCategories: { type: Number, default: 20 },
+    maxImagesPerProduct: { type: Number, default: 5 },
+    maxTotalImages: { type: Number, default: 150 },
+    maxStorageBytes: { type: Number, default: 50 * 1024 * 1024 },
     billingCycleStart: { type: Date, default: Date.now },
     billingCycleEnd: {
       type: Date,

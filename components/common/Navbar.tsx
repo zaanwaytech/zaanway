@@ -162,7 +162,7 @@ const Navbar = () => {
           )}
 
           <Link
-            href="/onboarding?plan=starter"
+            href={session ? "/dashboard" : "/onboarding?plan=starter"}
             className="bg-[#046c4e] hover:bg-[#03543d] text-white font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] shrink-0"
           >
             {session ? "Dashboard" : "Get Started"}

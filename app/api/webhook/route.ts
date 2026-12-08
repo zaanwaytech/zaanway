@@ -17,6 +17,7 @@ import {
   handleMetaStatusUpdate,
   normalizePhoneNumber
 } from "@/lib/whatsapp";
+import { executeEcommerceFlow } from "@/lib/ecommerce-flow";
 
 const VERIFY_TOKEN =
   process.env.META_WEBHOOK_VERIFY_TOKEN ||
@@ -366,6 +367,29 @@ export async function POST(req: NextRequest) {
     let buttonsToSend: Array<{ id: string; title: string }> | null = null;
     let listSectionsToSend: any = null;
     const currentStep = conv.sessionState?.step || "idle";
+
+    // Dispatch Ecommerce businesses (or active ecommerce flow steps/buttons) to the dynamic Ecommerce Flow Engine
+    const bizCat = (business.category || "").toLowerCase();
+    const isEcommerceBiz =
+      bizCat.includes("ecom") ||
+      bizCat.includes("shop") ||
+      bizCat.includes("store") ||
+      bizCat.includes("retail");
+
+    if (isEcommerceBiz || buttonId?.startsWith("ecom_") || currentStep.startsWith("ecom_")) {
+      const ecomRes = await executeEcommerceFlow({
+        incomingText: incomingText || normalized || "",
+        buttonId,
+        messageId,
+        senderPhone: from,
+        contactName: conv.customerName || "Customer",
+        business,
+        conversation: conv
+      });
+      if (ecomRes.handled) {
+        return NextResponse.json({ status: "ok", mode: "ecommerce_flow", nextStep: ecomRes.nextStep });
+      }
+    }
 
     // Check custom rules saved by the business owner
     const activeRules = (business.automations?.rules || []).filter((r: any) => r.enabled !== false);

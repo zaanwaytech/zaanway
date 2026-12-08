@@ -132,8 +132,26 @@ export const authOptions: AuthOptions = {
     strategy: "jwt",
   },
   callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
+    async jwt({ token, user, account }) {
+      if (account?.provider === "google" && user?.email) {
+        try {
+          await connectDB();
+          const email = user.email.toLowerCase().trim();
+          let dbUser = await User.findOne({ email });
+          if (!dbUser) {
+            dbUser = await User.create({
+              name: user.name || email.split("@")[0] || "Client",
+              email,
+              role: "client",
+            });
+          }
+          token.id = dbUser._id.toString();
+          token.role = dbUser.role || "client";
+          token.businessId = dbUser.businessId?.toString();
+        } catch (err) {
+          console.error("Google JWT user sync error:", err);
+        }
+      } else if (user) {
         token.id = user.id;
         token.role = (user as any).role || "client";
         token.businessId = (user as any).businessId;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { User } from "@/models/User";
@@ -181,7 +182,7 @@ export async function POST(req: NextRequest) {
       await business.save();
       businessId = business._id.toString();
 
-      if (tenant?.userId) {
+      if (tenant?.userId && mongoose.isValidObjectId(tenant.userId)) {
         await User.findByIdAndUpdate(tenant.userId, { businessId: business._id });
         if (!business.ownerId) {
           business.ownerId = tenant.userId as any;

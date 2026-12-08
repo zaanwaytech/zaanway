@@ -523,3 +523,220 @@ export async function subscribeWabaToApp(
     return { success: false, error: err.message };
   }
 }
+
+
+export async function sendWhatsAppImage(
+  to: string,
+  imageUrl: string,
+  caption: string,
+  options?: {
+    businessId?: string;
+    conversationId?: string;
+    credentials?: WhatsAppCredentials;
+  }
+): Promise<SendResult> {
+  const recipient = normalizePhoneNumber(to);
+  if (!recipient || !imageUrl) {
+    return { success: false, error: "Recipient and imageUrl are required" };
+  }
+
+  const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
+  if (!creds.accessToken || !creds.phoneNumberId) {
+    return { success: false, error: "WhatsApp Cloud API credentials not configured" };
+  }
+
+  if (creds.businessId) {
+    const quota = await checkAndReserveMessageQuota(creds.businessId);
+    if (!quota.allowed) {
+      return {
+        success: false,
+        quotaBlocked: true,
+        error: "Monthly message allowance (2,500 messages) exhausted for Starter package."
+      };
+    }
+  }
+
+  try {
+    const res = await fetch(`${META_BASE_URL}/${creds.phoneNumberId}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: recipient,
+        type: "image",
+        image: {
+          link: imageUrl,
+          caption: caption.slice(0, 1024)
+        }
+      })
+    });
+
+    const json = await res.json();
+    if (json.messages && json.messages.length > 0) {
+      const metaMessageId = json.messages[0].id;
+      try {
+        await Message.create({
+          businessId: creds.businessId,
+          conversationId: options?.conversationId,
+          direction: "outgoing",
+          type: "image",
+          text: caption,
+          whatsappMessageId: metaMessageId,
+          recipientPhone: recipient,
+          status: "accepted",
+          timestamp: new Date()
+        });
+      } catch (dbErr) {
+        console.warn("Could not log outgoing image Message:", dbErr);
+      }
+      return { success: true };
+    }
+
+    if (creds.businessId) await releaseReservedMessageQuota(creds.businessId);
+    return { success: false, error: json.error?.message || "Meta image send failed" };
+  } catch (err: any) {
+    if (creds.businessId) await releaseReservedMessageQuota(creds.businessId);
+    return { success: false, error: err.message };
+  }
+}
+
+export interface CarouselCardInput {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  buttonTitle?: string;
+}
+
+/**
+ * Sends an official WhatsApp Cloud API interactive carousel where supported,
+ * and gracefully falls back to sequential product image cards + interactive list
+ * if the WABA/API rejects the carousel payload.
+ */
+export async function sendWhatsAppProductCarousel(
+  to: string,
+  bodyText: string,
+  cards: CarouselCardInput[],
+  options?: {
+    businessId?: string;
+    conversationId?: string;
+    credentials?: WhatsAppCredentials;
+  }
+): Promise<SendResult> {
+  const recipient = normalizePhoneNumber(to);
+  if (!recipient || cards.length === 0) {
+    return { success: false, error: "Recipient and at least one card are required" };
+  }
+
+  const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
+  if (!creds.accessToken || !creds.phoneNumberId) {
+    return { success: false, error: "WhatsApp Cloud API credentials not configured" };
+  }
+
+  const validHttpsCards = cards.filter((c) => c.imageUrl?.startsWith("https://")).slice(0, 10);
+  if (validHttpsCards.length >= 2) {
+    if (creds.businessId) {
+      const quota = await checkAndReserveMessageQuota(creds.businessId);
+      if (!quota.allowed) {
+        return {
+          success: false,
+          quotaBlocked: true,
+          error: "Monthly message allowance (2,500 messages) exhausted for Starter package."
+        };
+      }
+    }
+
+    try {
+      const res = await fetch(`${META_BASE_URL}/${creds.phoneNumberId}/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${creds.accessToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: recipient,
+          type: "interactive",
+          interactive: {
+            type: "carousel",
+            body: { text: bodyText.slice(0, 1024) },
+            action: {
+              cards: validHttpsCards.map((c, idx) => ({
+                card_index: idx,
+                type: "cta_url",
+                header: {
+                  type: "image",
+                  image: { link: c.imageUrl }
+                },
+                body: {
+                  text: `${c.title}\n${c.description}`.slice(0, 160)
+                },
+                action: {
+                  name: "cta_url",
+                  parameters: {
+                    display_text: (c.buttonTitle || "View").slice(0, 20),
+                    url: c.imageUrl
+                  }
+                }
+              }))
+            }
+          }
+        })
+      });
+
+      const json = await res.json();
+      if (json.messages && json.messages.length > 0) {
+        const metaMessageId = json.messages[0].id;
+        await sendWhatsAppList(
+          recipient,
+          "Select a product below to order:",
+          "Choose Product",
+          [
+            {
+              title: "Products",
+              rows: cards.slice(0, 10).map((c) => ({
+                id: c.id,
+                title: c.title.slice(0, 24),
+                description: c.description.slice(0, 72)
+              }))
+            }
+          ],
+          options
+        );
+        return { success: true };
+      }
+      if (creds.businessId) await releaseReservedMessageQuota(creds.businessId);
+    } catch {
+      if (creds.businessId) await releaseReservedMessageQuota(creds.businessId);
+    }
+  }
+
+  // Fallback: send individual product image cards (for HTTP/HTTPS URLs) + interactive selection list
+  for (const card of cards.slice(0, 5)) {
+    if (card.imageUrl?.startsWith("http")) {
+      await sendWhatsAppImage(recipient, card.imageUrl, `*${card.title}*\n${card.description}`, options);
+    }
+  }
+
+  return sendWhatsAppList(
+    recipient,
+    bodyText,
+    "Select Product",
+    [
+      {
+        title: "Available Products",
+        rows: cards.slice(0, 10).map((c) => ({
+          id: c.id,
+          title: c.title.slice(0, 24),
+          description: c.description.slice(0, 72)
+        }))
+      }
+    ],
+    options
+  );
+}
