@@ -41,44 +41,11 @@ export interface IBusiness extends Document {
   updatedAt: Date;
 }
 
-const defaultWelcome =
-  "👋 Welcome to Fixvil!\n\nWe provide seamless automated bookings and inquiries.\n• Type *'doctor'* for Clinic appointments.\n• Type *'turf'* for Turf match slots.\n• Type *'timing'* for working hours.";
+const defaultWelcome = "";
 
-const defaultFallback =
-  "Thanks for your message! Our automated engine is here 24/7. Type *'hi'* or *'menu'* to see available options.";
+const defaultFallback = "";
 
-const defaultRules: IAutomationRule[] = [
-  {
-    id: "rule_1",
-    trigger: "hi, hello, hey, start",
-    replyText: "👋 Hello! Welcome to our automated WhatsApp portal. How can we assist you today?",
-    enabled: true
-  },
-  {
-    id: "rule_2",
-    trigger: "timing, hours, open, time",
-    replyText: "⏰ Working Hours:\n• Mon - Sat: 08:30 AM - 09:30 PM\n• Sun: 09:00 AM - 01:00 PM",
-    enabled: true
-  },
-  {
-    id: "rule_3",
-    trigger: "address, location, map, where",
-    replyText: "📍 Location: Fixvil Arena & Healthcare Center, Main Road.\nGoogle Maps: https://maps.google.com",
-    enabled: true
-  },
-  {
-    id: "rule_4",
-    trigger: "doctor, appointment, clinic",
-    replyText: "🩺 Doctor Consultation:\nTo book an appointment, reply with *'book clinic'* or choose Dr. Sarah (Physician), Dr. Ahmed (Pediatrician), or Dr. Priya (Cardiologist).",
-    enabled: true
-  },
-  {
-    id: "rule_5",
-    trigger: "turf, slot, match, football",
-    replyText: "⚽ Turf Arena Slots:\nPitch 1 (7v7): ₹1200/hr\nPitch 2 (5v5): ₹1000/hr\nReply with *'book turf'* to reserve your match slot!",
-    enabled: true
-  }
-];
+const defaultRules: IAutomationRule[] = [];
 
 const BusinessSchema: Schema = new Schema(
   {

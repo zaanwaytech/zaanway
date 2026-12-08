@@ -622,7 +622,7 @@ export default function AutomationPage() {
     const localCategory = typeof window !== "undefined" ? localStorage.getItem("fixvil_business_category") : null;
     if (localCategory) {
       setBusinessCategory(localCategory);
-      setIndustryItems((prev) => (prev.length === 0 ? getDefaultIndustryItems(localCategory) : prev));
+      setIndustryItems((prev) => prev);
       setCustomFields(loadCustomFieldsForCategory(localCategory));
     } else {
       setCustomFields((prev) => (prev.length === 0 ? loadCustomFieldsForCategory("turf") : prev));
@@ -637,7 +637,7 @@ export default function AutomationPage() {
           if (json.data.rules && json.data.rules.length > 0) setRules(json.data.rules);
           const effectiveCat = localCategory || json.data?.category || "turf";
           setBusinessCategory(effectiveCat);
-          setIndustryItems((prev) => (prev.length === 0 ? getDefaultIndustryItems(effectiveCat) : prev));
+          setIndustryItems((prev) => prev);
           setCustomFields(loadCustomFieldsForCategory(effectiveCat));
 
           if (json.data?.whatsapp) {
