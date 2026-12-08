@@ -144,10 +144,11 @@ export default function EcommerceCatalogManager() {
         const res = await fetch("/api/ecommerce/upload", { method: "POST", body: fd });
         const data = await res.json();
         if (!data.success) {
-          setStatusMsg({ type: "err", text: data.error });
+          setStatusMsg({ type: "err", text: `Image upload failed: ${data.error || "Unknown error"}` });
           break;
         }
         setProdImages((prev) => [...prev, data.image]);
+        setStatusMsg({ type: "ok", text: "Image added successfully!" });
       }
     } finally {
       setUploading(false);
@@ -437,7 +438,7 @@ export default function EcommerceCatalogManager() {
               <div className="flex flex-wrap gap-2 pt-1">
                 {prodImages.map((img) => (
                   <div key={img.publicPath} className="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200">
-                    <img src={img.publicPath} alt="Product" className="w-full h-full object-cover" />
+                    <img src={img.url || img.publicPath} alt="Product" className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => handleRemoveImage(img)}
@@ -469,8 +470,8 @@ export default function EcommerceCatalogManager() {
           {products.map((p) => (
             <div key={p._id} className="py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                {p.images?.[0]?.publicPath ? (
-                  <img src={p.images[0].publicPath} alt={p.name} className="w-12 h-12 rounded-xl object-cover border" />
+                {p.images?.[0]?.url || p.images?.[0]?.publicPath ? (
+                  <img src={p.images[0].url || p.images[0].publicPath} alt={p.name} className="w-12 h-12 rounded-xl object-cover border" />
                 ) : (
                   <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
                     <ImageIcon className="w-5 h-5" />

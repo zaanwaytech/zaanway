@@ -252,7 +252,7 @@ export default function InstitutionFlowChat({
             steps: [
               {
                 id: "step_1",
-                title: "Select Pitch / Slot",
+                title: isEcom ? "Select Product" : "Select Pitch / Slot",
                 question: "Which match slot would you like to reserve?",
                 type: "select",
                 variable: "selectedSlot",
@@ -297,7 +297,7 @@ export default function InstitutionFlowChat({
         chatSteps: [
           {
             id: "step_1",
-            title: "Select Pitch / Slot",
+            title: isEcom ? "Select Product" : "Select Pitch / Slot",
             question: "Which match slot would you like to reserve?",
             type: "select",
             variable: "selectedSlot",
