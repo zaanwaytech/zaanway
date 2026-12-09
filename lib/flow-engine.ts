@@ -167,7 +167,7 @@ async function loadCollectionRows(
     }));
   }
 
-  if (slug === "industry_items") {
+  if (slug === "industry_items" || slug === "industry_item" || slug === "courses") {
     const biz = await Business.findById(businessId).select("automations.industryItems").lean() as any;
     const items = biz?.automations?.industryItems || [];
     return items.slice(0, 10).map((it: any, idx: number) => ({
