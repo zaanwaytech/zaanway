@@ -9,7 +9,7 @@ import { Category, BUILT_IN_CATEGORIES } from "@/models/Category";
 import { registerPhoneNumberOnMeta, subscribeWabaToApp } from "@/lib/whatsapp";
 import { getAuthenticatedTenant } from "@/lib/tenant";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { encryptToken } from "@/lib/encryption";
 
 const META_APP_ID = process.env.META_APP_ID || "1020860290572585";

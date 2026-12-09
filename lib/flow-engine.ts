@@ -1,64 +1,289 @@
-import { IBusiness } from "@/models/Business";
-import { IConversation } from "@/models/Conversation";
-import { Doctor } from "@/models/Doctor";
-import { TurfSlot } from "@/models/TurfSlot";
-import { Booking } from "@/models/Booking";
+import mongoose from "mongoose";
 import {
   sendWhatsAppText,
   sendWhatsAppButtons,
-  sendWhatsAppList
+  sendWhatsAppList,
+  sendWhatsAppImage
 } from "@/lib/whatsapp";
+import { TurfSlot } from "@/models/TurfSlot";
+import { FlowVersion } from "@/models/FlowVersion";
+import { DynamicCollection } from "@/models/DynamicCollection";
+import { DynamicCollectionItem } from "@/models/DynamicCollectionItem";
+import { ConversationSession } from "@/models/ConversationSession";
+import { FlowExecutionLog } from "@/models/FlowExecutionLog";
+import { IFlowStep, IFlowBranch, IFlowCondition, IFlowValidation } from "@/models/FlowDefinition";
+import { executeFlowAction } from "@/lib/flow-actions";
+import { ensureDefaultFlowForBusiness } from "@/lib/flow-migration";
 
 export interface FlowExecutionInput {
   incomingText: string;
   buttonId?: string;
   senderPhone: string;
   contactName: string;
-  business: IBusiness;
-  conversation: IConversation;
+  business: any;
+  conversation: any;
 }
 
 export interface FlowExecutionResult {
   handled: boolean;
-  replyType: "text" | "buttons" | "list" | "booking" | "handoff";
+  replyType: "text" | "buttons" | "list" | "booking" | "handoff" | "image";
   replyText?: string;
-  nextStep?: string;
 }
 
 /**
- * Robust date/time parser for booking slots
+ * Interpolate {{variable.path}} placeholders using session variables.
  */
-function parseSlotDateTime(dateStr: string, slotTimeStr: string): { slotDate: Date; reminderDate: Date } {
-  try {
-    const startTimePart = slotTimeStr.split("-")[0].trim();
-    const match = startTimePart.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+export function interpolateVariables(template: string, variables: Record<string, any>): string {
+  if (!template) return "";
+  return template.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
+    const trimmed = key.trim();
+    const val = variables[trimmed];
+    return val !== undefined && val !== null ? String(val) : "";
+  });
+}
 
-    if (match) {
-      let hours = parseInt(match[1], 10);
-      const minutes = parseInt(match[2], 10);
-      const ampm = match[3].toUpperCase();
+/**
+ * Validate customer input against step validation rules.
+ */
+export function validateInput(input: string, validation?: IFlowValidation): { valid: boolean; error?: string } {
+  if (!validation) return { valid: true };
+  const val = (input || "").trim();
 
-      if (ampm === "PM" && hours < 12) hours += 12;
-      if (ampm === "AM" && hours === 12) hours = 0;
+  if (validation.required && !val) {
+    return { valid: false, error: validation.retryMessage || "This field is required. Please try again." };
+  }
+  if (!val) return { valid: true };
 
-      const [year, month, day] = dateStr.split("-").map((v) => parseInt(v, 10));
-      const slotDate = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0));
-      const reminderDate = new Date(slotDate.getTime() - 30 * 60 * 1000);
-
-      return { slotDate, reminderDate };
+  if (validation.minLength && val.length < validation.minLength) {
+    return { valid: false, error: validation.retryMessage || `Please enter at least ${validation.minLength} characters.` };
+  }
+  if (validation.maxLength && val.length > validation.maxLength) {
+    return { valid: false, error: validation.retryMessage || `Please enter at most ${validation.maxLength} characters.` };
+  }
+  if (validation.type === "number" && isNaN(Number(val))) {
+    return { valid: false, error: validation.retryMessage || "Please enter a valid number." };
+  }
+  if (validation.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+    return { valid: false, error: validation.retryMessage || "Please enter a valid email address." };
+  }
+  if (validation.type === "phone" && !/^\+?[0-9\s-]{7,15}$/.test(val)) {
+    return { valid: false, error: validation.retryMessage || "Please enter a valid phone number." };
+  }
+  if (validation.pattern) {
+    try {
+      const regex = new RegExp(validation.pattern);
+      if (!regex.test(val)) {
+        return { valid: false, error: validation.retryMessage || "Invalid format. Please try again." };
+      }
+    } catch {
+      // ignore invalid regex
     }
-  } catch (e) {
-    console.warn("Slot date parse error:", e);
+  }
+  return { valid: true };
+}
+
+/**
+ * Evaluate a single condition against session variables.
+ */
+function evaluateCondition(cond: IFlowCondition, variables: Record<string, any>): boolean {
+  const actual = variables[cond.variable];
+  const expected = cond.value;
+
+  switch (cond.operator) {
+    case "exists":
+    case "is_not_empty":
+      return actual !== undefined && actual !== null && String(actual).trim() !== "";
+    case "is_empty":
+      return actual === undefined || actual === null || String(actual).trim() === "";
+    case "eq":
+      return String(actual ?? "").toLowerCase() === String(expected ?? "").toLowerCase();
+    case "neq":
+      return String(actual ?? "").toLowerCase() !== String(expected ?? "").toLowerCase();
+    case "contains":
+      return String(actual ?? "").toLowerCase().includes(String(expected ?? "").toLowerCase());
+    case "not_contains":
+      return !String(actual ?? "").toLowerCase().includes(String(expected ?? "").toLowerCase());
+    case "gt":
+      return Number(actual) > Number(expected);
+    case "lt":
+      return Number(actual) < Number(expected);
+    case "gte":
+      return Number(actual) >= Number(expected);
+    case "lte":
+      return Number(actual) <= Number(expected);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Evaluate branches in order and return the first matching nextStepId.
+ */
+export function evaluateBranches(branches: IFlowBranch[] | undefined, variables: Record<string, any>): string | undefined {
+  if (!branches || branches.length === 0) return undefined;
+  for (const branch of branches) {
+    if (!branch.conditions || branch.conditions.length === 0) {
+      return branch.nextStepId;
+    }
+    const results = branch.conditions.map((c) => evaluateCondition(c, variables));
+    const matched = branch.logic === "OR" ? results.some(Boolean) : results.every(Boolean);
+    if (matched) return branch.nextStepId;
+  }
+  return undefined;
+}
+
+/**
+ * Resolve dynamic collection rows for a collection_list step.
+ */
+async function loadCollectionRows(
+  step: IFlowStep,
+  businessId: string,
+  variables: Record<string, any>
+): Promise<Array<{ id: string; title: string; description?: string; meta?: any }>> {
+  const slug = step.collectionSlug || "";
+  if (slug === "turf_slots") {
+    const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
+    if (step.collectionFilterField && step.collectionFilterVariable && variables[step.collectionFilterVariable]) {
+      query[step.collectionFilterField] = { $regex: new RegExp(String(variables[step.collectionFilterVariable]), "i") };
+    }
+    const slots = await TurfSlot.find(query).lean();
+    return slots.slice(0, 10).map((s: any) => ({
+      id: `col_${s._id}`,
+      title: `${s.pitchName} (${s.slotTime})`.slice(0, 24),
+      description: `${s.label || "Slot"} · ₹${s.price}`.slice(0, 72),
+      meta: { item: `${s.pitchName} (${s.slotTime})`, price: s.price, slotId: s._id.toString(), pitch: s.pitchName, slotTime: s.slotTime }
+    }));
   }
 
-  const slotDate = new Date(Date.now() + 2 * 60 * 60 * 1000);
-  const reminderDate = new Date(slotDate.getTime() - 30 * 60 * 1000);
-  return { slotDate, reminderDate };
+  const collection = await DynamicCollection.findOne({
+    businessId: new mongoose.Types.ObjectId(businessId),
+    slug,
+    isActive: true
+  }).lean() as any;
+
+  if (!collection) return [];
+
+  const items = await DynamicCollectionItem.find({
+    businessId: new mongoose.Types.ObjectId(businessId),
+    collectionId: collection._id,
+    isActive: true
+  })
+    .sort({ sortOrder: 1, createdAt: 1 })
+    .lean();
+
+  const filtered = items.filter((item: any) => {
+    if (step.collectionFilterField && step.collectionFilterVariable && variables[step.collectionFilterVariable]) {
+      const val = String(item.data?.[step.collectionFilterField] ?? "").toLowerCase();
+      const target = String(variables[step.collectionFilterVariable]).toLowerCase();
+      return val.includes(target);
+    }
+    return true;
+  });
+
+  const titleKey = step.collectionTitleField || "name";
+  const descKey = step.collectionDescField || "description";
+
+  return filtered.slice(0, 10).map((item: any) => ({
+    id: `col_${item._id}`,
+    title: String(item.data?.[titleKey] || "Option").slice(0, 24),
+    description: item.data?.[descKey] ? String(item.data[descKey]).slice(0, 72) : undefined,
+    meta: { item: item.data?.[titleKey], price: item.data?.price, itemId: item._id.toString(), data: item.data }
+  }));
 }
 
 /**
- * Universal Multi-Tenant Workflow Engine
- * Handles Clinic, Turf, E-Commerce, Institutions, and Custom ("Other Businesses") automations.
+ * Send a step's WhatsApp message respecting Meta API limits.
+ */
+async function dispatchStepMessage(
+  step: IFlowStep,
+  senderPhone: string,
+  businessId: string,
+  conversationId: string,
+  variables: Record<string, any>
+): Promise<{ replyType: FlowExecutionResult["replyType"]; replyText: string }> {
+  const text = interpolateVariables(step.messageText, variables);
+  const ctx = { businessId, conversationId };
+
+  if (step.messageType === "image" && step.mediaUrl) {
+    const caption = interpolateVariables(step.mediaCaption || step.messageText, variables);
+    await sendWhatsAppImage(senderPhone, step.mediaUrl, caption, ctx);
+    return { replyType: "image", replyText: caption };
+  }
+
+  if (step.messageType === "buttons" && step.buttons && step.buttons.length > 0) {
+    // Meta allows max 3 reply buttons; if > 3, convert to list automatically
+    if (step.buttons.length <= 3) {
+      await sendWhatsAppButtons(
+        senderPhone,
+        text,
+        step.buttons.map((b) => ({ id: b.id, title: b.label.slice(0, 20) })),
+        ctx
+      );
+      return { replyType: "buttons", replyText: text };
+    } else {
+      await sendWhatsAppList(
+        senderPhone,
+        text,
+        step.listButtonText || "Select Option",
+        [
+          {
+            title: step.listSectionTitle || "Options",
+            rows: step.buttons.slice(0, 10).map((b) => ({
+              id: b.id,
+              title: b.label.slice(0, 24),
+              description: b.description?.slice(0, 72)
+            }))
+          }
+        ],
+        ctx
+      );
+      return { replyType: "list", replyText: text };
+    }
+  }
+
+  if (step.messageType === "list" && step.buttons && step.buttons.length > 0) {
+    await sendWhatsAppList(
+      senderPhone,
+      text,
+      step.listButtonText || "Choose Option",
+      [
+        {
+          title: step.listSectionTitle || "Available Options",
+          rows: step.buttons.slice(0, 10).map((b) => ({
+            id: b.id,
+            title: b.label.slice(0, 24),
+            description: b.description?.slice(0, 72)
+          }))
+        }
+      ],
+      ctx
+    );
+    return { replyType: "list", replyText: text };
+  }
+
+  if (step.messageType === "collection_list") {
+    const rows = await loadCollectionRows(step, businessId, variables);
+    if (rows.length === 0) {
+      const emptyMsg = step.fallbackMessage || "No options are currently available. Type 'hi' to restart.";
+      await sendWhatsAppText(senderPhone, emptyMsg, ctx);
+      return { replyType: "text", replyText: emptyMsg };
+    }
+    await sendWhatsAppList(
+      senderPhone,
+      text,
+      step.listButtonText || "Select",
+      [{ title: step.listSectionTitle || "Options", rows: rows.map(({ id, title, description }) => ({ id, title, description })) }],
+      ctx
+    );
+    return { replyType: "list", replyText: text };
+  }
+
+  await sendWhatsAppText(senderPhone, text, ctx);
+  return { replyType: "text", replyText: text };
+}
+
+/**
+ * Universal, Database-Driven Multi-Tenant Flow Engine.
  */
 export async function executeFlowEngine(
   input: FlowExecutionInput
@@ -66,381 +291,221 @@ export async function executeFlowEngine(
   const { incomingText, buttonId, senderPhone, contactName, business, conversation } = input;
   const normalized = (incomingText || "").toLowerCase().trim();
   const rawBtn = buttonId || "";
-  const cat = (business.category || "turf").toLowerCase();
   const businessIdStr = business._id.toString();
   const convIdStr = conversation._id.toString();
 
-  const session = conversation.sessionState || { step: "idle" };
-  const currentStep = session.step || "idle";
-
-  const isResetTrigger = ["hi", "hello", "hey", "start", "menu", "restart", "help"].includes(normalized);
-
-  // 1. Reset to root if greeting triggered or conversation idle
-  if (isResetTrigger || currentStep === "idle") {
-    conversation.sessionState = { step: "idle" };
-
-    // Check custom rules first
-    const customRules = business.automations?.rules || [];
-    for (const rule of customRules) {
-      if (rule.enabled) {
-        const triggers = rule.trigger.split(",").map((t: string) => t.trim().toLowerCase());
-        if (triggers.some((t: string) => normalized === t || (t.length > 2 && normalized.includes(t)))) {
-          await sendWhatsAppText(senderPhone, rule.replyText, {
-            businessId: businessIdStr,
-            conversationId: convIdStr
-          });
-          return { handled: true, replyType: "text", replyText: rule.replyText };
-        }
-      }
-    }
-
-    // Category-specific greeting & interactive buttons
-    if (cat.includes("clinic") || cat.includes("health")) {
-      const welcome = business.automations?.welcomeMessage ||
-        `Welcome to ${business.name} 🏥\nHow can we help you today?`;
-
-      await sendWhatsAppButtons(
-        senderPhone,
-        welcome,
-        [
-          { id: "clinic_book", title: "Book Appointment" },
-          { id: "clinic_doctors", title: "Our Doctors" },
-          { id: "clinic_status", title: "My Appointments" }
-        ],
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      conversation.sessionState = { step: "clinic_menu" };
-      await conversation.save();
-      return { handled: true, replyType: "buttons" };
-    }
-
-    if (cat.includes("turf") || cat.includes("sport")) {
-      const welcome = business.automations?.welcomeMessage ||
-        `Welcome to ${business.name} ⚽\nWhat would you like to do?`;
-
-      await sendWhatsAppButtons(
-        senderPhone,
-        welcome,
-        [
-          { id: "turf_book", title: "Book a Slot" },
-          { id: "turf_pricing", title: "Pitch Pricing" },
-          { id: "turf_location", title: "Arena Location" }
-        ],
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      conversation.sessionState = { step: "turf_menu" };
-      await conversation.save();
-      return { handled: true, replyType: "buttons" };
-    }
-
-    if (cat.includes("ecommerce") || cat.includes("retail")) {
-      const welcome = business.automations?.welcomeMessage ||
-        `Welcome to ${business.name} 🛍️\nHow can we assist you today?`;
-
-      await sendWhatsAppButtons(
-        senderPhone,
-        welcome,
-        [
-          { id: "ecom_catalog", title: "Browse Products" },
-          { id: "ecom_track", title: "Track Order" },
-          { id: "ecom_support", title: "Talk to Support" }
-        ],
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      conversation.sessionState = { step: "ecom_menu" };
-      await conversation.save();
-      return { handled: true, replyType: "buttons" };
-    }
-
-    if (cat.includes("institution") || cat.includes("edu")) {
-      const welcome = business.automations?.welcomeMessage ||
-        `Welcome to ${business.name} 🎓\nHow can we help your learning journey?`;
-
-      await sendWhatsAppButtons(
-        senderPhone,
-        welcome,
-        [
-          { id: "edu_admissions", title: "Admission Enquiry" },
-          { id: "edu_courses", title: "Courses & Fees" },
-          { id: "edu_contact", title: "Contact Office" }
-        ],
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      conversation.sessionState = { step: "edu_menu" };
-      await conversation.save();
-      return { handled: true, replyType: "buttons" };
-    }
-
-    // Default / "Other Businesses" — Fully customizable workflow
-    const flowChat = business.automations?.flowChat;
-    const customWelcome = flowChat?.welcomeMessage || business.automations?.welcomeMessage ||
-      `Welcome to ${business.name} 👋\nHow may we assist you today?`;
-
-    const customButtons = (flowChat?.initialOptions && flowChat.initialOptions.length > 0)
-      ? flowChat.initialOptions.slice(0, 3).map((opt: any) => ({
-          id: `cust_${opt.id}`,
-          title: (opt.label || "Option").slice(0, 20)
-        }))
-      : [
-          { id: "cust_services", title: "Our Services" },
-          { id: "cust_callback", title: "Request Callback" },
-          { id: "cust_location", title: "Visit Us" }
-        ];
-
-    await sendWhatsAppButtons(
-      senderPhone,
-      customWelcome,
-      customButtons,
-      { businessId: businessIdStr, conversationId: convIdStr }
-    );
-    conversation.sessionState = { step: "custom_menu" };
-    await conversation.save();
-    return { handled: true, replyType: "buttons" };
-  }
-
-  // -------------------------------------------------------------
-  // 2. CLINIC & HEALTHCARE FLOW
-  // -------------------------------------------------------------
-  if (rawBtn === "clinic_book" || normalized.includes("book appointment") || normalized.includes("doctor")) {
-    const doctors = await Doctor.find({ businessId: business._id, isActive: true }).lean();
-    if (doctors.length === 0) {
-      await sendWhatsAppText(
-        senderPhone,
-        "Doctor appointments are currently being updated. Please call our clinic desk directly.",
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      return { handled: true, replyType: "text" };
-    }
-
-    const rows = doctors.map((d: any) => ({
-      id: `doc_sel_${d._id}`,
-      title: d.name.slice(0, 24),
-      description: `${d.specialty} · ₹${d.fee}`
-    }));
-
-    await sendWhatsAppList(
-      senderPhone,
-      "Please select a Doctor for your consultation:",
-      "Choose Doctor",
-      [{ title: "Available Specialists", rows }],
-      { businessId: businessIdStr, conversationId: convIdStr }
-    );
-    conversation.sessionState = { step: "awaiting_doctor_selection" };
-    await conversation.save();
-    return { handled: true, replyType: "list" };
-  }
-
-  if (rawBtn.startsWith("doc_sel_")) {
-    const doctorId = rawBtn.replace("doc_sel_", "");
-    const doctor = await Doctor.findById(doctorId);
-    if (!doctor) {
-      await sendWhatsAppText(senderPhone, "Selected doctor not found. Reply with 'hi' to restart.", {
-        businessId: businessIdStr,
-        conversationId: convIdStr
-      });
-      return { handled: true, replyType: "text" };
-    }
-
-    const slots = doctor.timeSlots && doctor.timeSlots.length > 0
-      ? doctor.timeSlots
-      : ["10:30 AM", "11:30 AM", "02:30 PM", "04:30 PM"];
-
-    const slotButtons = slots.slice(0, 3).map((slotStr: string, idx: number) => ({
-      id: `slot_sel_${idx}`,
-      title: slotStr.slice(0, 20)
-    }));
-
-    await sendWhatsAppButtons(
-      senderPhone,
-      `Consultation with ${doctor.name} (${doctor.specialty})\nFee: ₹${doctor.fee}\n\nPlease select your preferred time slot:`,
-      slotButtons,
-      { businessId: businessIdStr, conversationId: convIdStr }
-    );
-
-    conversation.sessionState = {
-      step: "awaiting_time_selection",
-      doctorId: doctor._id.toString(),
-      doctorName: doctor.name,
-      doctorFee: doctor.fee,
-      slots
-    };
-    await conversation.save();
-    return { handled: true, replyType: "buttons" };
-  }
-
-  if (rawBtn.startsWith("slot_sel_") && session.step === "awaiting_time_selection") {
-    const slotIdx = parseInt(rawBtn.replace("slot_sel_", ""), 10);
-    const selectedSlot = session.slots?.[slotIdx] || "10:30 AM";
-    const todayStr = new Date().toISOString().split("T")[0];
-
-    const bookingRef = `CLN-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    // Prevent double booking transactionally
-    const newBooking = await Booking.create({
-      businessId: business._id,
-      category: "clinic",
-      bookingRef,
-      customerPhone: senderPhone,
-      customerName: contactName || "Patient",
-      doctorName: session.doctorName,
-      bookingDate: todayStr,
-      timeSlot: selectedSlot,
-      status: "confirmed"
-    });
-
-    const confirmation =
-      `✅ *Appointment Confirmed!* 🎟️\n\n` +
-      `*Booking Ref:* #${bookingRef}\n` +
-      `*Doctor:* ${session.doctorName}\n` +
-      `*Time Slot:* ${selectedSlot} (Today)\n` +
-      `*Patient Contact:* +${senderPhone}\n\n` +
-      `📍 Location: ${business.settings?.address || business.name}\n` +
-      `Please arrive 10 minutes prior. Type 'hi' to return to menu.`;
-
-    await sendWhatsAppText(senderPhone, confirmation, {
-      businessId: businessIdStr,
-      conversationId: convIdStr
-    });
-
-    conversation.sessionState = { step: "idle", lastBookingId: newBooking._id.toString() };
-    await conversation.save();
-    return { handled: true, replyType: "booking", replyText: confirmation };
-  }
-
-  // -------------------------------------------------------------
-  // 3. TURF & SPORTS ARENA FLOW
-  // -------------------------------------------------------------
-  if (rawBtn === "turf_book" || normalized.includes("book slot") || normalized.includes("turf")) {
-    const slots = await TurfSlot.find({ businessId: business._id, isActive: true }).lean();
-    if (slots.length === 0) {
-      await sendWhatsAppText(
-        senderPhone,
-        "Turf match slots are currently being scheduled. Please call our arena desk directly.",
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      return { handled: true, replyType: "text" };
-    }
-
-    const rows = slots.slice(0, 10).map((s: any) => ({
-      id: `turf_sel_${s._id}`,
-      title: `${s.pitchName} (${s.slotTime})`.slice(0, 24),
-      description: `${s.label} · ₹${s.price}`
-    }));
-
-    await sendWhatsAppList(
-      senderPhone,
-      `Select your match slot at ${business.name}:`,
-      "Choose Pitch Slot",
-      [{ title: "Available Arena Slots", rows }],
-      { businessId: businessIdStr, conversationId: convIdStr }
-    );
-    conversation.sessionState = { step: "awaiting_turf_slot" };
-    await conversation.save();
-    return { handled: true, replyType: "list" };
-  }
-
-  if (rawBtn.startsWith("turf_sel_")) {
-    const slotId = rawBtn.replace("turf_sel_", "");
-    const slot = await TurfSlot.findById(slotId);
-    if (!slot) {
-      await sendWhatsAppText(senderPhone, "Selected turf slot not found. Type 'hi' to restart.", {
-        businessId: businessIdStr,
-        conversationId: convIdStr
-      });
-      return { handled: true, replyType: "text" };
-    }
-
-    const todayStr = new Date().toISOString().split("T")[0];
-    const { slotDate, reminderDate } = parseSlotDateTime(todayStr, slot.slotTime);
-    const bookingRef = `TRF-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    const newBooking = await Booking.create({
-      businessId: business._id,
-      category: "turf",
-      bookingRef,
-      customerPhone: senderPhone,
-      customerName: contactName || "Player",
-      pitchName: slot.pitchName,
-      turfSlot: `${slot.pitchName} - ${slot.slotTime}`,
-      bookingDate: todayStr,
-      timeSlot: slot.slotTime,
-      slotStartDateTime: slotDate,
-      reminderTime: reminderDate,
-      status: "confirmed"
-    });
-
-    const confirmation =
-      `⚽ *Turf Match Slot Confirmed!* 🎟️\n\n` +
-      `*Booking Ref:* #${bookingRef}\n` +
-      `*Pitch:* ${slot.pitchName}\n` +
-      `*Timing:* ${slot.slotTime}\n` +
-      `*Rate:* ₹${slot.price}\n\n` +
-      `📍 Location: ${business.settings?.address || business.name}\n` +
-      `We have reserved floodlights and ball. Enjoy your match!`;
-
-    await sendWhatsAppText(senderPhone, confirmation, {
-      businessId: businessIdStr,
-      conversationId: convIdStr
-    });
-
-    conversation.sessionState = { step: "idle", lastBookingId: newBooking._id.toString() };
-    await conversation.save();
-    return { handled: true, replyType: "booking", replyText: confirmation };
-  }
-
-  // -------------------------------------------------------------
-  // 4. CUSTOM / "OTHER BUSINESSES" & FALLBACK ENGINE
-  // -------------------------------------------------------------
-  if (rawBtn.startsWith("cust_")) {
-    const actionKey = rawBtn.replace("cust_", "");
-    if (actionKey === "services") {
-      const items = business.automations?.industryItems || [];
-      let serviceList = `*Services Offered by ${business.name}:*\n\n`;
-      if (items.length > 0) {
-        items.forEach((item: any) => {
-          serviceList += `• *${item.title}*: ${item.detail || item.subtitle} (₹${item.price || "Contact"})\n`;
+  // 1. Check custom keyword rules first (backward compatibility)
+  const customRules = business.automations?.rules || [];
+  for (const rule of customRules) {
+    if (rule.enabled && rule.trigger) {
+      const triggers = rule.trigger.split(",").map((t: string) => t.trim().toLowerCase());
+      if (triggers.some((t: string) => normalized === t || (t.length > 2 && normalized.includes(t)))) {
+        await sendWhatsAppText(senderPhone, rule.replyText, {
+          businessId: businessIdStr,
+          conversationId: convIdStr
         });
-      } else {
-        serviceList += `• General Consultation & Solutions\n• Custom Client Projects\n• Support & Inquiries\n`;
+        return { handled: true, replyType: "text", replyText: rule.replyText };
       }
-      serviceList += `\nReply with *'callback'* to speak with our executive.`;
-      await sendWhatsAppText(senderPhone, serviceList, {
-        businessId: businessIdStr,
-        conversationId: convIdStr
-      });
-      return { handled: true, replyType: "text", replyText: serviceList };
-    }
-
-    if (actionKey === "callback") {
-      await sendWhatsAppText(
-        senderPhone,
-        `Thank you ${contactName}! Our executive will call you at +${senderPhone} shortly.`,
-        { businessId: businessIdStr, conversationId: convIdStr }
-      );
-      conversation.status = "waiting";
-      conversation.sessionState = { step: "idle" };
-      await conversation.save();
-      return { handled: true, replyType: "handoff" };
-    }
-
-    if (actionKey === "location") {
-      const locText = `📍 *Visit Us:*\n${business.settings?.address || "Main City Road, Fixvil Center"}\n\nDirect Phone: ${business.settings?.emergencyPhone || business.phone || "+91 98765 43210"}`;
-      await sendWhatsAppText(senderPhone, locText, {
-        businessId: businessIdStr,
-        conversationId: convIdStr
-      });
-      return { handled: true, replyType: "text", replyText: locText };
     }
   }
 
-  // Fallback message
-  const fallback = business.automations?.fallbackMessage ||
-    `Thanks for your message! Our automated engine is here 24/7. Type *'hi'* or *'menu'* to view options.`;
+  // 2. Load published flow (or auto-migrate existing business)
+  const { flow, version } = await ensureDefaultFlowForBusiness(business);
+  const steps: IFlowStep[] = version.steps || [];
+  const settings = version.settings || {
+    entryStepId: "step_greeting",
+    triggerKeywords: ["hi", "hello", "hey", "start", "menu", "restart", "help"],
+    fallbackMessage: "Thanks for your message! Type 'hi' to view options.",
+    sessionTimeoutMinutes: 60
+  };
 
-  await sendWhatsAppText(senderPhone, fallback, {
-    businessId: businessIdStr,
-    conversationId: convIdStr
+  // 3. Load or create isolated ConversationSession
+  const now = new Date();
+  const timeoutMs = (settings.sessionTimeoutMinutes || 60) * 60 * 1000;
+  let session = await ConversationSession.findOne({
+    businessId: business._id,
+    customerPhone: senderPhone
   });
 
-  return { handled: true, replyType: "text", replyText: fallback };
+  const isExpired = session && session.expiresAt < now;
+  const isResetTrigger = (settings.triggerKeywords || ["hi", "hello", "start", "menu"]).some(
+    (kw: string) => normalized === kw.toLowerCase().trim()
+  );
+
+  if (!session || isExpired || isResetTrigger) {
+    const initialVars = {
+      "customer.name": contactName || "Customer",
+      "customer.phone": senderPhone
+    };
+    if (!session) {
+      session = await ConversationSession.create({
+        businessId: business._id,
+        conversationId: conversation._id,
+        customerPhone: senderPhone,
+        flowVersionId: version._id,
+        currentStepId: settings.entryStepId,
+        variables: initialVars,
+        awaitingInput: false,
+        expiresAt: new Date(now.getTime() + timeoutMs),
+        lastActivityAt: now
+      });
+    } else {
+      session.flowVersionId = version._id;
+      session.currentStepId = settings.entryStepId;
+      session.variables = initialVars;
+      session.awaitingInput = false;
+      session.expiresAt = new Date(now.getTime() + timeoutMs);
+      session.lastActivityAt = now;
+      await session.save();
+    }
+
+    const entryStep = steps.find((s) => s.id === settings.entryStepId && s.enabled);
+    if (entryStep) {
+      const dispatched = await dispatchStepMessage(entryStep, senderPhone, businessIdStr, convIdStr, session.variables);
+      await FlowExecutionLog.create({
+        businessId: business._id,
+        flowId: flow._id,
+        flowVersionId: version._id,
+        sessionId: session._id,
+        customerPhone: senderPhone,
+        stepId: entryStep.id,
+        incomingInput: incomingText || rawBtn,
+        status: "success"
+      });
+      return { handled: true, ...dispatched };
+    }
+  }
+
+  // 4. Process current step response
+  const currentStep = steps.find((s) => s.id === session!.currentStepId && s.enabled);
+  if (!currentStep) {
+    const fallback = settings.fallbackMessage;
+    await sendWhatsAppText(senderPhone, fallback, { businessId: businessIdStr, conversationId: convIdStr });
+    return { handled: true, replyType: "text", replyText: fallback };
+  }
+
+  const vars = { ...(session.variables || {}) };
+  let nextStepId: string | undefined;
+
+  // Handle button/list selection
+  if (rawBtn) {
+    if (rawBtn.startsWith("col_") && currentStep.messageType === "collection_list") {
+      const selectedId = rawBtn.replace("col_", "");
+      const rows = await loadCollectionRows(currentStep, businessIdStr, vars);
+      const matchedRow = rows.find((r) => r.id === rawBtn);
+      if (currentStep.collectVariable) {
+        vars[currentStep.collectVariable] = selectedId;
+      }
+      if (matchedRow?.meta) {
+        vars["selection.item"] = matchedRow.meta.item || matchedRow.title;
+        vars["selection.price"] = matchedRow.meta.price;
+        if (matchedRow.meta.slotId) vars["selection.slotId"] = matchedRow.meta.slotId;
+        if (matchedRow.meta.pitch) vars["selection.pitch"] = matchedRow.meta.pitch;
+        if (matchedRow.meta.slotTime) vars["selection.slotTime"] = matchedRow.meta.slotTime;
+      }
+      nextStepId = currentStep.defaultNextStepId;
+    } else if (currentStep.buttons) {
+      const matchedBtn = currentStep.buttons.find((b) => b.id === rawBtn);
+      if (matchedBtn) {
+        if (currentStep.collectVariable) {
+          vars[currentStep.collectVariable] = matchedBtn.label;
+        }
+        nextStepId = matchedBtn.nextStepId || currentStep.defaultNextStepId;
+      }
+    }
+  } else {
+    // Text input: validate if step collects a variable
+    if (currentStep.collectVariable) {
+      const check = validateInput(incomingText, currentStep.validation);
+      if (!check.valid) {
+        await sendWhatsAppText(senderPhone, check.error!, {
+          businessId: businessIdStr,
+          conversationId: convIdStr
+        });
+        await FlowExecutionLog.create({
+          businessId: business._id,
+          flowId: flow._id,
+          flowVersionId: version._id,
+          sessionId: session._id,
+          customerPhone: senderPhone,
+          stepId: currentStep.id,
+          incomingInput: incomingText,
+          status: "validation_failed",
+          error: check.error
+        });
+        return { handled: true, replyType: "text", replyText: check.error };
+      }
+      vars[currentStep.collectVariable] = incomingText.trim();
+    }
+    nextStepId = evaluateBranches(currentStep.branches, vars) || currentStep.defaultNextStepId;
+  }
+
+  // Fallback if no next step resolved
+  if (!nextStepId) {
+    const fallback = currentStep.fallbackMessage || settings.fallbackMessage;
+    await sendWhatsAppText(senderPhone, fallback, { businessId: businessIdStr, conversationId: convIdStr });
+    await FlowExecutionLog.create({
+      businessId: business._id,
+      flowId: flow._id,
+      flowVersionId: version._id,
+      sessionId: session._id,
+      customerPhone: senderPhone,
+      stepId: currentStep.id,
+      incomingInput: incomingText || rawBtn,
+      status: "fallback"
+    });
+    return { handled: true, replyType: "text", replyText: fallback };
+  }
+
+  // 5. Transition to next step & execute actions (with loop guard)
+  const nextStep = steps.find((s) => s.id === nextStepId && s.enabled);
+  if (!nextStep) {
+    const fallback = settings.fallbackMessage;
+    await sendWhatsAppText(senderPhone, fallback, { businessId: businessIdStr, conversationId: convIdStr });
+    return { handled: true, replyType: "text", replyText: fallback };
+  }
+
+  let updatedVars = vars;
+  let handoff = false;
+  if (nextStep.actions && nextStep.actions.length > 0) {
+    for (const action of nextStep.actions) {
+      const res = await executeFlowAction(action, {
+        businessId: businessIdStr,
+        business,
+        customerPhone: senderPhone,
+        contactName,
+        conversationId: convIdStr,
+        variables: updatedVars
+      });
+      if (res.updatedVariables) updatedVars = res.updatedVariables;
+      if (res.handoff) handoff = true;
+    }
+  }
+
+  session.currentStepId = nextStep.id;
+  session.variables = updatedVars;
+  session.expiresAt = new Date(now.getTime() + timeoutMs);
+  session.lastActivityAt = now;
+  await session.save();
+
+  const dispatched = await dispatchStepMessage(nextStep, senderPhone, businessIdStr, convIdStr, updatedVars);
+
+  await FlowExecutionLog.create({
+    businessId: business._id,
+    flowId: flow._id,
+    flowVersionId: version._id,
+    sessionId: session._id,
+    customerPhone: senderPhone,
+    stepId: nextStep.id,
+    incomingInput: incomingText || rawBtn,
+    actionExecuted: nextStep.actions?.map((a) => a.type).join(","),
+    nextStepId: nextStep.id,
+    status: "success"
+  });
+
+  return {
+    handled: true,
+    replyType: handoff ? "handoff" : dispatched.replyType,
+    replyText: dispatched.replyText
+  };
 }

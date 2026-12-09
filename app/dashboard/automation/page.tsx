@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import FlowBuilderPanel from "@/components/FlowBuilderPanel";
 import {
   Bot,
   Zap,
@@ -153,7 +154,7 @@ export interface CustomSectionBlock {
   items: CustomSectionItem[];
 }
 
-export const SECTION_TEMPLATES = [
+const SECTION_TEMPLATES = [
   {
     key: "location",
     icon: "📍",
@@ -3538,6 +3539,9 @@ export default function AutomationPage() {
           },
         ]}
       />
+      <div className="mt-6">
+        <FlowBuilderPanel />
+      </div>
     </div>
   );
 }
