@@ -643,7 +643,9 @@ export default function AutomationPage() {
           if (json.data.rules && json.data.rules.length > 0) setRules(json.data.rules);
           const effectiveCat = localCategory || json.data?.category || "turf";
           setBusinessCategory(effectiveCat);
-          setIndustryItems((prev) => prev);
+          if (Array.isArray(json.data.industryItems)) {
+            setIndustryItems(json.data.industryItems);
+          }
           setCustomFields(loadCustomFieldsForCategory(effectiveCat));
 
           if (json.data?.whatsapp) {

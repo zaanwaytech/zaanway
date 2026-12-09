@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
     }
     if (body.industryItems !== undefined) {
       business.automations.industryItems = body.industryItems;
+      business.markModified("automations");
     }
     if (body.customSections !== undefined) {
       business.automations.customSections = body.customSections;
