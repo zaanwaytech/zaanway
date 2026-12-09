@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -2935,99 +2935,7 @@ export default function AutomationPage() {
           {/* ========================================================================= */}
           {/* TAB CONTENT C: 3-SECTION CHATBOT FLOW (INITIAL / FLOW / CONFIRMATION)     */}
           {/* ========================================================================= */}
-          {activeConfigTab === "messages" && (() => {
-            const firstTabLabel = isTurf
-              ? "Turf Match Slots"
-              : isClinic
-              ? "Clinic Doctors"
-              : isInstitution
-              ? "Courses & Programs"
-              : isEcommerce
-              ? "Product Catalog"
-              : isRestaurant
-              ? "Menu & Tables"
-              : isRealestate
-              ? "Property Listings"
-              : `${catLabel} Services`;
-
-            const customSectionItems = customSections.flatMap((sec) =>
-              sec.items.map((it) => ({
-                id: it.id,
-                title: `${it.title} (${sec.title})`,
-                subtitle: it.subtitle,
-                detail: `${sec.title} · ${it.detail}`,
-                price: it.price,
-                extraFields: it.extraFields,
-              }))
-            );
-
-            const firstTabItems = isTurf
-              ? [
-                  ...turfSlots.map((s) => ({
-                    id: s._id,
-                    title: `${s.pitchName} (${s.slotTime})`,
-                    subtitle: s.label,
-                    detail: `Turf Match Slot · ${s.slotTime}`,
-                    price: s.price ? `₹${s.price}` : "₹1,200",
-                  })),
-                  ...industryItems.map((item) => ({
-                    id: item.id,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    detail: item.detail,
-                    price: item.price,
-                    extraFields: item.extraFields,
-                  })),
-                  ...customSectionItems,
-                ]
-              : isClinic
-              ? [
-                  ...doctors.map((d) => ({
-                    id: d._id,
-                    title: `${d.name} (${d.specialty})`,
-                    subtitle: d.timings,
-                    detail: `${d.specialty} · Available ${d.timings}`,
-                    price: d.fee ? `₹${d.fee}` : "₹500",
-                  })),
-                  ...industryItems.map((item) => ({
-                    id: item.id,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    detail: item.detail,
-                    price: item.price,
-                    extraFields: item.extraFields,
-                  })),
-                  ...customSectionItems,
-                ]
-              : [
-                  ...industryItems.map((item) => ({
-                    id: item.id,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    detail: item.detail,
-                    price: item.price,
-                    extraFields: item.extraFields,
-                  })),
-                  ...customSectionItems,
-                ];
-
-            return (
-              <>
-                <InstitutionFlowChat
-                key={businessCategory}
-                businessCategory={businessCategory}
-                businessName={businessName}
-                initialData={flowChatData}
-                onSave={handleSaveFlowChat}
-                onChange={setFlowChatData}
-                saving={saving}
-                firstTabItems={firstTabItems}
-                firstTabLabel={firstTabLabel}
-                customSections={customSections}
-              />
-              </>
-            );
-          })()}
+          {activeConfigTab === "messages" && <FlowBuilderPanel />}
 
           {/* ========================================================================= */}
           {/* TAB CONTENT D: LIVE BOT TEST & SIMULATOR                                  */}
