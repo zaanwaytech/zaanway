@@ -32,19 +32,5 @@ export default async function AuthRedirectPage() {
     }
   }
 
-  // Fallback: if fixvil_business_id cookie exists from prior onboarding, link it to this user & go to /dashboard
-  const cookieStore = await cookies();
-  const bizCookie = cookieStore.get("fixvil_business_id")?.value;
-  if (bizCookie && mongoose.isValidObjectId(bizCookie)) {
-    const biz = await Business.findById(bizCookie).select("_id ownerId").lean();
-    if (biz) {
-      if (user && !user.businessId) {
-        user.businessId = (biz as any)._id;
-        await user.save().catch(() => null);
-      }
-      redirect("/dashboard");
-    }
-  }
-
   redirect("/onboarding?plan=starter");
 }
