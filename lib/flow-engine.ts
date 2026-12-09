@@ -169,7 +169,13 @@ async function loadCollectionRows(
 
   if (slug === "industry_items" || slug === "industry_item" || slug === "courses") {
     const biz = await Business.findById(businessId).select("automations.industryItems").lean() as any;
-    const items = biz?.automations?.industryItems || [];
+    const rawItems = biz?.automations?.industryItems || [];
+    const filterVal = step.collectionFilterVariable ? String(variables[step.collectionFilterVariable] || "").toLowerCase().trim() : "";
+    const items = filterVal
+      ? rawItems.filter((it: any) =>
+          `${it.title || ""} ${it.subtitle || ""} ${it.detail || ""}`.toLowerCase().includes(filterVal)
+        )
+      : rawItems;
     return items.slice(0, 10).map((it: any, idx: number) => ({
       id: `col_${it.id || idx}`,
       title: String(it.title || it.name || "Item").slice(0, 24),
