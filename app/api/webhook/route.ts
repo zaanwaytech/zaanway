@@ -18,6 +18,7 @@ import {
   normalizePhoneNumber
 } from "@/lib/whatsapp";
 import { executeEcommerceFlow } from "@/lib/ecommerce-flow";
+import { executeFlowEngine } from "@/lib/flow-engine";
 import { ProductCategory } from "@/models/ProductCategory";
 
 const VERIFY_TOKEN =
@@ -381,6 +382,19 @@ export async function POST(req: NextRequest) {
       business.automations?.flowChat?.initialOptions &&
       business.automations.flowChat.initialOptions.length > 0
     );
+
+    // Execute universal database-driven Flow Engine first
+    const dynamicRes = await executeFlowEngine({
+      incomingText: incomingText || normalized || "",
+      buttonId,
+      senderPhone: from,
+      contactName: conv.customerName || "Customer",
+      business,
+      conversation: conv
+    });
+    if (dynamicRes.handled) {
+      return NextResponse.json({ success: true, handled: true, replyType: dynamicRes.replyType });
+    }
 
     const isResetMsg = ["hi", "hello", "hey", "start", "menu", "restart", "help"].includes(normalized);
     if (
