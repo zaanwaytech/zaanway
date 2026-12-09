@@ -6,6 +6,8 @@ import {
   sendWhatsAppImage
 } from "@/lib/whatsapp";
 import { TurfSlot } from "@/models/TurfSlot";
+import { Doctor } from "@/models/Doctor";
+import { Business } from "@/models/Business";
 import { FlowVersion } from "@/models/FlowVersion";
 import { DynamicCollection } from "@/models/DynamicCollection";
 import { DynamicCollectionItem } from "@/models/DynamicCollectionItem";
@@ -152,6 +154,27 @@ async function loadCollectionRows(
       title: `${s.pitchName} (${s.slotTime})`.slice(0, 24),
       description: `${s.label || "Slot"} · ₹${s.price}`.slice(0, 72),
       meta: { item: `${s.pitchName} (${s.slotTime})`, price: s.price, slotId: s._id.toString(), pitch: s.pitchName, slotTime: s.slotTime }
+    }));
+  }
+
+  if (slug === "clinic_doctors") {
+    const doctors = await Doctor.find({ businessId: new mongoose.Types.ObjectId(businessId), isActive: true }).lean();
+    return doctors.slice(0, 10).map((d: any) => ({
+      id: `col_${d._id}`,
+      title: String(d.name || "Doctor").slice(0, 24),
+      description: `${d.specialty || "Specialist"} · ₹${d.fee || 0}`.slice(0, 72),
+      meta: { item: d.name, price: d.fee, doctorId: d._id.toString() }
+    }));
+  }
+
+  if (slug === "industry_items") {
+    const biz = await Business.findById(businessId).select("automations.industryItems").lean() as any;
+    const items = biz?.automations?.industryItems || [];
+    return items.slice(0, 10).map((it: any, idx: number) => ({
+      id: `col_${it.id || idx}`,
+      title: String(it.title || it.name || "Item").slice(0, 24),
+      description: `${it.subtitle || it.detail || ""} ${it.price ? `· ₹${it.price}` : ""}`.trim().slice(0, 72),
+      meta: { item: it.title || it.name, price: it.price }
     }));
   }
 
