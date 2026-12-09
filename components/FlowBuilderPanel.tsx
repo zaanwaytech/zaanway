@@ -77,6 +77,10 @@ export default function FlowBuilderPanel() {
   const saveDraft = async () => {
     setSaving(true);
     setStatusMsg(null);
+    const validEntryId = steps.some((s) => s.id === entryStepId) ? entryStepId : (steps[0]?.id || "");
+    if (validEntryId && validEntryId !== entryStepId) {
+      setEntryStepId(validEntryId);
+    }
     try {
       const res = await fetch("/api/flows", {
         method: "PUT",
@@ -84,7 +88,7 @@ export default function FlowBuilderPanel() {
         body: JSON.stringify({
           draftSteps: steps,
           draftSettings: {
-            entryStepId,
+            entryStepId: validEntryId,
             triggerKeywords: ["hi", "hello", "hey", "start", "menu", "restart", "help"],
             fallbackMessage: "Sorry, I didn't understand that. Type 'hi' to restart.",
             sessionTimeoutMinutes: 60
