@@ -145,9 +145,10 @@ async function loadCollectionRows(
   const slug = step.collectionSlug || "";
   if (slug === "turf_slots") {
     const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
-    if (step.collectionFilterVariable && variables[step.collectionFilterVariable]) {
+    const filterKey = step.collectionFilterVariable || (variables["pitch"] ? "pitch" : variables["selection.pitch"] ? "selection.pitch" : "");
+    if (filterKey && variables[filterKey]) {
       const field = step.collectionFilterField || "pitchName";
-      query[field] = { $regex: new RegExp(String(variables[step.collectionFilterVariable]), "i") };
+      query[field] = { $regex: new RegExp(String(variables[filterKey]), "i") };
     }
     const slots = await TurfSlot.find(query).lean();
     return slots.slice(0, 10).map((s: any) => ({
