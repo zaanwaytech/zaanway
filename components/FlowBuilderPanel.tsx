@@ -41,6 +41,7 @@ interface FlowStep {
   mediaUrl?: string;
   buttons?: FlowButton[];
   collectionSlug?: string;
+  collectionFilterVariable?: string;
   collectVariable?: string;
   validation?: FlowValidation;
   branches?: FlowBranch[];
@@ -414,6 +415,18 @@ export default function FlowBuilderPanel() {
                       <option key={st.id} value={st.id}>{st.name}</option>
                     ))}
                   </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Filter by Variable (optional, e.g. selection.pitch)
+                  </label>
+                  <input
+                    type="text"
+                    value={current.collectionFilterVariable || ""}
+                    placeholder="e.g. selection.pitch (shows only 5v5, 7v7, or 11v11)"
+                    onChange={(e) => updateSelected({ collectionFilterVariable: e.target.value })}
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                  />
                 </div>
               </div>
             )}

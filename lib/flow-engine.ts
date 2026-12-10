@@ -145,8 +145,9 @@ async function loadCollectionRows(
   const slug = step.collectionSlug || "";
   if (slug === "turf_slots") {
     const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
-    if (step.collectionFilterField && step.collectionFilterVariable && variables[step.collectionFilterVariable]) {
-      query[step.collectionFilterField] = { $regex: new RegExp(String(variables[step.collectionFilterVariable]), "i") };
+    if (step.collectionFilterVariable && variables[step.collectionFilterVariable]) {
+      const field = step.collectionFilterField || "pitchName";
+      query[field] = { $regex: new RegExp(String(variables[step.collectionFilterVariable]), "i") };
     }
     const slots = await TurfSlot.find(query).lean();
     return slots.slice(0, 10).map((s: any) => ({
