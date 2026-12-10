@@ -145,7 +145,15 @@ async function loadCollectionRows(
   const slug = step.collectionSlug || "";
   if (slug === "turf_slots") {
     const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
-    const filterKey = step.collectionFilterVariable || (variables["pitch"] ? "pitch" : variables["selection.pitch"] ? "selection.pitch" : "");
+    const filterKey =
+      step.collectionFilterVariable ||
+      (variables["pitch"]
+        ? "pitch"
+        : variables["selection.pitch"]
+        ? "selection.pitch"
+        : variables["selection.lastButton"]
+        ? "selection.lastButton"
+        : "");
     if (filterKey && variables[filterKey]) {
       const field = step.collectionFilterField || "pitchName";
       query[field] = { $regex: new RegExp(String(variables[filterKey]), "i") };
@@ -438,6 +446,7 @@ export async function executeFlowEngine(
     } else if (currentStep.buttons) {
       const matchedBtn = currentStep.buttons.find((b) => b.id === rawBtn);
       if (matchedBtn) {
+        vars["selection.lastButton"] = matchedBtn.label;
         if (currentStep.collectVariable) {
           vars[currentStep.collectVariable] = matchedBtn.label;
         }
