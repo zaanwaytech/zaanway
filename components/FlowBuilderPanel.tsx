@@ -391,6 +391,22 @@ export default function FlowBuilderPanel() {
               </div>
             )}
 
+            {(current.messageType === "text" || current.messageType === "image") && (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Next Step (Default)</label>
+                <select
+                  value={current.defaultNextStepId || ""}
+                  onChange={(e) => updateSelected({ defaultNextStepId: e.target.value })}
+                  className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                >
+                  <option value="">-- None (End / Wait) --</option>
+                  {steps.map((st) => (
+                    <option key={st.id} value={st.id}>{st.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {current.messageType === "collection_list" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

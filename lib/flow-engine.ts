@@ -349,6 +349,16 @@ async function dispatchStepMessage(
       await sendWhatsAppText(senderPhone, emptyMsg, ctx);
       return { replyType: "text", replyText: emptyMsg };
     }
+    for (const r of rows) {
+      if (r.meta?.imageUrl) {
+        await sendWhatsAppImage(
+          senderPhone,
+          r.meta.imageUrl,
+          `*${r.title}*${r.description ? `\n${r.description}` : ""}`,
+          ctx
+        );
+      }
+    }
     await sendWhatsAppList(
       senderPhone,
       text,
