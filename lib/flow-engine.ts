@@ -181,7 +181,7 @@ async function loadCollectionRows(
       id: `col_${p._id}`,
       title: String(p.name || "Product").slice(0, 24),
       description: `₹${p.price || 0}${p.description ? ` · ${p.description}` : ""}`.slice(0, 72),
-      meta: { item: p.name, price: p.price || 0, productId: p._id.toString(), imageUrl: p.imageUrl || p.image || p.images?.[0] }
+      meta: { item: p.name, price: p.price || 0, productId: p._id.toString(), imageUrl: p.images?.[0]?.url || p.imageUrl || p.image }
     }));
   }
 
