@@ -8,6 +8,8 @@ import {
 import { TurfSlot } from "@/models/TurfSlot";
 import { Doctor } from "@/models/Doctor";
 import { Business } from "@/models/Business";
+import { ProductCategory } from "@/models/ProductCategory";
+import { Product } from "@/models/Product";
 import { FlowVersion } from "@/models/FlowVersion";
 import { DynamicCollection } from "@/models/DynamicCollection";
 import { DynamicCollectionItem } from "@/models/DynamicCollectionItem";
@@ -47,6 +49,21 @@ export function interpolateVariables(template: string, variables: Record<string,
 /**
  * Validate customer input against step validation rules.
  */
+export function parseNumericInput(val: string): number {
+  const s = (val || "").trim();
+  const fracMatch = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (fracMatch) {
+    const den = Number(fracMatch[2]);
+    return den !== 0 ? Number(fracMatch[1]) / den : NaN;
+  }
+  const mixedMatch = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (mixedMatch) {
+    const den = Number(mixedMatch[3]);
+    return den !== 0 ? Number(mixedMatch[1]) + Number(mixedMatch[2]) / den : NaN;
+  }
+  return Number(s);
+}
+
 export function validateInput(input: string, validation?: IFlowValidation): { valid: boolean; error?: string } {
   if (!validation) return { valid: true };
   const val = (input || "").trim();
@@ -62,7 +79,7 @@ export function validateInput(input: string, validation?: IFlowValidation): { va
   if (validation.maxLength && val.length > validation.maxLength) {
     return { valid: false, error: validation.retryMessage || `Please enter at most ${validation.maxLength} characters.` };
   }
-  if (validation.type === "number" && isNaN(Number(val))) {
+  if (validation.type === "number" && isNaN(parseNumericInput(val))) {
     return { valid: false, error: validation.retryMessage || "Please enter a valid number." };
   }
   if (validation.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
@@ -143,6 +160,31 @@ async function loadCollectionRows(
   variables: Record<string, any>
 ): Promise<Array<{ id: string; title: string; description?: string; meta?: any }>> {
   const slug = step.collectionSlug || "";
+  if (slug === "ecommerce_categories") {
+    const cats = await ProductCategory.find({ businessId: new mongoose.Types.ObjectId(businessId), isActive: true }).lean();
+    return cats.slice(0, 10).map((c: any) => ({
+      id: `col_${c._id}`,
+      title: String(c.name || "Category").slice(0, 24),
+      description: String(c.description || "Browse items").slice(0, 72),
+      meta: { item: c.name, categoryId: c._id.toString() }
+    }));
+  }
+
+  if (slug === "ecommerce_products") {
+    const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
+    const filterCat = variables["selection.categoryId"] || variables["selection.item"] || variables["selection.lastButton"];
+    if (filterCat && mongoose.isValidObjectId(String(filterCat))) {
+      query.categoryId = new mongoose.Types.ObjectId(String(filterCat));
+    }
+    const products = await Product.find(query).lean();
+    return products.slice(0, 10).map((p: any) => ({
+      id: `col_${p._id}`,
+      title: String(p.name || "Product").slice(0, 24),
+      description: `₹${p.price || 0}${p.description ? ` · ${p.description}` : ""}`.slice(0, 72),
+      meta: { item: p.name, price: p.price || 0, productId: p._id.toString(), imageUrl: p.imageUrl }
+    }));
+  }
+
   if (slug === "turf_slots") {
     const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
     const filterKey =
@@ -439,6 +481,7 @@ export async function executeFlowEngine(
         vars["selection.item"] = matchedRow.meta.item || matchedRow.title;
         vars["selection.price"] = matchedRow.meta.price;
         if (matchedRow.meta.slotId) vars["selection.slotId"] = matchedRow.meta.slotId;
+        if (matchedRow.meta.categoryId) vars["selection.categoryId"] = matchedRow.meta.categoryId;
         if (matchedRow.meta.pitch) vars["selection.pitch"] = matchedRow.meta.pitch;
         if (matchedRow.meta.slotTime) vars["selection.slotTime"] = matchedRow.meta.slotTime;
       }
@@ -475,7 +518,10 @@ export async function executeFlowEngine(
         });
         return { handled: true, replyType: "text", replyText: check.error };
       }
-      vars[currentStep.collectVariable] = incomingText.trim();
+      vars[currentStep.collectVariable] =
+        currentStep.validation?.type === "number"
+          ? parseNumericInput(incomingText)
+          : incomingText.trim();
     }
     nextStepId = evaluateBranches(currentStep.branches, vars) || currentStep.defaultNextStepId;
   }
