@@ -351,9 +351,13 @@ async function dispatchStepMessage(
     }
     for (const r of rows) {
       if (r.meta?.imageUrl) {
+        const rawImg = String(r.meta.imageUrl).trim();
+        const fullImgUrl = rawImg.startsWith("/")
+          ? `${(process.env.NEXT_PUBLIC_APP_URL || "https://www.fixvil.com").replace(/\/$/, "")}${rawImg}`
+          : rawImg;
         await sendWhatsAppImage(
           senderPhone,
-          r.meta.imageUrl,
+          fullImgUrl,
           `*${r.title}*${r.description ? `\n${r.description}` : ""}`,
           ctx
         );
