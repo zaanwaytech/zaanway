@@ -3,7 +3,8 @@ import {
   sendWhatsAppText,
   sendWhatsAppButtons,
   sendWhatsAppList,
-  sendWhatsAppImage
+  sendWhatsAppImage,
+  sendWhatsAppProductCarousel
 } from "@/lib/whatsapp";
 import { TurfSlot } from "@/models/TurfSlot";
 import { Doctor } from "@/models/Doctor";
@@ -349,19 +350,25 @@ async function dispatchStepMessage(
       await sendWhatsAppText(senderPhone, emptyMsg, ctx);
       return { replyType: "text", replyText: emptyMsg };
     }
-    for (const r of rows) {
-      if (r.meta?.imageUrl) {
+    const imageCards = rows
+      .filter((r) => r.meta?.imageUrl)
+      .map((r) => {
         const rawImg = String(r.meta.imageUrl).trim();
         const fullImgUrl = rawImg.startsWith("/")
           ? `${(process.env.NEXT_PUBLIC_APP_URL || "https://www.fixvil.com").replace(/\/$/, "")}${rawImg}`
           : rawImg;
-        await sendWhatsAppImage(
-          senderPhone,
-          fullImgUrl,
-          `*${r.title}*${r.description ? `\n${r.description}` : ""}`,
-          ctx
-        );
-      }
+        return {
+          id: r.id,
+          title: r.title,
+          description: r.description || "",
+          imageUrl: fullImgUrl,
+          buttonLabel: "Select"
+        };
+      });
+
+    if (imageCards.length > 0) {
+      await sendWhatsAppProductCarousel(senderPhone, text, imageCards, ctx);
+      return { replyType: "list", replyText: text };
     }
     await sendWhatsAppList(
       senderPhone,
