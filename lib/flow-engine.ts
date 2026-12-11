@@ -181,7 +181,7 @@ async function loadCollectionRows(
       id: `col_${p._id}`,
       title: String(p.name || "Product").slice(0, 24),
       description: `₹${p.price || 0}${p.description ? ` · ${p.description}` : ""}`.slice(0, 72),
-      meta: { item: p.name, price: p.price || 0, productId: p._id.toString(), imageUrl: p.imageUrl }
+      meta: { item: p.name, price: p.price || 0, productId: p._id.toString(), imageUrl: p.imageUrl || p.image || p.images?.[0] }
     }));
   }
 
@@ -565,16 +565,20 @@ export async function executeFlowEngine(
   let handoff = false;
   if (nextStep.actions && nextStep.actions.length > 0) {
     for (const action of nextStep.actions) {
-      const res = await executeFlowAction(action, {
-        businessId: businessIdStr,
-        business,
-        customerPhone: senderPhone,
-        contactName,
-        conversationId: convIdStr,
-        variables: updatedVars
-      });
-      if (res.updatedVariables) updatedVars = res.updatedVariables;
-      if (res.handoff) handoff = true;
+      try {
+        const res = await executeFlowAction(action, {
+          businessId: businessIdStr,
+          business,
+          customerPhone: senderPhone,
+          contactName,
+          conversationId: convIdStr,
+          variables: updatedVars
+        });
+        if (res.updatedVariables) updatedVars = res.updatedVariables;
+        if (res.handoff) handoff = true;
+      } catch (err) {
+        console.error(`Action ${action.type} failed:`, err);
+      }
     }
   }
 
