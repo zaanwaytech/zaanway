@@ -1,5 +1,6 @@
 "use client";
 
+import LogoLink from './LogoLink';
 import React from "react";
 import Link from "next/link";
 import { FaLinkedin, FaInstagram, FaYoutube, FaGithub } from "react-icons/fa";
@@ -14,16 +15,7 @@ const Footer = () => {
         <div className="relative z-10 bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 shadow-[0_15px_35px_-10px_rgba(0,0,0,0.07)] p-5 sm:p-8 md:p-9 overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-8 relative z-10">
             <div className="md:col-span-5 max-w-sm">
-              <Link href="/" className="inline-flex items-center gap-2 mb-2.5 group">
-                <img
-                  src="/logo/Logo.png"
-                  alt="Fixvil Logo"
-                  className="w-10 h-10 rounded-lg bg-[#0a192f] border border-[#1e3a5f] object-cover shadow-xs group-hover:scale-105 transition-transform"
-                />
-                <span className="font-extrabold text-xl text-gray-950 tracking-tight">
-                  Fixvil
-                </span>
-              </Link>
+              <LogoLink className="mb-2.5" />
 
               <p className="text-gray-500 text-xs leading-relaxed mb-4 font-normal max-w-xs">
                 Fixvil empowers businesses to transform customer conversations into scalable revenue across WhatsApp and Instagram.

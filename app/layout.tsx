@@ -1,5 +1,6 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
+import PageScrollbar from "@/components/common/PageScrollbar";
 import "./globals.css";
 import React from "react";
 import type { Metadata, Viewport } from "next";
@@ -16,6 +17,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.fixvil.com"),
+  icons: {
+    icon: { url: "/logo/fixvil-icon.png", type: "image/png" },
+  },
   title: {
     default: "Fixvil - WhatsApp & Instagram Automation Platform",
     template: "%s | Fixvil",
@@ -90,6 +94,7 @@ export default function RootLayout({
         style={{ colorScheme: "light" }}
       >
         <AuthProvider>{children}</AuthProvider>
+        <PageScrollbar />
       </body>
     </html>
   );

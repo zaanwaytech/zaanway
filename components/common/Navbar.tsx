@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import LogoLink from "./LogoLink";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FiChevronDown, FiMenu, FiX, FiMessageSquare, FiInstagram, FiUser } from "react-icons/fi";
+import { FiChevronDown, FiMenu, FiX, FiUser } from "react-icons/fi";
+import { FaWhatsapp, FaInstagram } from "react-icons/fa";
 import { useSession, signOut } from "next-auth/react";
 
 const Navbar = () => {
@@ -32,24 +34,9 @@ const Navbar = () => {
           scrolled ? "ring-2 ring-emerald-500/20 shadow-[0_16px_40px_rgba(4,108,78,0.16)] scale-[0.99]" : ""
         }`}
       >
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 group shrink-0"
-          aria-label="Fixvil Home"
-        >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0a192f] border border-[#1e3a5f] flex items-center justify-center overflow-hidden shadow-xs group-hover:scale-105 transition-transform">
-            <img
-              src="/logo/Logo.png"
-              alt="Fixvil"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <span className="font-extrabold text-lg sm:text-xl text-gray-900 tracking-tight hidden xs:inline-block">
-            Fix<span className="text-[#046c4e]">vil</span>
-          </span>
-        </Link>
+        <LogoLink className="ml-1" />
 
-        <nav className="hidden md:flex items-center space-x-1 lg:space-x-2">
+        <nav className="hidden lg:flex items-center space-x-1 lg:space-x-2">
           <Link
             href="/"
             className={`text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-full transition-all ${
@@ -99,8 +86,8 @@ const Navbar = () => {
                     href="/solutions/whatsapp"
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs text-gray-700 hover:bg-emerald-50 hover:text-[#046c4e] transition-all group"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-[#046c4e] flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <FiMessageSquare className="w-3.5 h-3.5" />
+                    <div className="w-7 h-7 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <FaWhatsapp aria-hidden="true" className="size-4 text-[#128C7E]" />
                     </div>
                     <div>
                       <div className="font-semibold text-gray-900">WhatsApp API</div>
@@ -112,8 +99,8 @@ const Navbar = () => {
                     href="/solutions/instagram"
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs text-gray-700 hover:bg-pink-50 hover:text-pink-600 transition-all group"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <FiInstagram className="w-3.5 h-3.5" />
+                    <div className="w-7 h-7 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <FaInstagram aria-hidden="true" className="size-4 text-[#E1306C]" />
                     </div>
                     <div>
                       <div className="font-semibold text-gray-900">Instagram Automation</div>
@@ -170,7 +157,7 @@ const Navbar = () => {
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#046c4e] hover:bg-emerald-100 transition-colors shrink-0"
+            className="lg:hidden w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#046c4e] hover:bg-emerald-100 transition-colors shrink-0"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <FiX className="w-4 h-4" /> : <FiMenu className="w-4 h-4" />}
@@ -179,7 +166,7 @@ const Navbar = () => {
       </div>
 
       {mobileMenuOpen && (
-        <div className="pointer-events-auto md:hidden fixed top-20 left-4 right-4 bg-white/98 backdrop-blur-2xl border border-emerald-100 rounded-3xl p-5 shadow-2xl z-50 space-y-2.5">
+        <div className="pointer-events-auto lg:hidden fixed top-20 left-4 right-4 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white/98 backdrop-blur-2xl border border-emerald-100 rounded-3xl p-5 shadow-2xl z-50 space-y-2.5">
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
@@ -194,20 +181,30 @@ const Navbar = () => {
           >
             Features
           </Link>
-          <Link
-            href="/solutions/whatsapp"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
-          >
-            WhatsApp
-          </Link>
-          <Link
-            href="/solutions/instagram"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
-          >
-            Instagram
-          </Link>
+          <details className="group/solutions">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium text-gray-800 hover:bg-emerald-50 group-open/solutions:text-[#046c4e] [&::-webkit-details-marker]:hidden">
+              Solutions
+              <FiChevronDown aria-hidden="true" className="size-4 transition-transform group-open/solutions:rotate-180" />
+            </summary>
+            <div className="mt-1 space-y-1 pl-4">
+              <Link
+                href="/solutions/whatsapp"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
+              >
+                <FaWhatsapp aria-hidden="true" className="mr-2 inline-block size-4 text-[#128C7E]" />
+                WhatsApp
+              </Link>
+              <Link
+                href="/solutions/instagram"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-gray-800 hover:text-[#046c4e] font-medium text-sm py-2 px-3.5 rounded-xl hover:bg-emerald-50"
+              >
+                <FaInstagram aria-hidden="true" className="mr-2 inline-block size-4 text-[#E1306C]" />
+                Instagram
+              </Link>
+            </div>
+          </details>
           <Link
             href="/pricing"
             onClick={() => setMobileMenuOpen(false)}

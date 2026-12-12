@@ -19,7 +19,7 @@ import {
   FiCheck,
   FiStar,
 } from "react-icons/fi";
-import { FaInstagram, FaCheck, FaHeart, FaComment, FaPaperPlane } from "react-icons/fa";
+import { FaCheck, FaHeart, FaComment, FaPaperPlane } from "react-icons/fa";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -31,37 +31,27 @@ export default function InstagramSolution() {
   const useCases = [
     {
       title: "Product Launches",
-      category: "E-Commerce & Fashion",
       desc: "Auto-send purchase links and exclusive discount codes when followers comment 'DROP' or 'WANT' on your new collection posts.",
-      stat: "3.8x Sales Boost",
       imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80",
     },
     {
       title: "Lead Generation",
-      category: "Agencies & Consultants",
       desc: "Collect qualified email addresses, phone numbers, and business details seamlessly inside Instagram DMs with interactive buttons.",
-      stat: "+240% Qualified Leads",
       imageUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
     },
     {
       title: "Promotions & Giveaways",
-      category: "Creators & Brands",
       desc: "Automate giveaway entries, verify follower participation, and send instant winner coupon codes directly to DMs without manual tracking.",
-      stat: "95% Time Saved",
       imageUrl: "https://images.unsplash.com/photo-1511556532299-8f662fc26c06?auto=format&fit=crop&w=800&q=80",
     },
     {
       title: "Events & Venues",
-      category: "Entertainment & Hospitality",
       desc: "Deliver instant ticket booking links, VIP passes, and event schedules whenever users ask questions in post comments.",
-      stat: "+180% Ticket Conversions",
       imageUrl: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80",
     },
     {
       title: "Courses & Digital Products",
-      category: "EdTech & Coaches",
       desc: "Send free ebook guides, webinar access links, and enrollment details directly through automated DM responses.",
-      stat: "98% DM Open Rate",
       imageUrl: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80",
     },
   ];
@@ -72,9 +62,6 @@ export default function InstagramSolution() {
       <section className="bg-gray-50/60 py-20 border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              Instagram DM & Comment Features
-            </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               Automate the conversations that matter.
             </h2>
@@ -176,9 +163,6 @@ export default function InstagramSolution() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-center text-center mb-12 gap-8">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-                Automation Flow
-              </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
                 From comment to conversation.
               </h2>
@@ -245,9 +229,6 @@ export default function InstagramSolution() {
       <section className="py-20 bg-gray-50 border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              Real Instagram Use Cases
-            </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               More conversations. Less manual work.
             </h2>
@@ -269,20 +250,11 @@ export default function InstagramSolution() {
                         alt={uc.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <span className="absolute top-3 left-3 bg-white/95 backdrop-blur text-[#046c4e] font-extrabold text-[11px] px-3 py-1 rounded-full shadow-2xs">
-                        {uc.category}
-                      </span>
                     </div>
                     <div className="p-6">
                       <h3 className="text-xl font-bold text-gray-900 mb-2">{uc.title}</h3>
-                      <p className="text-gray-600 text-sm leading-relaxed mb-4">{uc.desc}</p>
+                      <p className="text-gray-600 text-sm leading-relaxed">{uc.desc}</p>
                     </div>
-                  </div>
-                  <div className="px-6 pb-6 pt-0 flex items-center justify-between border-t border-gray-100 pt-4">
-                    <span className="text-xs font-bold text-gray-500">Proven Metric</span>
-                    <span className="text-xs font-extrabold text-[#046c4e] bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">
-                      {uc.stat}
-                    </span>
                   </div>
                 </div>
               ))}
@@ -298,20 +270,11 @@ export default function InstagramSolution() {
                       alt={uc.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <span className="absolute top-3 left-3 bg-white/95 backdrop-blur text-[#046c4e] font-extrabold text-[11px] px-3 py-1 rounded-full shadow-2xs">
-                      {uc.category}
-                    </span>
                   </div>
                   <div className="p-6 md:w-7/12 flex flex-col justify-between">
                     <div>
                       <h3 className="text-xl font-bold text-gray-900 mb-2">{uc.title}</h3>
-                      <p className="text-gray-600 text-sm leading-relaxed mb-4">{uc.desc}</p>
-                    </div>
-                    <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-2">
-                      <span className="text-xs font-bold text-gray-500">Proven Metric</span>
-                      <span className="text-xs font-extrabold text-[#046c4e] bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">
-                        {uc.stat}
-                      </span>
+                      <p className="text-gray-600 text-sm leading-relaxed">{uc.desc}</p>
                     </div>
                   </div>
                 </div>
@@ -328,10 +291,6 @@ export default function InstagramSolution() {
           <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-emerald-300/20 rounded-full blur-3xl"></div>
 
           <div className="relative z-10 text-center max-w-3xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#046c4e] text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <FaInstagram className="w-4 h-4 text-pink-600" />
-              Fixvil Instagram Automation
-            </div>
 
             <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight leading-tight">
               Turn your Instagram engagement into opportunities

@@ -16,7 +16,7 @@ import {
   FiShield,
   FiTrendingUp,
 } from "react-icons/fi";
-import { FaWhatsapp, FaRobot, FaCheck } from "react-icons/fa";
+import { FaRobot, FaCheck } from "react-icons/fa";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -31,9 +31,6 @@ export default function WhatsAppSolution() {
       <section className="bg-gray-50/60 py-20 border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              WhatsApp Features
-            </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               Everything your WhatsApp conversations need.
             </h2>
@@ -134,9 +131,6 @@ export default function WhatsAppSolution() {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              Workflow Steps
-            </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               From message to conversion.
             </h2>
@@ -209,10 +203,6 @@ export default function WhatsAppSolution() {
           <div className="absolute bottom-0 left-0 -mb-12 -ml-12 w-96 h-96 bg-teal-300/10 rounded-full blur-3xl"></div>
 
           <div className="relative z-10 text-center max-w-3xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-900/80 border border-emerald-600/60 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
-              <FaWhatsapp className="w-4 h-4 text-emerald-400" />
-              Fixvil WhatsApp Automation
-            </div>
 
             <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
               Let WhatsApp handle the repetitive work.

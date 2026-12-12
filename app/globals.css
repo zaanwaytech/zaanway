@@ -4,6 +4,12 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
+@media (min-width: 64rem) {
+  html {
+    zoom: 0.9;
+  }
+}
+
 :root {
   color-scheme: light;
   supported-color-schemes: light;
@@ -98,4 +104,64 @@ button {
 
 .animate-marquee-left {
   animation: marquee-left 40s linear infinite;
+}
+
+html, body {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+.page-scrollbar {
+  --thumb-width: 7px;
+  position: fixed;
+  z-index: 60;
+  top: 50%;
+  right: clamp(4px, 1.2vw, 22px);
+  transform: translateY(-50%);
+  writing-mode: vertical-lr;
+  direction: ltr;
+  appearance: none;
+  width: 11px;
+  height: min(32dvh, 255px);
+  padding: 2px;
+  border-radius: 999px;
+  background: #d7d2c6;
+  box-shadow: 0 1px 5px #0002;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.page-scrollbar::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: min(6.4dvh, 51px);
+  border-radius: 999px;
+  background: #043d30;
+}
+
+.page-scrollbar::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: min(6.4dvh, 51px);
+  border: none;
+  border-radius: 999px;
+  background: #043d30;
+}
+
+@media (width < 64rem) {
+  .page-scrollbar {
+    --thumb-width: 4px;
+    width: 7px;
+    padding: 1.5px;
+    right: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

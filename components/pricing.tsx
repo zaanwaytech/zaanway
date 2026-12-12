@@ -8,7 +8,6 @@ import {
   FiChevronDown,
   FiChevronUp,
   FiHelpCircle,
-  FiZap,
   FiShield,
   FiStar,
   FiArrowRight,
@@ -271,9 +270,6 @@ export default function PricingComponent() {
       <section className="bg-gray-50/70 py-20 border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              Detailed Comparison
-            </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               What's included in every plan?
             </h2>
@@ -353,9 +349,7 @@ export default function PricingComponent() {
       <section className="py-20 bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/70 text-[#046c4e] text-xs font-bold uppercase tracking-wider mb-3">
-              Frequently Asked Questions
-            </div>
+            
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               Got questions? We have answers.
             </h2>
@@ -396,10 +390,6 @@ export default function PricingComponent() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="relative rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50 to-emerald-100/80 text-gray-900 p-8 sm:p-14 border border-emerald-200 shadow-xl overflow-hidden">
           <div className="relative z-10 text-center max-w-3xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#046c4e] text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <FiZap className="w-4 h-4 text-[#046c4e]" />
-              Fixvil Business Automation
-            </div>
 
             <h2 className="text-3xl sm:text-5xl font-black text-gray-900 tracking-tight leading-tight">
               Ready to scale & automate your business?

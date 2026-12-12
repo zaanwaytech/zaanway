@@ -117,7 +117,11 @@ const HowItWorksSection = () => {
           </div>
 
           {/* Right Column - Desktop Curve */}
-          <div className="hidden lg:block lg:w-2/3 relative h-[500px] w-full">
+          {/* Align the last label's right edge using its 16rem width and 0.75rem node offset. */}
+          <div
+            className="hidden lg:block lg:w-2/3 relative h-[560px] w-full"
+            style={{ transform: "translateX(calc(10% - 15.25rem))" }}
+          >
             <svg className="absolute inset-0 w-full h-full pointer-events-none drop-shadow-md" viewBox="0 0 100 100" preserveAspectRatio="none">
               <defs>
                 <clipPath id="timelineClip">

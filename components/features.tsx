@@ -23,7 +23,7 @@ import { FaWhatsapp, FaInstagram } from "react-icons/fa";
 
 export default function Features() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [viewMode, setViewMode] = useState<"slider" | "grid">("grid");
+  const [viewMode, setViewMode] = useState<"slider" | "grid">("slider");
   const sliderRef = useRef<HTMLDivElement>(null);
 
   const showcaseFeatures = [
@@ -32,7 +32,6 @@ export default function Features() {
       title: "WhatsApp Broadcasts",
       tagline: "Targeted WhatsApp Broadcasts",
       description: "Send personalized high-converting promotional broadcasts, order updates, and newsletters with interactive CTA buttons directly on WhatsApp.",
-      stat: "98% Open Rate",
       icon: <FaWhatsapp className="w-5 h-5 text-emerald-600" />,
       image: "https://images.unsplash.com/photo-1614680376408-81e91ffe3db7?auto=format&fit=crop&w=800&q=80"
     },
@@ -41,7 +40,6 @@ export default function Features() {
       title: "Instagram Auto DM",
       tagline: "Comment-to-DM Triggers",
       description: "Turn post & reel engagement into instant revenue. Auto-send discount codes, direct product links, and booking pages the moment users comment.",
-      stat: "100% Instant DM",
       icon: <FaInstagram className="w-5 h-5 text-pink-600" />,
       image: "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?auto=format&fit=crop&w=800&q=80"
     },
@@ -50,7 +48,6 @@ export default function Features() {
       title: "Story Mention Bot",
       tagline: "Story Mention & Reaction Bot",
       description: "Automatically reply and send exclusive perks to users who mention your brand in their Instagram Stories, turning engagement into high-value conversations.",
-      stat: "Instant Gratification",
       icon: <FiHeart className="w-5 h-5 text-pink-600" />,
       image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80"
     },
@@ -59,7 +56,6 @@ export default function Features() {
       title: "AI Sales & Support Bot",
       tagline: "Smart Conversational AI",
       description: "Deploy 24/7 intelligent chatbots trained on your business FAQs, product catalog, and booking flows to answer questions and close leads instantly.",
-      stat: "94% Auto-Resolution",
       icon: <FiCpu className="w-5 h-5 text-indigo-600" />,
       image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80"
     },
@@ -449,22 +445,6 @@ export default function Features() {
                       {/* Subtle Frost & Vignette Overlay */}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 via-transparent to-transparent pointer-events-none"></div>
 
-                      {/* Top-Left Frosted Glass Icon Badge */}
-                      <div className="absolute top-2.5 left-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xl border border-white/95 flex items-center justify-center text-[#046c4e] shadow-sm group-hover:scale-110 group-hover:bg-emerald-50 transition-all duration-300">
-                        {feature.icon}
-                      </div>
-
-                      {/* Top-Right Frosted Glass Stat Badge */}
-                      <span className="absolute top-2.5 right-2.5 text-[10px] font-bold text-emerald-950 bg-white/90 backdrop-blur-xl px-2.5 py-1 rounded-full border border-white/95 shadow-sm group-hover:bg-emerald-50 group-hover:border-emerald-200/80 transition-all duration-300">
-                        {feature.stat}
-                      </span>
-                    </div>
-
-                    {/* Tagline Badge */}
-                    <div className="mb-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-white/85 backdrop-blur-md border border-white/90 px-2.5 py-0.5 rounded-full inline-block shadow-2xs group-hover:bg-emerald-100/70 group-hover:text-emerald-950 group-hover:border-emerald-200/80 transition-all duration-300">
-                        {feature.tagline}
-                      </span>
                     </div>
 
                     {/* Title */}
@@ -506,9 +486,6 @@ export default function Features() {
       <section className="py-16 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div className="text-center mb-10 sm:mb-12">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2 block">
-            Got Questions?
-          </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
             Frequently Asked Questions
           </h2>

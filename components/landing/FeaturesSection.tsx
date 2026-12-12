@@ -136,10 +136,6 @@ export default function FeaturesSection() {
       
       {/* 1. HEADER SECTION */}
       <div className="max-w-4xl mx-auto text-center mb-10">
-        <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-[11px] font-bold uppercase tracking-widest mb-6 transition-colors duration-300 ${activeTab === 'whatsapp' ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-pink-50 border-pink-100 text-pink-700'}`}>
-          COMPREHENSIVE {activeTab === "whatsapp" ? "WHATSAPP" : "INSTAGRAM"} API
-        </div>
-
         <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#1a202c] tracking-tight leading-tight mb-6">
           Smarter Conversations.<br />
           <span className={activeTab === 'whatsapp' ? "text-[#00a884]" : "text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500"}>Bigger Business.</span>

@@ -337,7 +337,7 @@ const HeroSection = () => {
           </div>
 
           {/* Right Content - Mockup */}
-          <div className="relative mt-12 lg:mt-0 w-full lg:col-span-7 lg:ml-4 xl:ml-8">
+          <div className="relative mt-12 lg:mt-0 w-full lg:col-span-7">
 
             {/* Phone Mockup (Mobile) */}
             <div className="lg:hidden relative w-full max-w-[290px] mx-auto mt-6">
