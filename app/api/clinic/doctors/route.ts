@@ -109,6 +109,7 @@ export async function PUT(req: NextRequest) {
         ...(specialty && { specialty: specialty.trim() }),
         ...(timings && { timings: timings.trim() }),
         ...(parsedSlots && { timeSlots: parsedSlots }),
+        ...(Array.isArray(body.availableDays) && { availableDays: body.availableDays }),
         ...(fee !== undefined && { fee: Number(fee) || 500 }),
       },
       { new: true }
