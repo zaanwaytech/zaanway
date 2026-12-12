@@ -237,11 +237,14 @@ async function loadCollectionRows(
       query.specialty = { $regex: new RegExp(String(dept), "i") };
     }
     const doctors = await Doctor.find(query).lean();
-    const dayInput = String(variables["booking.date"] || variables["selection.day"] || "").trim().toLowerCase();
-    const filteredDocs = dayInput
+    const rawDayInput = String(variables["booking.date"] || variables["selection.day"] || "").trim().toLowerCase();
+    const parsedWeekday = /^\d{4}-\d{2}-\d{2}$/.test(rawDayInput)
+      ? WEEKDAYS[new Date(`${rawDayInput}T00:00:00`).getDay()]
+      : rawDayInput;
+    const filteredDocs = parsedWeekday
       ? doctors.filter((d: any) => {
           if (!Array.isArray(d.availableDays) || d.availableDays.length === 0) return true;
-          return d.availableDays.some((day: string) => dayInput.includes(day.toLowerCase()) || day.toLowerCase().includes(dayInput));
+          return d.availableDays.some((day: string) => parsedWeekday.includes(day.toLowerCase()) || day.toLowerCase().includes(parsedWeekday));
         })
       : doctors;
     return filteredDocs.slice(0, 10).map((d: any) => ({
