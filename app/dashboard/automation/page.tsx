@@ -993,6 +993,7 @@ export default function AutomationPage() {
     setNewDocName(doc.name || "");
     setNewDocSpecialty(doc.specialty || "General Physician");
     setNewDocTimings(doc.timings || "11:00 AM - 03:00 PM");
+    setNewDocDays(Array.isArray(doc.availableDays) ? doc.availableDays : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
     setNewDocSlots(doc.timeSlots?.join(", ") || "11:30 AM, 12:30 PM, 01:30 PM");
     setNewDocFee(String(doc.fee || 500));
   };
