@@ -472,7 +472,7 @@ export default function AutomationPage() {
   const isTurf = catLower.includes("turf") || catLower.includes("sport") || catLower.includes("arena");
   const isClinic = catLower.includes("clinic") || catLower.includes("health") || catLower.includes("doctor") || catLower.includes("hospital");
   const isInstitution = catLower.includes("instit") || catLower.includes("edu") || catLower.includes("school") || catLower.includes("college") || catLower.includes("academy") || catLower.includes("coaching");
-  const isEcommerce = catLower.includes("ecom") || catLower.includes("shop") || catLower.includes("store") || catLower.includes("retail");
+  const isEcommerce = catLower.includes("ecom") || catLower.includes("shop") || catLower.includes("store") || catLower.includes("retail") || (!isTurf && !isClinic && !isInstitution && !catLower.includes("restaur") && !catLower.includes("cafe") && !catLower.includes("food") && !catLower.includes("bakery") && !catLower.includes("real") && !catLower.includes("prop") && !catLower.includes("estate"));
   const isRestaurant = catLower.includes("restaur") || catLower.includes("cafe") || catLower.includes("food") || catLower.includes("bakery");
   const isRealestate = catLower.includes("real") || catLower.includes("prop") || catLower.includes("estate");
   const isOther = !isTurf && !isClinic && !isInstitution && !isEcommerce && !isRestaurant && !isRealestate;
