@@ -6,6 +6,7 @@ export interface IDoctor extends Document {
   specialty: string;
   timings: string;
   timeSlots: string[];
+  availableDays?: string[];
   fee: number;
   isActive: boolean;
   createdAt: Date;

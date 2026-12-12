@@ -39,6 +39,25 @@ export interface FlowExecutionResult {
 /**
  * Interpolate {{variable.path}} placeholders using session variables.
  */
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+export function resolveCurrentWeekDate(dayInput: string): string {
+  const s = (dayInput || "").trim().toLowerCase();
+  const now = new Date();
+  if (!s || s === "today") return now.toISOString().split("T")[0];
+  if (s === "tomorrow") {
+    const t = new Date(now.getTime() + 86400000);
+    return t.toISOString().split("T")[0];
+  }
+  const targetIdx = WEEKDAYS.findIndex((d) => d.startsWith(s) || s.includes(d));
+  if (targetIdx !== -1) {
+    const diff = (targetIdx - now.getDay() + 7) % 7;
+    const target = new Date(now.getTime() + diff * 86400000);
+    return target.toISOString().split("T")[0];
+  }
+  return dayInput.trim();
+}
+
 export function interpolateVariables(template: string, variables: Record<string, any>): string {
   if (!template) return "";
   return template.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
@@ -218,7 +237,14 @@ async function loadCollectionRows(
       query.specialty = { $regex: new RegExp(String(dept), "i") };
     }
     const doctors = await Doctor.find(query).lean();
-    return doctors.slice(0, 10).map((d: any) => ({
+    const dayInput = String(variables["booking.date"] || variables["selection.day"] || "").trim().toLowerCase();
+    const filteredDocs = dayInput
+      ? doctors.filter((d: any) => {
+          if (!Array.isArray(d.availableDays) || d.availableDays.length === 0) return true;
+          return d.availableDays.some((day: string) => dayInput.includes(day.toLowerCase()) || day.toLowerCase().includes(dayInput));
+        })
+      : doctors;
+    return filteredDocs.slice(0, 10).map((d: any) => ({
       id: `col_${d._id}`,
       title: String(d.name || "Doctor").slice(0, 24),
       description: `${d.specialty || "Specialist"} · ${d.timings || ""} · ₹${d.fee || 0}`.trim().slice(0, 72),
@@ -243,7 +269,7 @@ async function loadCollectionRows(
     return available.slice(0, 10).map((s, idx) => ({
       id: `col_slot_${idx}_${s}`,
       title: s.slice(0, 24),
-      description: `Available · ${doc.name}`.slice(0, 72),
+      description: `Available (${dateStr}) · ${doc.name}`.slice(0, 72),
       meta: { item: s, slotTime: s }
     }));
   }
@@ -571,6 +597,8 @@ export async function executeFlowEngine(
       vars[currentStep.collectVariable] =
         currentStep.validation?.type === "number"
           ? parseNumericInput(incomingText)
+          : currentStep.collectVariable === "booking.date"
+          ? resolveCurrentWeekDate(incomingText)
           : incomingText.trim();
     }
     nextStepId = evaluateBranches(currentStep.branches, vars) || currentStep.defaultNextStepId;
