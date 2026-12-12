@@ -23,6 +23,7 @@ const DoctorSchema: Schema = new Schema(
       type: [String],
       default: ["09:30 AM", "10:30 AM", "11:30 AM", "12:30 PM"]
     },
+    availableDays: { type: [String], default: [] },
     fee: { type: Number, default: 500 },
     isActive: { type: Boolean, default: true, index: true }
   },
