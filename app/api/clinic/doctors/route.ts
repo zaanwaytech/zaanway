@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
       specialty: specialty?.trim() || "General Medicine",
       timings: timings?.trim() || "11:00 AM - 03:00 PM",
       timeSlots: parsedSlots,
+      availableDays: Array.isArray(body.availableDays) ? body.availableDays : [],
       fee: Number(fee) || 500,
       isActive: true
     });

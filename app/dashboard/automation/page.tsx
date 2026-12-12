@@ -114,6 +114,7 @@ interface DoctorItem {
   specialty: string;
   timings: string;
   timeSlots: string[];
+  availableDays?: string[];
   fee: number;
   isActive: boolean;
 }
@@ -333,6 +334,7 @@ export default function AutomationPage() {
   const [newDocName, setNewDocName] = useState("Dr. Sarah");
   const [newDocSpecialty, setNewDocSpecialty] = useState("General Physician");
   const [newDocTimings, setNewDocTimings] = useState("11:00 AM - 03:00 PM");
+  const [newDocDays, setNewDocDays] = useState<string[]>(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
   const [newDocSlots, setNewDocSlots] = useState("11:30 AM, 12:30 PM, 01:30 PM, 02:30 PM");
   const [newDocFee, setNewDocFee] = useState("500");
   const [addingDoctor, setAddingDoctor] = useState(false);
@@ -1019,6 +1021,7 @@ export default function AutomationPage() {
         name: newDocName.trim(),
         specialty: newDocSpecialty.trim() || "General Physician",
         timings: newDocTimings.trim() || "11:00 AM - 03:00 PM",
+        availableDays: newDocDays,
         timeSlots: newDocSlots.split(",").map((s) => s.trim()).filter(Boolean),
         fee: Number(newDocFee) || 500,
         isActive: true,
@@ -2277,6 +2280,29 @@ export default function AutomationPage() {
                         placeholder="500"
                         className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#009b5a]"
                       />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1.5">Available Days</label>
+                      <div className="flex flex-wrap gap-2">
+                        {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => {
+                          const checked = newDocDays.includes(day);
+                          return (
+                            <label key={day} className="inline-flex items-center gap-1 text-xs text-slate-700 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  setNewDocDays((prev) =>
+                                    e.target.checked ? [...prev, day] : prev.filter((d) => d !== day)
+                                  );
+                                }}
+                                className="rounded border-slate-300 text-[#009b5a] focus:ring-[#009b5a]"
+                              />
+                              {day.slice(0, 3)}
+                            </label>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2 pt-1">
