@@ -340,7 +340,7 @@ async function dispatchStepMessage(
   conversationId: string,
   variables: Record<string, any>
 ): Promise<{ replyType: FlowExecutionResult["replyType"]; replyText: string }> {
-  const text = interpolateVariables(step.messageText, variables);
+  const text = interpolateVariables(step.messageText, variables) || "Please select an option:";
   const ctx = { businessId, conversationId };
 
   if (step.messageType === "image" && step.mediaUrl) {
