@@ -1052,6 +1052,7 @@ export default function AutomationPage() {
       name: newDocName.trim(),
       specialty: newDocSpecialty.trim() || "General Physician",
       timings: newDocTimings.trim() || "11:00 AM - 03:00 PM",
+      availableDays: newDocDays,
       timeSlots: newDocSlots.split(",").map((s) => s.trim()).filter(Boolean),
       fee: Number(newDocFee) || 500,
       isActive: true,
