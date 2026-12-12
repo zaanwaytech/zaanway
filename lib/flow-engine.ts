@@ -11,6 +11,7 @@ import { Doctor } from "@/models/Doctor";
 import { Business } from "@/models/Business";
 import { ProductCategory } from "@/models/ProductCategory";
 import { Product } from "@/models/Product";
+import { Booking } from "@/models/Booking";
 import { FlowVersion } from "@/models/FlowVersion";
 import { DynamicCollection } from "@/models/DynamicCollection";
 import { DynamicCollectionItem } from "@/models/DynamicCollectionItem";
@@ -211,12 +212,39 @@ async function loadCollectionRows(
   }
 
   if (slug === "clinic_doctors") {
-    const doctors = await Doctor.find({ businessId: new mongoose.Types.ObjectId(businessId), isActive: true }).lean();
+    const query: any = { businessId: new mongoose.Types.ObjectId(businessId), isActive: true };
+    const dept = variables["selection.department"] || variables["selection.lastButton"];
+    if (dept) {
+      query.specialty = { $regex: new RegExp(String(dept), "i") };
+    }
+    const doctors = await Doctor.find(query).lean();
     return doctors.slice(0, 10).map((d: any) => ({
       id: `col_${d._id}`,
       title: String(d.name || "Doctor").slice(0, 24),
-      description: `${d.specialty || "Specialist"} · ₹${d.fee || 0}`.slice(0, 72),
+      description: `${d.specialty || "Specialist"} · ${d.timings || ""} · ₹${d.fee || 0}`.trim().slice(0, 72),
       meta: { item: d.name, price: d.fee, doctorId: d._id.toString() }
+    }));
+  }
+
+  if (slug === "clinic_doctor_slots") {
+    const docId = variables["selection.doctorId"];
+    if (!docId || !mongoose.isValidObjectId(String(docId))) return [];
+    const doc = await Doctor.findOne({ _id: docId, businessId: new mongoose.Types.ObjectId(businessId) }).lean() as any;
+    if (!doc) return [];
+    const dateStr = variables["booking.date"] || new Date().toISOString().split("T")[0];
+    const booked = await Booking.find({
+      businessId: new mongoose.Types.ObjectId(businessId),
+      bookingDate: dateStr,
+      status: "confirmed"
+    }).select("timeSlot").lean();
+    const bookedSet = new Set(booked.map((b: any) => String(b.timeSlot)));
+    const rawSlots: string[] = Array.isArray(doc.timeSlots) ? doc.timeSlots : [];
+    const available = rawSlots.filter((s) => !bookedSet.has(s));
+    return available.slice(0, 10).map((s, idx) => ({
+      id: `col_slot_${idx}_${s}`,
+      title: s.slice(0, 24),
+      description: `Available · ${doc.name}`.slice(0, 72),
+      meta: { item: s, slotTime: s }
     }));
   }
 
@@ -502,6 +530,7 @@ export async function executeFlowEngine(
         vars["selection.item"] = matchedRow.meta.item || matchedRow.title;
         vars["selection.price"] = matchedRow.meta.price;
         if (matchedRow.meta.slotId) vars["selection.slotId"] = matchedRow.meta.slotId;
+        if (matchedRow.meta.doctorId) vars["selection.doctorId"] = matchedRow.meta.doctorId;
         if (matchedRow.meta.categoryId) vars["selection.categoryId"] = matchedRow.meta.categoryId;
         if (matchedRow.meta.pitch) vars["selection.pitch"] = matchedRow.meta.pitch;
         if (matchedRow.meta.slotTime) vars["selection.slotTime"] = matchedRow.meta.slotTime;
