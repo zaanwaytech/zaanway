@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { getAuthenticatedTenant } from "@/lib/tenant";
 import { encryptToken } from "@/lib/encryption";
+import { syncAutomationsToPublishedFlow } from "@/lib/flow-migration";
 
 export async function GET(req: NextRequest) {
   try {
@@ -106,6 +107,7 @@ export async function POST(req: NextRequest) {
 
     business.markModified("automations");
     await business.save();
+    await syncAutomationsToPublishedFlow(business, tenant.userEmail || "dashboard");
 
     return NextResponse.json({
       success: true,

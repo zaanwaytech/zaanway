@@ -154,3 +154,29 @@ export async function ensureDefaultFlowForBusiness(business: any) {
 
   return { flow, version };
 }
+
+/**
+ * Re-syncs legacy business.automations changes (from /api/automations) into
+ * FlowDefinition + a newly published FlowVersion so the webhook immediately
+ * executes the updated flow instead of a stale FlowVersion.
+ */
+export async function syncAutomationsToPublishedFlow(business: any, publishedBy = "dashboard") {
+  const businessId = new mongoose.Types.ObjectId(business._id);
+  const existingFlow = await FlowDefinition.findOne({ businessId, isActive: true });
+  const nextVersionNumber = (existingFlow?.publishedVersionNumber || 0) + 1;
+
+  // Clear publishedVersionId temporarily so ensureDefaultFlowForBusiness rebuilds steps from business.automations
+  if (existingFlow) {
+    existingFlow.publishedVersionId = undefined;
+    existingFlow.draftSteps = [];
+    existingFlow.publishedVersionNumber = nextVersionNumber;
+    await existingFlow.save();
+  }
+
+  const { flow, version } = await ensureDefaultFlowForBusiness(business);
+  if (version.publishedBy !== publishedBy) {
+    version.publishedBy = publishedBy;
+    await version.save();
+  }
+  return { flow, version };
+}
