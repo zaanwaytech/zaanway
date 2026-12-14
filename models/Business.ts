@@ -86,7 +86,10 @@ const BusinessSchema: Schema = new Schema(
 );
 
 BusinessSchema.index({ ownerId: 1 });
-BusinessSchema.index({ phoneNumberId: 1 });
+BusinessSchema.index(
+  { phoneNumberId: 1 },
+  { unique: true, partialFilterExpression: { phoneNumberId: { $type: "string", $gt: "" } } }
+);
 BusinessSchema.index({ wabaId: 1 });
 BusinessSchema.index({ status: 1 });
 

@@ -7,6 +7,14 @@ import { sendWhatsAppText } from "@/lib/whatsapp";
 
 export async function GET(req: NextRequest) {
   try {
+    const cronSecret = process.env.CRON_SECRET?.trim() || "";
+    if (process.env.NODE_ENV === "production" && !cronSecret) {
+      console.error("[Cron Reminders] CRON_SECRET is not configured in production.");
+      return NextResponse.json({ success: false, error: "Server configuration error" }, { status: 500 });
+    }
+    if (cronSecret && req.headers.get("authorization") !== `Bearer ${cronSecret}`) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
 
     const now = new Date();

@@ -18,6 +18,14 @@ const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerSession(authOptions).catch(() => null);
+    if (!session?.user?.email) {
+      return NextResponse.json(
+        { success: false, error: "Authentication required to complete onboarding." },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
 
     let {
@@ -142,8 +150,24 @@ export async function POST(req: NextRequest) {
 
       if (tenant && tenant.businessId) {
         business = await Business.findById(tenant.businessId);
-      } else if (cleanPhone) {
-        business = await Business.findOne({ phone: cleanPhone });
+      }
+
+      if (phoneNumberId) {
+        const conflictQuery: Record<string, any> = { phoneNumberId: String(phoneNumberId) };
+        if (business?._id) {
+          conflictQuery._id = { $ne: business._id };
+        }
+        const existingMapped = await Business.findOne(conflictQuery).select("_id name").lean();
+        if (existingMapped) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                "This WhatsApp Phone Number ID is already connected to another Fixvil business. One Phone Number ID cannot be mapped to two independent businesses simultaneously."
+            },
+            { status: 409 }
+          );
+        }
       }
 
       if (business) {
@@ -289,6 +313,16 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error: any) {
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "This WhatsApp Phone Number ID is already connected to another Fixvil business. One Phone Number ID cannot be mapped to two independent businesses simultaneously."
+        },
+        { status: 409 }
+      );
+    }
     console.error("Onboarding API error:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 const PHONE_ID = "1390548524140017";
@@ -18,6 +19,13 @@ export async function POST(req: NextRequest) {
 
 async function handleFix(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+    if (tenant.role !== "admin") {
+      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    }
     await connectDB();
     const results: Record<string, any> = {
       timestamp: new Date().toISOString()

@@ -14,7 +14,7 @@ const UserSchema: Schema = new Schema(
   {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String, required: false, default: "" },
     role: { type: String, enum: ["admin", "client"], default: "client" },
     businessId: { type: Schema.Types.ObjectId, ref: "Business" },
   },

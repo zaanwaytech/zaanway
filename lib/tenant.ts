@@ -71,57 +71,9 @@ export async function getAuthenticatedTenant(
     }
   }
 
-  // 2. Fallback to active registered business if in onboarding/single-session cookie context
-  if (req) {
-    const registeredCookie = req.cookies.get("fixvil_registered")?.value;
-    const businessIdCookie = req.cookies.get("fixvil_business_id")?.value;
-
-    if (businessIdCookie && mongoose.isValidObjectId(businessIdCookie)) {
-      const business = await Business.findById(businessIdCookie);
-      if (business) {
-        return {
-          userId: business.ownerId ? business.ownerId.toString() : "cookie_user",
-          userEmail: sessionUser?.email || "client@fixvil.com",
-          role: "client",
-          business,
-          businessId: business._id as mongoose.Types.ObjectId
-        };
-      }
-    }
-
-    if (registeredCookie === "true") {
-      const phoneCookie = req.cookies.get("fixvil_phone")?.value;
-      if (phoneCookie) {
-        const business = await Business.findOne({ phone: phoneCookie.replace(/\D/g, "") });
-        if (business) {
-          return {
-            userId: business.ownerId ? business.ownerId.toString() : "registered_client",
-            userEmail: sessionUser?.email || "client@fixvil.com",
-            role: "client",
-            business,
-            businessId: business._id as mongoose.Types.ObjectId
-          };
-        }
-      }
-    }
-  }
-
-  // 3. Fallback: if session user has email, look for user's business
-  if (sessionUser?.email) {
-    const user = await User.findOne({ email: sessionUser.email.toLowerCase() });
-    if (user?.businessId) {
-      const business = await Business.findById(user.businessId);
-      if (business) {
-        return {
-          userId: user._id.toString(),
-          userEmail: user.email,
-          role: user.role || "client",
-          business,
-          businessId: business._id as mongoose.Types.ObjectId
-        };
-      }
-    }
-  }
+  // 2. Do NOT fall back to unauthenticated browser cookies (fixvil_business_id / fixvil_phone)
+  // as they can be forged or leak across user sessions.
+  void req;
 
   return null;
 }

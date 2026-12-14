@@ -163,19 +163,26 @@ export async function POST(req: NextRequest) {
 
     // 1. Validate X-Hub-Signature-256 if App Secret is configured
     const signature = req.headers.get("x-hub-signature-256");
-    if (META_APP_SECRET && signature) {
+    if (META_APP_SECRET) {
+      if (!signature) {
+        console.warn("⚠️ Missing X-Hub-Signature-256 header.");
+        return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+      }
       try {
         const expectedSignature = `sha256=${crypto
           .createHmac("sha256", META_APP_SECRET)
           .update(rawBody)
           .digest("hex")}`;
 
-        if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+        const sigBuf = Buffer.from(signature);
+        const expBuf = Buffer.from(expectedSignature);
+        if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
           console.warn("⚠️ Webhook signature mismatch! Possible spoofed request.");
           return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
         }
       } catch (sigErr: any) {
         console.warn("⚠️ Signature verification error:", sigErr.message);
+        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
       }
     }
 

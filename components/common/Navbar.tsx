@@ -139,7 +139,16 @@ const Navbar = () => {
           {session && (
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => signOut()}
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    localStorage.removeItem("fixvil_business_id");
+                    localStorage.removeItem("fixvil_category");
+                    localStorage.removeItem("fixvil_name");
+                    localStorage.removeItem("fixvil_phone");
+                    localStorage.removeItem("fixvil_registered");
+                  }
+                  signOut();
+                }}
                 className="text-xs text-gray-500 hover:text-red-600 font-medium px-1.5 py-1 transition-colors"
                 title="Log out"
               >

@@ -1,15 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
 
-    let business = await Business.findOne({ status: "active" });
-    if (!business) {
-      business = await Business.findOne();
-    }
+    const business = await Business.findById(tenant.businessId);
 
     if (!business) {
       return NextResponse.json({ success: false, error: "No active business found" }, { status: 404 });

@@ -78,11 +78,16 @@ const providers: any[] = [
           return null;
         }
 
-        // 2. Verify stored password
-        const [storedSalt, storedHash] = (user.passwordHash || "").split(":");
+        // 2. Verify stored password (reject OAuth-only accounts that have no passwordHash)
+        if (!user.passwordHash || !user.passwordHash.includes(":")) {
+          return null;
+        }
+        const [storedSalt, storedHash] = user.passwordHash.split(":");
         if (storedSalt && storedHash) {
           const computedHash = hashPassword(password, storedSalt);
-          if (computedHash === storedHash) {
+          const computedBuf = Buffer.from(computedHash, "hex");
+          const storedBuf = Buffer.from(storedHash, "hex");
+          if (computedBuf.length === storedBuf.length && crypto.timingSafeEqual(computedBuf, storedBuf)) {
             return {
               id: user._id.toString(),
               name: user.name,
@@ -91,18 +96,6 @@ const providers: any[] = [
               businessId: user.businessId?.toString()
             };
           }
-        } else if (password.length >= 6) {
-          // Legacy password update
-          const newSalt = crypto.randomBytes(16).toString("hex");
-          user.passwordHash = `${newSalt}:${hashPassword(password, newSalt)}`;
-          await user.save();
-          return {
-            id: user._id.toString(),
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            businessId: user.businessId?.toString()
-          };
         }
 
         return null;
@@ -147,8 +140,16 @@ export const authOptions: AuthOptions = {
             dbUser = await User.create({
               name: user.name || email.split("@")[0] || "Client",
               email,
+              passwordHash: "",
               role: "client",
             });
+          }
+          if (!dbUser.businessId) {
+            const ownedBiz = await Business.findOne({ ownerId: dbUser._id }).select("_id").lean();
+            if (ownedBiz) {
+              dbUser.businessId = (ownedBiz as { _id: any })._id;
+              await dbUser.save();
+            }
           }
           token.id = dbUser._id.toString();
           token.role = dbUser.role || "client";

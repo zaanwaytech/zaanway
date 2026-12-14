@@ -3,10 +3,18 @@ import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { Conversation } from "@/models/Conversation";
 import { Contact } from "@/models/Contact";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 
 export async function GET(req: NextRequest) {
+  const tenant = await getAuthenticatedTenant(req);
+  if (!tenant) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+  if (tenant.role !== "admin") {
+    return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+  }
   const diagnostics: Record<string, any> = {
     timestamp: new Date().toISOString(),
     environment: {

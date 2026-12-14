@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Doctor } from "@/models/Doctor";
-import { Business } from "@/models/Business";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
-    const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-    let doctors = await Doctor.find().sort({ createdAt: -1 }).lean();
+    let doctors = await Doctor.find({ businessId: tenant.businessId }).sort({ createdAt: -1 }).lean();
     if (doctors.length === 0) {
       doctors = await Doctor.create([
         {
-          businessId: business?._id,
+          businessId: tenant.businessId,
           name: "Dr. Sarah (Physician)",
           specialty: "General Medicine",
           timings: "09:00 AM - 01:00 PM",
@@ -20,7 +23,7 @@ export async function GET() {
           isActive: true
         },
         {
-          businessId: business?._id,
+          businessId: tenant.businessId,
           name: "Dr. Ahmed (Pediatrician)",
           specialty: "Child Specialist",
           timings: "02:00 PM - 06:00 PM",
@@ -29,7 +32,7 @@ export async function GET() {
           isActive: true
         },
         {
-          businessId: business?._id,
+          businessId: tenant.businessId,
           name: "Dr. Priya (Cardiologist)",
           specialty: "Heart & General",
           timings: "06:00 PM - 09:00 PM",
@@ -47,6 +50,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
     const body = await req.json();
     const { name, specialty, timings, timeSlots, fee } = body;
@@ -54,8 +61,6 @@ export async function POST(req: NextRequest) {
     if (!name || !name.trim()) {
       return NextResponse.json({ success: false, error: "Doctor name is required (e.g. Dr. Sarah)" }, { status: 400 });
     }
-
-    const business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
 
     let parsedSlots: string[] = [];
     if (Array.isArray(timeSlots)) {
@@ -68,7 +73,7 @@ export async function POST(req: NextRequest) {
     }
 
     const doctor = await Doctor.create({
-      businessId: business?._id,
+      businessId: tenant.businessId,
       name: name.trim(),
       specialty: specialty?.trim() || "General Medicine",
       timings: timings?.trim() || "11:00 AM - 03:00 PM",
@@ -86,6 +91,10 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
     const body = await req.json();
     const { id, _id, name, specialty, timings, timeSlots, fee } = body;
@@ -102,8 +111,8 @@ export async function PUT(req: NextRequest) {
       parsedSlots = timeSlots.split(",").map((s) => s.trim()).filter(Boolean);
     }
 
-    const updated = await Doctor.findByIdAndUpdate(
-      targetId,
+    const updated = await Doctor.findOneAndUpdate(
+      { _id: targetId, businessId: tenant.businessId },
       {
         ...(name && { name: name.trim() }),
         ...(specialty && { specialty: specialty.trim() }),
@@ -123,12 +132,16 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ success: false, error: "ID required" }, { status: 400 });
 
-    await Doctor.findByIdAndDelete(id);
+    await Doctor.findOneAndDelete({ _id: id, businessId: tenant.businessId });
     return NextResponse.json({ success: true, message: "Doctor deleted successfully" });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
