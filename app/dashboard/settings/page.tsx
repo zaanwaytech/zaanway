@@ -298,7 +298,7 @@ export default function SettingsPage() {
 
             {/* Actions */}
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-              {phoneNumberId ? (
+              {(phoneNumberId || phoneNumber || wabaId) ? (
                 <button
                   type="button"
                   onClick={handleDisconnect}
