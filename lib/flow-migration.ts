@@ -19,8 +19,38 @@ export async function ensureDefaultFlowForBusiness(business: any) {
     `Thanks for your message! Type 'hi' or 'menu' to view options.`;
 
   let steps: IFlowStep[] = [];
+  const flowChatOpts = business.automations?.flowChat?.initialOptions;
 
-  if (cat.includes("turf") || cat.includes("sport")) {
+  if (Array.isArray(flowChatOpts) && flowChatOpts.length > 0) {
+    const buttons = flowChatOpts.slice(0, 3).map((opt: any, idx: number) => ({
+      id: opt.id || `opt_${idx + 1}`,
+      label: String(opt.label || opt.title || `Option ${idx + 1}`).slice(0, 20),
+      nextStepId: `step_opt_${idx + 1}`
+    }));
+
+    steps.push({
+      id: "step_greeting",
+      name: "Greeting Menu",
+      enabled: true,
+      messageType: "buttons",
+      messageText: welcome,
+      buttons
+    });
+
+    flowChatOpts.slice(0, 3).forEach((opt: any, idx: number) => {
+      steps.push({
+        id: `step_opt_${idx + 1}`,
+        name: String(opt.label || opt.title || `Option ${idx + 1}`),
+        enabled: true,
+        messageType: "text",
+        messageText:
+          opt.replyText ||
+          opt.reply ||
+          opt.message ||
+          `You selected ${opt.label || opt.title || "this option"}.`
+      });
+    });
+  } else if (cat.includes("turf") || cat.includes("sport")) {
     steps = [
       {
         id: "step_greeting",
