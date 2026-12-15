@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import FlowBuilderPanel from "@/components/FlowBuilderPanel";
 import {
   Bot,
   Zap,
@@ -3446,7 +3445,7 @@ export default function AutomationPage() {
         ]}
       />
       <div className="mt-6">
-        <FlowBuilderPanel />
+
       </div>
     </div>
   );
