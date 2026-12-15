@@ -14,14 +14,14 @@ const PricingSection = () => {
     {
       name: "Starter",
       description: "Perfect for small businesses just getting started.",
-      priceMonthly: "899",
+      priceMonthly: "499",
       priceYearly: "719",
       features: [
         "One WhatsApp or Instagram",
         "2500+ free messages",
         "Basic Chatbots",
-        "Access to Dashboard",
-        "Access to Analytics",
+        "Dedicated Customer Dashboard",
+        "Full Analytics & Insights",
         "Client's Own WhatsApp Number",
         "24/7 Customer Support",
       ],

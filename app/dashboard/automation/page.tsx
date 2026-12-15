@@ -2933,39 +2933,7 @@ export default function AutomationPage() {
             </div>
           )}
 
-          {/* ========================================================================= */}
-          {/* + ADD ANOTHER SECTION BANNER (ALWAYS VISIBLE IN INDUSTRY TAB)             */}
-          {/* ========================================================================= */}
-          {activeConfigTab === "industry" && (
-            <div className="bg-gradient-to-r from-emerald-50/60 via-white to-emerald-50/40 p-5 rounded-2xl border-2 border-dashed border-[#009b5a]/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs animate-in fade-in">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#009b5a]/10 text-[#009b5a] flex items-center justify-center shrink-0">
-                  <FolderPlus className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-slate-900 text-sm">
-                    Want to add another section with custom labels?
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Create sections like Office Locations, Ground Rules, Bank Details, Campus Branches, or Helplines with your own title and labels.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddSectionModal(true)}
-                className="px-4 py-2.5 bg-[#009b5a] hover:bg-[#00854d] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 shrink-0"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>+ Add New Section</span>
-              </button>
-            </div>
-          )}
 
-          {/* ========================================================================= */}
-          {/* TAB CONTENT C: 3-SECTION CHATBOT FLOW (INITIAL / FLOW / CONFIRMATION)     */}
-          {/* ========================================================================= */}
-          {activeConfigTab === "messages" && <FlowBuilderPanel />}
 
           {/* ========================================================================= */}
           {/* TAB CONTENT D: LIVE BOT TEST & SIMULATOR                                  */}
