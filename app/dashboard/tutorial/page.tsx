@@ -99,10 +99,9 @@ const VIDEO_TUTORIALS: VideoTutorial[] = [
 export default function TutorialPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeVideo = VIDEO_TUTORIALS[activeIndex];
-  const ActiveIcon = activeVideo.icon;
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6 pb-16">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -129,9 +128,9 @@ export default function TutorialPage() {
 
       {/* Main Grid: Responsive Video Player + Numbered Video List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Responsive Video Player + Selected Video Details */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="w-full rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-slate-950">
+        {/* Left: Enlarged Responsive Video Player */}
+        <div className="lg:col-span-8">
+          <div className="w-full rounded-2xl overflow-hidden border border-slate-200 shadow-lg bg-slate-950">
             <div className="relative w-full aspect-video">
               <iframe
                 key={activeVideo.number}
@@ -143,47 +142,10 @@ export default function TutorialPage() {
               />
             </div>
           </div>
-
-          {/* Complete Information Below Video */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#eafaf1] text-[#009b5a] flex items-center justify-center font-black text-sm shrink-0">
-                {activeVideo.number}
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <ActiveIcon className="w-4 h-4 text-[#009b5a]" />
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    {activeVideo.title}
-                  </h2>
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {activeVideo.description}
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 space-y-2">
-              <p className="text-xs font-bold text-slate-800">
-                What you&apos;ll learn in this video:
-              </p>
-              <ul className="space-y-1.5">
-                {activeVideo.highlights.map((point, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-center gap-2 text-xs text-slate-600"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#009b5a] shrink-0" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
         </div>
 
-        {/* Right: Numbered Video Playlist */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 space-y-3">
+        {/* Right: Enlarged Numbered Video Playlist */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-sm font-extrabold text-slate-900">
               Tutorial Playlist ({VIDEO_TUTORIALS.length})
