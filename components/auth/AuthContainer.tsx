@@ -37,7 +37,7 @@ export default function AuthContainer({ initialMode }: AuthContainerProps) {
   return (
     <div className="fixed inset-0 bg-white overflow-y-auto flex items-center justify-center p-4 sm:p-6">
       {/* Elevated Popup Window Card */}
-      <div className="relative z-30 w-full max-w-[420px] bg-white rounded-3xl border border-emerald-100/90 shadow-[0_24px_60px_-12px_rgba(0,155,90,0.28)] ring-1 ring-emerald-500/15 p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95">
+      <div className="relative z-30 w-full max-w-[420px] min-h-[500px] sm:min-h-0 flex flex-col justify-center bg-white rounded-3xl border border-emerald-100/90 shadow-[0_24px_60px_-12px_rgba(0,155,90,0.28)] ring-1 ring-emerald-500/15 px-6 py-10 sm:p-8 space-y-7 sm:space-y-5 animate-in fade-in zoom-in-95">
         {/* Brand Logo Header */}
         <div className="flex justify-center pb-1">
           <Link href="/" className="inline-flex items-center group">
