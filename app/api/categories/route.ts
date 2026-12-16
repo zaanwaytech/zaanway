@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Category, BUILT_IN_CATEGORIES } from "@/models/Category";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 export async function GET() {
   try {
@@ -51,6 +52,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
     await connectDB();
     const body = await req.json();
 

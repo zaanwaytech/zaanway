@@ -2,14 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { registerPhoneNumberOnMeta, getWhatsAppCredentials } from "@/lib/whatsapp";
+import { getAuthenticatedTenant } from "@/lib/tenant";
 
 export async function POST(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     await connectDB();
     const body = await req.json().catch(() => ({}));
 
     const creds = await getWhatsAppCredentials({
-      phoneNumberId: body.phoneNumberId
+      businessId: tenant.businessId.toString()
     });
 
     const phoneId = body.phoneNumberId || creds.phoneNumberId;

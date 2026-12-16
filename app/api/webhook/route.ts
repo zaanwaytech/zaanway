@@ -20,6 +20,8 @@ import {
 import { executeEcommerceFlow } from "@/lib/ecommerce-flow";
 import { executeFlowEngine } from "@/lib/flow-engine";
 import { ProductCategory } from "@/models/ProductCategory";
+import { handleCoexistenceWebhookEvent } from "@/lib/coexistence-webhook";
+import { isOptOutMessage } from "@/lib/safety-gate";
 
 const VERIFY_TOKEN =
   process.env.META_WEBHOOK_VERIFY_TOKEN ||
@@ -196,10 +198,22 @@ export async function POST(req: NextRequest) {
     await connectDB();
 
     const entry = body?.entry?.[0];
+    const changeField = entry?.changes?.[0]?.field;
     const changes = entry?.changes?.[0]?.value;
     const incomingWabaId = entry?.id;
     const metadata = changes?.metadata;
     const incomingPhoneId = metadata?.phone_number_id;
+
+    // 1b. Handle WhatsApp Business App Coexistence events (echoes, history, contact sync)
+    const coexistenceResult = await handleCoexistenceWebhookEvent(
+      changeField,
+      changes,
+      incomingPhoneId,
+      incomingWabaId
+    );
+    if (coexistenceResult.handled) {
+      return NextResponse.json({ success: true, status: coexistenceResult.status });
+    }
 
     // 2. Handle Message Status Updates ('sent', 'delivered', 'read', 'failed')
     const statuses = changes?.statuses;
@@ -286,6 +300,27 @@ export async function POST(req: NextRequest) {
     if (!business) {
       console.warn(`⚠️ [Tenant Isolation] No registered business matched incoming phone_number_id '${incomingPhoneId}' or WABA '${incomingWabaId}'. Discarding event.`);
       return NextResponse.json({ success: true, message: "UNREGISTERED_PHONE_ID_IGNORED" });
+    }
+
+    // 6b. Immediate STOP / UNSUBSCRIBE opt-out handling before any automation executes
+    if (isOptOutMessage(incomingText)) {
+      await Contact.findOneAndUpdate(
+        { businessId: business._id, phone: from },
+        {
+          $setOnInsert: { businessId: business._id, phone: from, name: contactProfile?.profile?.name || from },
+          $set: {
+            optedOut: true,
+            optedOutAt: new Date(),
+            consentStatus: "opted_out",
+            consentSource: "whatsapp_inbound_stop",
+            consentTimestamp: new Date(),
+            lastMessageText: incomingText,
+            lastActive: new Date()
+          }
+        },
+        { upsert: true }
+      );
+      return NextResponse.json({ success: true, status: "CONTACT_OPTED_OUT" });
     }
 
     // Auto-heal phoneId and wabaId if verified

@@ -126,28 +126,19 @@ export default function DashboardLayout({
 
   useEffect(() => {
     async function verifyRegistration() {
-      // 1. Instant check from localStorage
-      const isLocalRegistered =
-        typeof window !== "undefined" && localStorage.getItem("fixvil_business_registered") === "true";
-      const localCat =
-        typeof window !== "undefined" ? localStorage.getItem("fixvil_business_category") : null;
-      const localName =
-        typeof window !== "undefined" ? localStorage.getItem("fixvil_business_name") : null;
-
       try {
         const res = await fetch("/api/dashboard/stats");
         if (res.ok) {
           const json = await res.json();
 
-          // If not registered in DB and no local registration, redirect to onboarding!
-          if (json.registered === false && !isLocalRegistered) {
+          if (json.registered === false) {
             router.replace("/onboarding");
             return;
           }
 
-          if (json.data || isLocalRegistered) {
-            const cat = json.data?.businessCategory || localCat || "turf";
-            const name = json.data?.businessName || localName || "My Business";
+          if (json.data) {
+            const cat = json.data.businessCategory || "turf";
+            const name = json.data.businessName || "My Business";
             setBusinessInfo({
               name,
               category: cat,
@@ -171,25 +162,7 @@ export default function DashboardLayout({
         console.error("Dashboard layout verify error:", e);
       }
 
-      if (isLocalRegistered) {
-        setBusinessInfo({
-          name: localName || "My Business",
-          category: localCat || "turf",
-          plan: "Starter Plan (₹899) Active"
-        });
-        const isCleared = typeof window !== "undefined" && localStorage.getItem("fixvil_notifications_cleared") === "true";
-        if (!isCleared) {
-          const notifs = generateNotifications(localCat || "turf", localName || "My Business");
-          setNotifications(notifs);
-        } else {
-          setNotifications([]);
-        }
-        setIsAuthorized(true);
-        setCheckingAuth(false);
-      } else {
-        // Redirect non-registered users directly to onboarding
-        router.replace("/onboarding");
-      }
+      router.replace("/onboarding");
     }
 
     verifyRegistration();

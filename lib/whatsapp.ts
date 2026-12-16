@@ -4,6 +4,23 @@ import { Message } from "@/models/Message";
 import { Conversation } from "@/models/Conversation";
 import { decryptToken } from "@/lib/encryption";
 import { checkAndReserveMessageQuota, releaseReservedMessageQuota } from "@/lib/quota";
+import { evaluateSafetyGate } from "@/lib/safety-gate";
+
+const RESTRICTION_ERROR_CODES = new Set([190, 368, 131031, 131026]);
+
+export async function tripCircuitBreakerOnMetaError(
+  businessId: string | undefined,
+  errorCode: number | undefined,
+  errorMessage: string
+) {
+  if (!businessId || !errorCode || !RESTRICTION_ERROR_CODES.has(errorCode)) return;
+  const status = errorCode === 190 ? "DISCONNECTED" : "RESTRICTED";
+  await Business.findByIdAndUpdate(businessId, {
+    sendingPaused: true,
+    accountHealthStatus: status,
+    sendingPauseReason: `Sending paused because Meta reported error ${errorCode}: ${errorMessage}`
+  }).catch(() => null);
+}
 
 const META_GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 const META_BASE_URL = `https://graph.facebook.com/${META_GRAPH_API_VERSION}`;
@@ -54,34 +71,26 @@ export async function getWhatsAppCredentials(
   }
 
   if (!business) {
-    business = await Business.findOne({
-      accessToken: { $exists: true, $ne: "" },
-      status: "active"
-    });
+    return {
+      accessToken: "",
+      phoneNumberId: "",
+      wabaId: "",
+      businessId: undefined
+    };
   }
 
-  if (!business) {
-    business = await Business.findOne({ accessToken: { $exists: true, $ne: "" } });
-  }
-
-  if (!business) {
-    business = (await Business.findOne({ status: "active" })) || (await Business.findOne());
-  }
-
-  let rawToken = business?.encryptedAccessToken
+  const rawToken = business.encryptedAccessToken
     ? decryptToken(business.encryptedAccessToken)
-    : business?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || "";
+    : business.accessToken || "";
 
-  const phoneNumberId =
-    business?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "1390548524140017";
-  const wabaId =
-    business?.wabaId || process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || "4474921252776291";
+  const phoneNumberId = business.phoneNumberId || "";
+  const wabaId = business.wabaId || "";
 
   return {
     accessToken: rawToken,
     phoneNumberId,
     wabaId,
-    businessId: business?._id?.toString()
+    businessId: business._id?.toString()
   };
 }
 
@@ -147,6 +156,18 @@ export async function sendWhatsAppText(
       success: false,
       error: "WhatsApp Cloud API credentials not configured"
     };
+  }
+
+  if (creds.businessId) {
+    const safety = await evaluateSafetyGate({
+      businessId: creds.businessId,
+      recipientPhone: recipient,
+      messageType: "text",
+      automationSource: "whatsapp_text"
+    });
+    if (!safety.allowed) {
+      return { success: false, error: safety.reason || "Blocked by WhatsApp Safety Gate" };
+    }
   }
 
   // Quota check and reservation for Starter ₹899 plan
@@ -259,6 +280,18 @@ export async function sendWhatsAppButtons(
   }
 
   if (creds.businessId) {
+    const safety = await evaluateSafetyGate({
+      businessId: creds.businessId,
+      recipientPhone: recipient,
+      messageType: "text",
+      automationSource: "whatsapp_text"
+    });
+    if (!safety.allowed) {
+      return { success: false, error: safety.reason || "Blocked by WhatsApp Safety Gate" };
+    }
+  }
+
+  if (creds.businessId) {
     const quota = await checkAndReserveMessageQuota(creds.businessId);
     if (!quota.allowed) {
       return {
@@ -359,6 +392,18 @@ export async function sendWhatsAppList(
       success: false,
       error: "WhatsApp Cloud API credentials not configured"
     };
+  }
+
+  if (creds.businessId) {
+    const safety = await evaluateSafetyGate({
+      businessId: creds.businessId,
+      recipientPhone: recipient,
+      messageType: "text",
+      automationSource: "whatsapp_text"
+    });
+    if (!safety.allowed) {
+      return { success: false, error: safety.reason || "Blocked by WhatsApp Safety Gate" };
+    }
   }
 
   if (creds.businessId) {
@@ -546,6 +591,18 @@ export async function sendWhatsAppImage(
   }
 
   if (creds.businessId) {
+    const safety = await evaluateSafetyGate({
+      businessId: creds.businessId,
+      recipientPhone: recipient,
+      messageType: "image",
+      automationSource: "whatsapp_image"
+    });
+    if (!safety.allowed) {
+      return { success: false, error: safety.reason || "Blocked by WhatsApp Safety Gate" };
+    }
+  }
+
+  if (creds.businessId) {
     const quota = await checkAndReserveMessageQuota(creds.businessId);
     if (!quota.allowed) {
       return {
@@ -635,6 +692,18 @@ export async function sendWhatsAppProductCarousel(
   const creds = options?.credentials || (await getWhatsAppCredentials({ businessId: options?.businessId }));
   if (!creds.accessToken || !creds.phoneNumberId) {
     return { success: false, error: "WhatsApp Cloud API credentials not configured" };
+  }
+
+  if (creds.businessId) {
+    const safety = await evaluateSafetyGate({
+      businessId: creds.businessId,
+      recipientPhone: recipient,
+      messageType: "carousel",
+      automationSource: "whatsapp_carousel"
+    });
+    if (!safety.allowed) {
+      return { success: false, error: safety.reason || "Blocked by WhatsApp Safety Gate" };
+    }
   }
 
   const validHttpsCards = cards.filter((c) => c.imageUrl?.startsWith("https://")).slice(0, 10);

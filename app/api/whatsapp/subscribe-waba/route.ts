@@ -2,20 +2,33 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { Business } from "@/models/Business";
 import { subscribeWabaToApp, getWhatsAppCredentials } from "@/lib/whatsapp";
+import { getAuthenticatedTenant } from "@/lib/tenant";
+import { encryptToken } from "@/lib/encryption";
 
 export async function POST(req: NextRequest) {
   try {
+    const tenant = await getAuthenticatedTenant(req);
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
     await connectDB();
     const body = await req.json().catch(() => ({}));
 
     const creds = await getWhatsAppCredentials({
-      wabaId: body.wabaId,
-      phoneNumberId: body.phoneNumberId
+      businessId: tenant.businessId.toString()
     });
 
-    const wabaId = body.wabaId || creds.wabaId || "4474921252776291";
-    const phoneId = body.phoneNumberId || creds.phoneNumberId || "1390548524140017";
+    const wabaId = body.wabaId || creds.wabaId;
+    const phoneId = body.phoneNumberId || creds.phoneNumberId;
     const token = body.accessToken || creds.accessToken;
+
+    if (!wabaId) {
+      return NextResponse.json(
+        { success: false, error: "WABA ID is required." },
+        { status: 400 }
+      );
+    }
 
     if (!token) {
       return NextResponse.json(
@@ -29,16 +42,15 @@ export async function POST(req: NextRequest) {
 
     const subResult = await subscribeWabaToApp(wabaId, token);
 
-    // Save validated credentials to DB
-    if (creds.businessId) {
-      await Business.findByIdAndUpdate(creds.businessId, {
-        accessToken: token,
-        wabaId,
-        phoneNumberId: phoneId,
-        automationActive: true,
-        status: "active"
-      });
-    }
+    // Save validated credentials to DB scoped to authenticated tenant
+    await Business.findByIdAndUpdate(tenant.businessId, {
+      accessToken: token,
+      encryptedAccessToken: encryptToken(token),
+      wabaId,
+      ...(phoneId ? { phoneNumberId: phoneId } : {}),
+      automationActive: true,
+      status: "active"
+    });
 
     if (subResult.success) {
       return NextResponse.json({

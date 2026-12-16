@@ -96,7 +96,11 @@ export async function GET(req: NextRequest) {
         wabaId: business.wabaId || "",
         displayName: business.name,
         verifiedName: business.name,
-        qualityRating: "GREEN",
+        qualityRating: business.qualityRating || "UNKNOWN",
+        accountHealthStatus: business.accountHealthStatus || "UNKNOWN",
+        sendingPaused: Boolean(business.sendingPaused),
+        sendingPauseReason: business.sendingPauseReason || "",
+        blockedMessagesCount: business.blockedMessagesCount || 0,
         codeVerificationStatus: isConnected ? "VERIFIED" : "NOT_VERIFIED",
         status: isConnected ? "CONNECTED" : "DISCONNECTED"
       },

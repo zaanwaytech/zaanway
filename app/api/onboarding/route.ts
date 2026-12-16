@@ -12,8 +12,8 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { encryptToken } from "@/lib/encryption";
 
-const META_APP_ID = process.env.META_APP_ID || "1020860290572585";
-const META_APP_SECRET = process.env.META_APP_SECRET || "fcab3bf6e2f6e7f2410d32300352487d";
+const META_APP_ID = process.env.META_APP_ID || "";
+const META_APP_SECRET = process.env.META_APP_SECRET || "";
 const META_API_VERSION = process.env.META_GRAPH_API_VERSION || "v23.0";
 
 export async function POST(req: NextRequest) {
@@ -40,8 +40,14 @@ export async function POST(req: NextRequest) {
       pin,
       plan,
       maxContacts,
-      maxFreeMessages
+      maxFreeMessages,
+      connectionType
     } = body;
+
+    const resolvedConnectionType: "STANDARD_CLOUD_API" | "WHATSAPP_BUSINESS_APP_COEXISTENCE" =
+      connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+        ? "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+        : "STANDARD_CLOUD_API";
 
     // 1. If Meta OAuth code returned from Embedded Signup, exchange it for permanent token
     if (metaCode && !accessToken) {
@@ -93,20 +99,45 @@ export async function POST(req: NextRequest) {
     // 3. Keep client-provided credentials clean without leaking developer env credentials
     const cleanPhone = (phoneNumber || "").replace(/\D/g, "");
 
-    // 4. AUTOMATIC META REGISTRATION & WEBHOOK SUBSCRIPTION FOR THE NEW NUMBER
+    // 4. AUTOMATIC META REGISTRATION & WEBHOOK SUBSCRIPTION
+    let webhookSubscriptionStatus: "pending" | "subscribed" | "failed" = "pending";
     if (phoneNumberId && accessToken) {
-      console.log(`📡 Registering Phone ID ${phoneNumberId} on Meta Cloud API...`);
       try {
-        const regResult = await registerPhoneNumberOnMeta(phoneNumberId, accessToken, pin || "123456");
-        console.log("Meta Phone Registration Status:", regResult);
+        if (resolvedConnectionType === "STANDARD_CLOUD_API") {
+          console.log(`📡 Registering Phone ID ${phoneNumberId} on Meta Cloud API...`);
+          const regResult = await registerPhoneNumberOnMeta(phoneNumberId, accessToken, pin || "123456");
+          console.log("Meta Phone Registration Status:", regResult);
+        } else {
+          console.log(`📡 Coexistence mode: skipping /register for Phone ID ${phoneNumberId} (already active on WhatsApp Business App).`);
+        }
 
         if (wabaId) {
           console.log(`📡 Subscribing WABA ${wabaId} to App Webhooks...`);
           const subResult = await subscribeWabaToApp(wabaId, accessToken);
+          webhookSubscriptionStatus = subResult.success ? "subscribed" : "failed";
           console.log("Meta WABA Webhook Subscription Status:", subResult);
         }
+
+        if (resolvedConnectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE") {
+          // Best-effort trigger for Coexistence history & contact sync (within 24h window)
+          for (const syncType of ["history", "smb_app_state_sync"] as const) {
+            fetch(`https://graph.facebook.com/${META_API_VERSION}/${phoneNumberId}/smb_app_data`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                messaging_product: "whatsapp",
+                sync_type: syncType
+              })
+            }).catch((syncErr) =>
+              console.warn(`⚠️ Coexistence ${syncType} sync trigger warning:`, syncErr?.message || syncErr)
+            );
+          }
+        }
       } catch (metaErr) {
-        console.warn("Meta registration warning:", metaErr);
+        console.warn("Meta registration/subscription warning:", metaErr);
       }
     }
 
@@ -186,6 +217,18 @@ export async function POST(req: NextRequest) {
         business.maxContacts = maxContacts || 2000;
         business.maxFreeMessages = maxFreeMessages || 2500;
         business.automationActive = true;
+        const hasVerifiedWhatsApp = Boolean(phoneNumberId && accessToken);
+        business.connectionType = resolvedConnectionType;
+        business.onboardingStatus = hasVerifiedWhatsApp ? "completed" : "pending";
+        business.coexistenceStatus =
+          resolvedConnectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+            ? hasVerifiedWhatsApp
+              ? "active"
+              : "pending"
+            : "not_applicable";
+        business.webhookSubscriptionStatus = webhookSubscriptionStatus;
+        business.connectedAt = business.connectedAt || new Date();
+        business.lastVerifiedAt = new Date();
       } else {
         business = new Business({
           name: selectedName,
@@ -201,7 +244,18 @@ export async function POST(req: NextRequest) {
           plan: plan || "Starter (₹899)",
           maxContacts: maxContacts || 2000,
           maxFreeMessages: maxFreeMessages || 2500,
-          automationActive: true
+          automationActive: true,
+          connectionType: resolvedConnectionType,
+          onboardingStatus: Boolean(phoneNumberId && accessToken) ? "completed" : "pending",
+          coexistenceStatus:
+            resolvedConnectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+              ? Boolean(phoneNumberId && accessToken)
+                ? "active"
+                : "pending"
+              : "not_applicable",
+          webhookSubscriptionStatus,
+          connectedAt: new Date(),
+          lastVerifiedAt: new Date()
         });
       }
 

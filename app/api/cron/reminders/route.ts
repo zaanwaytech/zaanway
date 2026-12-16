@@ -32,12 +32,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, message: "No pending reminders found", count: 0 });
     }
 
-    const business =
-      (await Business.findOne({ status: "active" })) || (await Business.findOne());
-
     let sentCount = 0;
 
     for (const booking of pendingReminders) {
+      const business = booking.businessId
+        ? await Business.findById(booking.businessId).lean() as any
+        : null;
+      if (!business) continue;
+
       const reminderText =
         `⏰ *Friendly Reminder: Your Turf Match is in 30 Minutes!*\n\n` +
         `🏟️ *Pitch:* ${booking.pitchName || "Main Pitch"}\n` +
@@ -46,7 +48,10 @@ export async function GET(req: NextRequest) {
         `📍 *Venue:* ${business?.settings?.address || "Fixvil Sports Arena"}\n\n` +
         `Please arrive 10-15 minutes before your slot to warm up. Have a great game! ⚽🔥`;
 
-      const conv = await Conversation.findOne({ customerPhone: booking.customerPhone });
+      const conv = await Conversation.findOne({
+        businessId: booking.businessId,
+        customerPhone: booking.customerPhone
+      });
 
       await sendWhatsAppText(booking.customerPhone, reminderText, {
         businessId: booking.businessId?.toString() || business?._id?.toString(),

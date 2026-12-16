@@ -56,6 +56,7 @@ export default function OnboardingForm() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [connectMethod, setConnectMethod] = useState<"embedded" | "direct">("embedded");
+  const [connectionType, setConnectionType] = useState<"STANDARD_CLOUD_API" | "WHATSAPP_BUSINESS_APP_COEXISTENCE">("WHATSAPP_BUSINESS_APP_COEXISTENCE");
   const [statusMessage, setStatusMessage] = useState("");
   const [isHttps, setIsHttps] = useState(true);
 
@@ -86,6 +87,7 @@ export default function OnboardingForm() {
 
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
   const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1180550357661172";
+  const META_COEXISTENCE_CONFIG_ID = process.env.NEXT_PUBLIC_META_COEXISTENCE_CONFIG_ID || META_CONFIG_ID;
 
   const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
 
@@ -124,9 +126,25 @@ export default function OnboardingForm() {
 
           console.log("📡 [Meta Message Event]", raw);
 
+          if (raw.event === "CANCEL") {
+            setIsSubmitting(false);
+            setStatusMessage("WhatsApp connection was cancelled. Your existing WhatsApp account was not modified.");
+            return;
+          }
+
+          if (raw.event === "ERROR") {
+            setIsSubmitting(false);
+            setStatusMessage(
+              raw.data?.error_message ||
+                "Meta reported an error during WhatsApp onboarding. Your existing WhatsApp account remains unchanged."
+            );
+            return;
+          }
+
           const isEmbeddedSignup =
             raw.type === "WA_EMBEDDED_SIGNUP" ||
             raw.event === "FINISH" ||
+            raw.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING" ||
             raw.event === "SUBMIT" ||
             raw.type === "wa_embedded_signup" ||
             (raw.data && (raw.data.phone_number_id || raw.data.waba_id));
@@ -171,6 +189,8 @@ export default function OnboardingForm() {
 
     // Case 1: Running on HTTPS (Production)
     if (isCurrentHttps && typeof window !== "undefined" && (window as any).FB) {
+      const isCoexistence = connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE";
+      const activeConfigId = isCoexistence ? META_COEXISTENCE_CONFIG_ID : META_CONFIG_ID;
       try {
         (window as any).FB.login(
           function (response: any) {
@@ -179,21 +199,29 @@ export default function OnboardingForm() {
               const code = response.authResponse.code;
               completeOnboarding({
                 metaCode: code,
-                accessToken: response.authResponse.accessToken
+                accessToken: response.authResponse.accessToken,
+                connectionType
               });
             } else {
-              completeOnboarding({ fallback: true });
+              setIsSubmitting(false);
+              setStatusMessage("Meta signup was closed before completion. No changes were made to your WhatsApp account.");
             }
           },
           {
-            config_id: META_CONFIG_ID,
+            config_id: activeConfigId,
             response_type: "code",
             override_default_response_type: true,
-            extras: {
-              setup: {},
-              featureType: "",
-              sessionInfoVersion: "2"
-            }
+            extras: isCoexistence
+              ? {
+                  setup: {},
+                  featureType: "whatsapp_business_app_onboarding",
+                  sessionInfoVersion: "3"
+                }
+              : {
+                  setup: {},
+                  featureType: "",
+                  sessionInfoVersion: "2"
+                }
           }
         );
         return;
@@ -202,7 +230,10 @@ export default function OnboardingForm() {
       }
     }
 
-    completeOnboarding({ devBypass: true });
+    setIsSubmitting(false);
+    setStatusMessage(
+      "Meta WhatsApp Connect requires HTTPS and the Facebook SDK to load. Please open Fixvil over HTTPS and allow Facebook scripts."
+    );
   };
 
   const completeOnboarding = async (metaPayload: any = {}) => {
@@ -381,6 +412,35 @@ export default function OnboardingForm() {
                 </div>
 
                 <div className="flex justify-end pt-4">
+                  {connectMethod === "embedded" && (
+                    <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("WHATSAPP_BUSINESS_APP_COEXISTENCE")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">Existing WhatsApp Business App</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Keep using your phone app + Fixvil (Coexistence)</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("STANDARD_CLOUD_API")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "STANDARD_CLOUD_API"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">New Dedicated API Number</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Standard WhatsApp Cloud API</div>
+                      </button>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleNext}
@@ -516,6 +576,35 @@ export default function OnboardingForm() {
                     </div>
                   )}
 
+                  {connectMethod === "embedded" && (
+                    <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("WHATSAPP_BUSINESS_APP_COEXISTENCE")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">Existing WhatsApp Business App</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Keep using your phone app + Fixvil (Coexistence)</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("STANDARD_CLOUD_API")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "STANDARD_CLOUD_API"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">New Dedicated API Number</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Standard WhatsApp Cloud API</div>
+                      </button>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     disabled={isSubmitting}
@@ -539,6 +628,35 @@ export default function OnboardingForm() {
                 </div>
 
                 <div className="flex justify-between items-center pt-2">
+                  {connectMethod === "embedded" && (
+                    <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("WHATSAPP_BUSINESS_APP_COEXISTENCE")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">Existing WhatsApp Business App</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Keep using your phone app + Fixvil (Coexistence)</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("STANDARD_CLOUD_API")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "STANDARD_CLOUD_API"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">New Dedicated API Number</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Standard WhatsApp Cloud API</div>
+                      </button>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     onClick={handleBack}
@@ -546,6 +664,35 @@ export default function OnboardingForm() {
                   >
                     <FiArrowLeft /> Back
                   </button>
+
+                  {connectMethod === "embedded" && (
+                    <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("WHATSAPP_BUSINESS_APP_COEXISTENCE")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">Existing WhatsApp Business App</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Keep using your phone app + Fixvil (Coexistence)</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConnectionType("STANDARD_CLOUD_API")}
+                        className={`p-3 rounded-xl border text-xs transition-all ${
+                          connectionType === "STANDARD_CLOUD_API"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="font-bold">New Dedicated API Number</div>
+                        <div className="text-[11px] opacity-80 mt-0.5">Standard WhatsApp Cloud API</div>
+                      </button>
+                    </div>
+                  )}
 
                   <button
                     type="button"

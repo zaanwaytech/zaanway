@@ -38,43 +38,6 @@ const providers: any[] = [
         let user = await User.findOne({ email });
 
         if (!user) {
-          // If dedicated test account jilu@gmail.com / jilu123
-          const isJilu = email === "jilu@gmail.com" && password === "jilu123";
-          if (isJilu || password.length >= 6) {
-            const salt = crypto.randomBytes(16).toString("hex");
-            const passwordHash = `${salt}:${hashPassword(password, salt)}`;
-            const userName = email.split("@")[0] || "Client";
-            const capitalized = userName.charAt(0).toUpperCase() + userName.slice(1);
-
-            // Auto-provision tenant Business for new user
-            const newBusiness = await Business.create({
-              name: `${capitalized}'s Business`,
-              category: "clinic",
-              status: "active",
-              plan: "Starter (₹899)",
-              maxFreeMessages: 2500,
-              messagesSentCount: 0
-            });
-
-            user = await User.create({
-              name: capitalized,
-              email,
-              passwordHash,
-              role: "client",
-              businessId: newBusiness._id
-            });
-
-            newBusiness.ownerId = user._id;
-            await newBusiness.save();
-
-            return {
-              id: user._id.toString(),
-              name: user.name,
-              email: user.email,
-              role: user.role,
-              businessId: newBusiness._id.toString()
-            };
-          }
           return null;
         }
 
@@ -173,7 +136,7 @@ export const authOptions: AuthOptions = {
       return session;
     }
   },
-  secret: process.env.NEXTAUTH_SECRET || "fixvil_secret_key_987654321_nextauth",
+  secret: process.env.NEXTAUTH_SECRET,
 };
 
 const nextAuthFn: any = (NextAuth as any)?.default || NextAuth;
