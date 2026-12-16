@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FiCheck } from "react-icons/fi";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,7 @@ const PricingSection = () => {
   const [isYearly, setIsYearly] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
-
-  const plans = [
+  const [plans, setPlans] = useState([
     {
       name: "Starter",
       description: "Perfect for small businesses just getting started.",
@@ -79,7 +78,18 @@ const PricingSection = () => {
       buttonText: "Contact Sales",
       popular: false,
     }
-  ];
+  ]);
+
+  useEffect(() => {
+    fetch("/api/admin/config")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.data?.pricingPlans?.length) {
+          setPlans(json.data.pricingPlans);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <section id="pricing" className="py-24 bg-[#FAFAFA] relative overflow-hidden font-sans">

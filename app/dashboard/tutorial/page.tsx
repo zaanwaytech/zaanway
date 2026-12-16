@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   PlayCircle,
@@ -98,7 +98,26 @@ const VIDEO_TUTORIALS: VideoTutorial[] = [
 
 export default function TutorialPage() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const activeVideo = VIDEO_TUTORIALS[activeIndex];
+  const [tutorials, setTutorials] = useState<VideoTutorial[]>(VIDEO_TUTORIALS);
+
+  useEffect(() => {
+    fetch("/api/admin/config")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.data?.tutorials?.length) {
+          const icons = [LayoutDashboard, Smartphone, ShoppingBag, Bot, MessageSquare];
+          setTutorials(
+            json.data.tutorials.map((t: any, idx: number) => ({
+              ...t,
+              icon: icons[idx % icons.length],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const activeVideo = tutorials[activeIndex] || tutorials[0];
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-16">
@@ -148,7 +167,7 @@ export default function TutorialPage() {
         <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-sm font-extrabold text-slate-900">
-              Tutorial Playlist ({VIDEO_TUTORIALS.length})
+              Tutorial Playlist ({tutorials.length})
             </h3>
             <span className="text-[11px] font-semibold text-slate-400">
               Click to play
@@ -156,7 +175,7 @@ export default function TutorialPage() {
           </div>
 
           <div className="space-y-2">
-            {VIDEO_TUTORIALS.map((vid, idx) => {
+            {tutorials.map((vid, idx) => {
               const isActive = idx === activeIndex;
               return (
                 <button
