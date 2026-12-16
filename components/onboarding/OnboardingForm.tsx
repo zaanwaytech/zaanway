@@ -89,6 +89,38 @@ export default function OnboardingForm() {
     loadCategories();
   }, []);
 
+  // Handle Meta OAuth redirect callback on mobile (?code=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (!code || completingRef.current) return;
+
+    let restoredConnectionType = connectionTypeRef.current;
+    try {
+      const saved = sessionStorage.getItem("fixvil_pending_onboarding");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.formData) {
+          setFormData((prev) => ({ ...prev, ...parsed.formData }));
+        }
+        if (parsed.connectionType) {
+          restoredConnectionType = parsed.connectionType;
+          setConnectionType(parsed.connectionType);
+          connectionTypeRef.current = parsed.connectionType;
+        }
+        sessionStorage.removeItem("fixvil_pending_onboarding");
+      }
+    } catch {}
+
+    setStep(2);
+    window.history.replaceState({}, "", window.location.pathname);
+    completeOnboarding({
+      metaCode: code,
+      connectionType: restoredConnectionType
+    });
+  }, []);
+
   const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID || "1020860290572585";
   const META_CONFIG_ID = process.env.NEXT_PUBLIC_META_CONFIG_ID || "1180550357661172";
   const META_COEXISTENCE_CONFIG_ID = process.env.NEXT_PUBLIC_META_COEXISTENCE_CONFIG_ID || META_CONFIG_ID;
@@ -271,6 +303,43 @@ export default function OnboardingForm() {
     };
 
     // Case 1: Running on HTTPS (Production)
+    if (isCurrentHttps && typeof window !== "undefined") {
+      const isCoexistence = connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE";
+      const activeConfigId = isCoexistence ? META_COEXISTENCE_CONFIG_ID : META_CONFIG_ID;
+      const extras = isCoexistence
+        ? {
+            setup: {},
+            featureType: "whatsapp_business_app_onboarding",
+            sessionInfoVersion: "3"
+          }
+        : {
+            setup: {},
+            featureType: "",
+            sessionInfoVersion: "2"
+          };
+
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      if (isMobile) {
+        try {
+          sessionStorage.setItem(
+            "fixvil_pending_onboarding",
+            JSON.stringify({ formData, connectionType })
+          );
+        } catch {}
+        const redirectUri = `${window.location.origin}/onboarding`;
+        const oauthUrl =
+          `https://www.facebook.com/v23.0/dialog/oauth` +
+          `?client_id=${encodeURIComponent(META_APP_ID)}` +
+          `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+          `&config_id=${encodeURIComponent(activeConfigId)}` +
+          `&response_type=code` +
+          `&override_default_response_type=true` +
+          `&extras=${encodeURIComponent(JSON.stringify(extras))}`;
+        window.location.href = oauthUrl;
+        return;
+      }
+    }
+
     if (isCurrentHttps && typeof window !== "undefined" && (window as any).FB) {
       const isCoexistence = connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE";
       const activeConfigId = isCoexistence ? META_COEXISTENCE_CONFIG_ID : META_CONFIG_ID;
