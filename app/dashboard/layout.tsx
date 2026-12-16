@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import LogoLink from "@/components/common/LogoLink";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -222,11 +223,9 @@ export default function DashboardLayout({
   if (checkingAuth) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50 font-sans select-none">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-extrabold text-xl animate-pulse mb-3 shadow-sm">
-          FV
+        <div className="animate-pulse flex flex-col items-center">
+          <LogoLink className="w-40 sm:w-48 pointer-events-none" />
         </div>
-        <p className="text-sm font-bold text-slate-800">Verifying business registration...</p>
-        <p className="text-xs text-slate-400 mt-1">Preparing your tailored workspace...</p>
       </div>
     );
   }
