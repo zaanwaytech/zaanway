@@ -57,6 +57,10 @@ export default function OnboardingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [connectMethod, setConnectMethod] = useState<"embedded" | "direct">("embedded");
   const [connectionType, setConnectionType] = useState<"STANDARD_CLOUD_API" | "WHATSAPP_BUSINESS_APP_COEXISTENCE">("WHATSAPP_BUSINESS_APP_COEXISTENCE");
+  const connectionTypeRef = useRef(connectionType);
+  useEffect(() => {
+    connectionTypeRef.current = connectionType;
+  }, [connectionType]);
   const [statusMessage, setStatusMessage] = useState("");
   const [isHttps, setIsHttps] = useState(true);
 
@@ -226,7 +230,7 @@ export default function OnboardingForm() {
               completeOnboarding({
                 metaCode: metaSignupStateRef.current.metaCode,
                 accessToken: metaSignupStateRef.current.accessToken,
-                connectionType
+                connectionType: connectionTypeRef.current
               });
             }
 
