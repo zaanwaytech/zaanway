@@ -114,10 +114,12 @@ export default function OnboardingForm() {
     } catch {}
 
     setStep(2);
+    const redirectUri = `${window.location.origin}${window.location.pathname}`;
     window.history.replaceState({}, "", window.location.pathname);
     completeOnboarding({
       metaCode: code,
-      connectionType: restoredConnectionType
+      connectionType: restoredConnectionType,
+      redirectUri
     });
   }, []);
 
@@ -454,6 +456,7 @@ export default function OnboardingForm() {
         wabaId: metaSessionDataRef.current.wabaId || formData.wabaId || "",
         accessToken: metaPayload.accessToken || formData.accessToken || "",
         metaCode: metaPayload.metaCode,
+        redirectUri: metaPayload.redirectUri,
         pin: formData.pin || "123456",
         plan: "Starter (₹899)",
         maxContacts: 2000,

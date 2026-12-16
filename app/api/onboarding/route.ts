@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       wabaId,
       accessToken,
       metaCode,
+      redirectUri,
       pin,
       plan,
       maxContacts,
@@ -52,7 +53,8 @@ export async function POST(req: NextRequest) {
     // 1. If Meta OAuth code returned from Embedded Signup, exchange it for permanent token
     if (metaCode && !accessToken) {
       try {
-        const tokenExchangeUrl = `https://graph.facebook.com/${META_API_VERSION}/oauth/access_token?client_id=${META_APP_ID}&client_secret=${META_APP_SECRET}&code=${metaCode}`;
+        const redirectParam = redirectUri ? `&redirect_uri=${encodeURIComponent(redirectUri)}` : "";
+        const tokenExchangeUrl = `https://graph.facebook.com/${META_API_VERSION}/oauth/access_token?client_id=${META_APP_ID}&client_secret=${META_APP_SECRET}&code=${metaCode}${redirectParam}`;
         const tokenRes = await fetch(tokenExchangeUrl);
         const tokenJson = await tokenRes.json();
         if (tokenJson.access_token) {
