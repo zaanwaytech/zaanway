@@ -20,6 +20,14 @@ test("OnboardingForm sends connectionType in /api/onboarding payload and checks 
   assert.match(src, /!isSubmitting && statusMessage/);
 });
 
+test("OnboardingForm handles Coexistence FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING and popup-close grace period", () => {
+  const src = read("components/onboarding/OnboardingForm.tsx");
+  assert.match(src, /FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING/);
+  assert.match(src, /metaSignupStateRef\.current\.graceTimer/);
+  assert.match(src, /2500/);
+  assert.doesNotMatch(src, /Meta signup was closed before completion\. No changes were made to your WhatsApp account\./);
+});
+
 test("POST /api/onboarding skips registerPhoneNumberOnMeta for Coexistence and handles errors", () => {
   const src = read("app/api/onboarding/route.ts");
   assert.match(src, /resolvedConnectionType === "STANDARD_CLOUD_API"/);

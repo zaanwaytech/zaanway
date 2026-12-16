@@ -91,6 +91,25 @@ export default function OnboardingForm() {
 
   const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
   const completingRef = useRef(false);
+  const metaSignupStateRef = useRef<{
+    correlationId: string;
+    finishEventReceived: boolean;
+    cancelEventReceived: boolean;
+    errorEventReceived: boolean;
+    authCodeReceived: boolean;
+    fbLoginCallbackFired: boolean;
+    metaCode?: string;
+    accessToken?: string;
+    graceTimer: ReturnType<typeof setTimeout> | null;
+  }>({
+    correlationId: "",
+    finishEventReceived: false,
+    cancelEventReceived: false,
+    errorEventReceived: false,
+    authCodeReceived: false,
+    fbLoginCallbackFired: false,
+    graceTimer: null
+  });
 
   // Check if running on HTTPS and init FB SDK
   useEffect(() => {
@@ -128,16 +147,36 @@ export default function OnboardingForm() {
           console.log("📡 [Meta Message Event]", raw);
 
           if (raw.event === "CANCEL") {
+            metaSignupStateRef.current.cancelEventReceived = true;
+            if (metaSignupStateRef.current.graceTimer) {
+              clearTimeout(metaSignupStateRef.current.graceTimer);
+              metaSignupStateRef.current.graceTimer = null;
+            }
+            console.info("📡 [Meta Onboarding]", {
+              correlationId: metaSignupStateRef.current.correlationId,
+              event: "CANCEL",
+              originAccepted: true
+            });
             setIsSubmitting(false);
-            setStatusMessage("WhatsApp connection was cancelled. Your existing WhatsApp account was not modified.");
+            setStatusMessage("WhatsApp connection was cancelled.");
             return;
           }
 
           if (raw.event === "ERROR") {
+            metaSignupStateRef.current.errorEventReceived = true;
+            if (metaSignupStateRef.current.graceTimer) {
+              clearTimeout(metaSignupStateRef.current.graceTimer);
+              metaSignupStateRef.current.graceTimer = null;
+            }
+            console.info("📡 [Meta Onboarding]", {
+              correlationId: metaSignupStateRef.current.correlationId,
+              event: "ERROR",
+              originAccepted: true
+            });
             setIsSubmitting(false);
             setStatusMessage(
               raw.data?.error_message ||
-                "Meta reported an error during WhatsApp onboarding. Your existing WhatsApp account remains unchanged."
+                "Meta reported an error during WhatsApp onboarding. Please try again."
             );
             return;
           }
@@ -166,6 +205,31 @@ export default function OnboardingForm() {
               metaSessionDataRef.current.phoneNumber = String(phone);
             }
 
+            metaSignupStateRef.current.finishEventReceived = true;
+            console.info("📡 [Meta Onboarding]", {
+              correlationId: metaSignupStateRef.current.correlationId,
+              event: raw.event || raw.type || "WA_EMBEDDED_SIGNUP",
+              originAccepted: true,
+              hasPhoneNumberId: Boolean(phoneId),
+              hasWabaId: Boolean(wabaId),
+              authCodeAlreadyReceived: metaSignupStateRef.current.authCodeReceived
+            });
+
+            if (
+              metaSignupStateRef.current.authCodeReceived &&
+              !completingRef.current
+            ) {
+              if (metaSignupStateRef.current.graceTimer) {
+                clearTimeout(metaSignupStateRef.current.graceTimer);
+                metaSignupStateRef.current.graceTimer = null;
+              }
+              completeOnboarding({
+                metaCode: metaSignupStateRef.current.metaCode,
+                accessToken: metaSignupStateRef.current.accessToken,
+                connectionType
+              });
+            }
+
             setFormData((prev) => ({
               ...prev,
               phoneNumberId: String(phoneId || prev.phoneNumberId || ""),
@@ -188,6 +252,20 @@ export default function OnboardingForm() {
 
     const isCurrentHttps = typeof window !== "undefined" && window.location.protocol === "https:";
 
+    const correlationId = `onb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (metaSignupStateRef.current.graceTimer) {
+      clearTimeout(metaSignupStateRef.current.graceTimer);
+    }
+    metaSignupStateRef.current = {
+      correlationId,
+      finishEventReceived: false,
+      cancelEventReceived: false,
+      errorEventReceived: false,
+      authCodeReceived: false,
+      fbLoginCallbackFired: false,
+      graceTimer: null
+    };
+
     // Case 1: Running on HTTPS (Production)
     if (isCurrentHttps && typeof window !== "undefined" && (window as any).FB) {
       const isCoexistence = connectionType === "WHATSAPP_BUSINESS_APP_COEXISTENCE";
@@ -195,17 +273,53 @@ export default function OnboardingForm() {
       try {
         (window as any).FB.login(
           function (response: any) {
-            console.log("📡 [FB.login response]", response);
-            if (response?.authResponse?.code) {
-              const code = response.authResponse.code;
+            metaSignupStateRef.current.fbLoginCallbackFired = true;
+            const hasCode = Boolean(response?.authResponse?.code);
+            const hasToken = Boolean(response?.authResponse?.accessToken);
+            console.info("📡 [FB.login callback]", {
+              correlationId,
+              hasCode,
+              hasToken,
+              finishEventReceived: metaSignupStateRef.current.finishEventReceived,
+              cancelEventReceived: metaSignupStateRef.current.cancelEventReceived
+            });
+
+            if (hasCode || hasToken) {
+              metaSignupStateRef.current.authCodeReceived = true;
+              metaSignupStateRef.current.metaCode = response.authResponse.code;
+              metaSignupStateRef.current.accessToken = response.authResponse.accessToken;
+              if (metaSignupStateRef.current.graceTimer) {
+                clearTimeout(metaSignupStateRef.current.graceTimer);
+                metaSignupStateRef.current.graceTimer = null;
+              }
               completeOnboarding({
-                metaCode: code,
+                metaCode: response.authResponse.code,
                 accessToken: response.authResponse.accessToken,
                 connectionType
               });
             } else {
-              setIsSubmitting(false);
-              setStatusMessage("Meta signup was closed before completion. No changes were made to your WhatsApp account.");
+              // Popup closed without authResponse.code: do not immediately declare cancellation.
+              // Allow a bounded grace period for pending FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING / FINISH events.
+              if (
+                metaSignupStateRef.current.cancelEventReceived ||
+                metaSignupStateRef.current.errorEventReceived
+              ) {
+                return;
+              }
+
+              metaSignupStateRef.current.graceTimer = setTimeout(() => {
+                if (completingRef.current) return;
+                setIsSubmitting(false);
+                if (metaSignupStateRef.current.finishEventReceived) {
+                  setStatusMessage(
+                    "Meta onboarding completed, but the authorization code was not received. Please click 'Connect WhatsApp with Meta' to retry."
+                  );
+                } else if (!metaSignupStateRef.current.cancelEventReceived) {
+                  setStatusMessage(
+                    "Meta signup window closed before completion could be confirmed. Please try again."
+                  );
+                }
+              }, 2500);
             }
           },
           {
