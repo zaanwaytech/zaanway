@@ -90,6 +90,7 @@ export default function OnboardingForm() {
   const META_COEXISTENCE_CONFIG_ID = process.env.NEXT_PUBLIC_META_COEXISTENCE_CONFIG_ID || META_CONFIG_ID;
 
   const metaSessionDataRef = useRef<{ phoneNumberId?: string; wabaId?: string; phoneNumber?: string }>({});
+  const completingRef = useRef(false);
 
   // Check if running on HTTPS and init FB SDK
   useEffect(() => {
@@ -237,6 +238,8 @@ export default function OnboardingForm() {
   };
 
   const completeOnboarding = async (metaPayload: any = {}) => {
+    if (completingRef.current) return;
+    completingRef.current = true;
     setIsSubmitting(true);
     setStatusMessage("Registering WhatsApp on Meta Cloud API & Initializing Starter Plan (₹899)...");
 
@@ -278,6 +281,7 @@ export default function OnboardingForm() {
 
       const resJson = await res.json().catch(() => ({}));
       if (!res.ok || !resJson.success) {
+        completingRef.current = false;
         setIsSubmitting(false);
         setStatusMessage(
           resJson.error || "Failed to save your WhatsApp connection. Please try again."
@@ -302,10 +306,12 @@ export default function OnboardingForm() {
       }
 
       setStatusMessage("");
+      completingRef.current = false;
       setStep(3);
       setIsSubmitting(false);
     } catch (err: any) {
       console.error("Onboarding error:", err);
+      completingRef.current = false;
       setIsSubmitting(false);
       setStatusMessage(
         err?.message || "Network error while saving onboarding. Please try again."
@@ -567,6 +573,12 @@ export default function OnboardingForm() {
                         <div className="font-bold">New Dedicated API Number</div>
                         <div className="text-[11px] opacity-80 mt-0.5">Standard WhatsApp Cloud API</div>
                       </button>
+                    </div>
+                  )}
+
+                  {!isSubmitting && statusMessage && (
+                    <div className="mb-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-medium">
+                      {statusMessage}
                     </div>
                   )}
 
