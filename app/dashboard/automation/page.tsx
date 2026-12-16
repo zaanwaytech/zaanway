@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -49,6 +49,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import { BUILT_IN_CATEGORIES } from "@/lib/categories-data";
 import InstitutionFlowChat, { FlowChatData } from "@/components/automation/InstitutionFlowChat";
 import EcommerceCatalogManager from "@/components/automation/EcommerceCatalogManager";
+import MobileLivePreviewModal from "@/components/automation/MobileLivePreviewModal";
 import DashboardTour, { TourStep } from "@/components/dashboard/DashboardTour";
 
 const AUTOMATION_TOUR_STEPS: TourStep[] = [
@@ -301,6 +302,7 @@ export default function AutomationPage() {
     return "";
   });
   const [businessName, setBusinessName] = useState("Fixvil Client");
+  const [livePreviewOpen, setLivePreviewOpen] = useState(false);
   const [flowChatData, setFlowChatData] = useState<FlowChatData | null>(null);
 
   // Core Automation state
@@ -1902,6 +1904,19 @@ export default function AutomationPage() {
                     <Zap className="w-4 h-4 text-amber-500" />
                     <span>Live Bot Test</span>
                   </button>
+
+                  {/* Option 4: Mobile Live Preview */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileTabDropdownOpen(false);
+                      setLivePreviewOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors bg-[#00a884] text-white hover:bg-[#008f6f]"
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>Live Preview</span>
+                  </button>
                 </div>
               </>
             )}
@@ -1977,6 +1992,15 @@ export default function AutomationPage() {
                 <span>Live Bot Test</span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setLivePreviewOpen(true)}
+              className="py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 bg-[#00a884] hover:bg-[#008f6f] text-white shadow-xs ml-2"
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Live Preview</span>
+            </button>
           </div>
 
           {/* ========================================================================= */}
@@ -3453,6 +3477,14 @@ export default function AutomationPage() {
       <div className="mt-6">
 
       </div>
+      <MobileLivePreviewModal
+        isOpen={livePreviewOpen}
+        onClose={() => setLivePreviewOpen(false)}
+        businessName={businessName}
+        welcomeMessage={welcomeMessage}
+        fallbackMessage={fallbackMessage}
+        rules={rules}
+      />
     </div>
   );
 }

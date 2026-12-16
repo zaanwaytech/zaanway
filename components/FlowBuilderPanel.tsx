@@ -1,7 +1,30 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Plus, Trash2, Copy, Save, UploadCloud, RotateCcw, ChevronUp, ChevronDown } from "lucide-react";
+import React, { useEffect, useState, useRef } from "react";
+import {
+  Plus,
+  Trash2,
+  Copy,
+  Save,
+  UploadCloud,
+  RotateCcw,
+  ChevronUp,
+  ChevronDown,
+  Search,
+  MessageSquare,
+  MousePointerClick,
+  List,
+  Database,
+  Image as ImageIcon,
+  ArrowRight,
+  ChevronRight,
+  Smartphone,
+  Play,
+  RotateCw,
+  Send,
+  CheckCheck,
+} from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 interface FlowButton {
   id: string;
@@ -60,6 +83,16 @@ export default function FlowBuilderPanel() {
   const [publishedVersion, setPublishedVersion] = useState(0);
   const [versions, setVersions] = useState<any[]>([]);
   const [selectedStepIdx, setSelectedStepIdx] = useState<number>(0);
+  const [stepSearch, setStepSearch] = useState("");
+  const [showInputSection, setShowInputSection] = useState(false);
+  const [showActionsAccordion, setShowActionsAccordion] = useState(false);
+  const [showBranchesAccordion, setShowBranchesAccordion] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"step" | "full">("step");
+  const [simMessages, setSimMessages] = useState<Array<{ id: string; sender: "user" | "bot"; text: string; buttons?: FlowButton[] }>>([]);
+  const [simStepId, setSimStepId] = useState<string | null>(null);
+  const [simVars, setSimVars] = useState<Record<string, string>>({});
+  const [simInput, setSimInput] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     fetch("/api/flows")
@@ -185,11 +218,149 @@ export default function FlowBuilderPanel() {
     setSteps(steps.map((s, i) => (i === selectedStepIdx ? { ...s, ...patch } : s)));
   };
 
+  const current = steps[selectedStepIdx];
+
+  const availableVariables = Array.from(
+    new Set([
+      "customer.name",
+      "selection.item",
+      "booking.ref",
+      ...steps.map((s) => s.collectVariable).filter((v): v is string => Boolean(v && v.trim())),
+    ])
+  );
+
+  const insertVariableAtCursor = (variable: string) => {
+    if (!current) return;
+    const token = `{{${variable}}}`;
+    const el = textareaRef.current;
+    if (!el) {
+      updateSelected({ messageText: (current.messageText || "") + token });
+      return;
+    }
+    const start = el.selectionStart ?? current.messageText.length;
+    const end = el.selectionEnd ?? current.messageText.length;
+    const nextText =
+      current.messageText.slice(0, start) + token + current.messageText.slice(end);
+    updateSelected({ messageText: nextText });
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+
+  const startFullFlowSim = () => {
+    const enabled = steps.filter((s) => s.enabled !== false);
+    const first = enabled.find((s) => s.id === entryStepId) || enabled[0];
+    setSimVars({});
+    if (!first) {
+      setSimStepId(null);
+      setSimMessages([
+        { id: "sim-empty", sender: "bot", text: "No enabled steps in this flow yet." },
+      ]);
+      return;
+    }
+    setSimStepId(first.id);
+    setSimMessages([
+      { id: "sim-u0", sender: "user", text: "Hi" },
+      {
+        id: `sim-b0-${first.id}`,
+        sender: "bot",
+        text: first.messageText || "(Empty message)",
+        buttons: first.buttons?.filter((b) => b.label?.trim()),
+      },
+    ]);
+  };
+
+  const handleSimSend = (textToSend?: string, clickedBtn?: FlowButton) => {
+    const query = (textToSend ?? simInput).trim();
+    if (!query) return;
+
+    const userMsg = { id: `sim-u-${Date.now()}`, sender: "user" as const, text: query };
+    const nextVars = { ...simVars };
+    const activeStep = steps.find((s) => s.id === simStepId);
+    let nextStep: FlowStep | undefined;
+
+    if (activeStep) {
+      if (clickedBtn?.nextStepId) {
+        nextStep = steps.find((s) => s.id === clickedBtn.nextStepId && s.enabled !== false);
+      } else {
+        const matchedBtn = activeStep.buttons?.find(
+          (b) => b.label.trim().toLowerCase() === query.toLowerCase()
+        );
+        if (matchedBtn?.nextStepId) {
+          nextStep = steps.find((s) => s.id === matchedBtn.nextStepId && s.enabled !== false);
+        } else {
+          if (activeStep.collectVariable) {
+            nextVars[activeStep.collectVariable] = query;
+            setSimVars(nextVars);
+          }
+          if (activeStep.defaultNextStepId) {
+            nextStep = steps.find(
+              (s) => s.id === activeStep.defaultNextStepId && s.enabled !== false
+            );
+          }
+        }
+      }
+    }
+
+    if (nextStep) {
+      setSimStepId(nextStep.id);
+      const interpolated = (nextStep.messageText || "").replace(
+        /\{\{(\w+(?:\.\w+)?)\}\}/g,
+        (_, k) => nextVars[k] ?? `{{${k}}}`
+      );
+      setSimMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: `sim-b-${Date.now() + 1}`,
+          sender: "bot",
+          text: interpolated || "(Empty message)",
+          buttons: nextStep?.buttons?.filter((b) => b.label?.trim()),
+        },
+      ]);
+    } else {
+      setSimMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: `sim-b-${Date.now() + 1}`,
+          sender: "bot",
+          text: activeStep?.fallbackMessage || "End of flow reached. Click Restart to test again.",
+        },
+      ]);
+    }
+
+    if (!textToSend) setSimInput("");
+  };
+
+  const getStepTypeMeta = (type: FlowStep["messageType"]) => {
+    switch (type) {
+      case "buttons":
+        return { Icon: MousePointerClick, color: "text-indigo-600 bg-indigo-50" };
+      case "list":
+        return { Icon: List, color: "text-violet-600 bg-violet-50" };
+      case "collection_list":
+        return { Icon: Database, color: "text-amber-600 bg-amber-50" };
+      case "image":
+        return { Icon: ImageIcon, color: "text-pink-600 bg-pink-50" };
+      default:
+        return { Icon: MessageSquare, color: "text-emerald-600 bg-emerald-50" };
+    }
+  };
+
+  const filteredSteps = steps
+    .map((s, idx) => ({ step: s, idx }))
+    .filter(
+      ({ step }) =>
+        !stepSearch.trim() ||
+        step.name.toLowerCase().includes(stepSearch.toLowerCase()) ||
+        step.id.toLowerCase().includes(stepSearch.toLowerCase())
+    );
+
   if (loading) {
     return <div className="p-6 text-sm text-slate-500">Loading dynamic flow builder...</div>;
   }
-
-  const current = steps[selectedStepIdx];
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -228,70 +399,116 @@ export default function FlowBuilderPanel() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Step List */}
-        <div className="space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Pane 1: Step List */}
+        <div className="lg:col-span-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Flow Steps</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Flow Steps ({steps.length})
+            </span>
             <button
               type="button"
               onClick={addStep}
-              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-700"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Step
+              <Plus className="w-4 h-4" /> Add Step
             </button>
           </div>
-          <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
-            {steps.map((s, idx) => (
-              <div
-                key={s.id}
-                onClick={() => setSelectedStepIdx(idx)}
-                className={`p-2.5 rounded-lg border cursor-pointer flex items-center justify-between text-xs ${
-                  idx === selectedStepIdx
-                    ? "border-emerald-500 bg-emerald-50/50 text-slate-900"
-                    : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                }`}
-              >
-                <div className="truncate">
-                  <div className="font-medium truncate">{s.name}</div>
-                  <div className="text-[11px] text-slate-400">{s.messageType} · {s.id}</div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={stepSearch}
+              onChange={(e) => setStepSearch(e.target.value)}
+              placeholder="Search steps..."
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
+            {filteredSteps.map(({ step: s, idx }) => {
+              const branchCount = (s.buttons?.length || 0) + (s.branches?.length || 0);
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => setSelectedStepIdx(idx)}
+                  className={`p-2.5 rounded-xl border cursor-pointer flex items-center justify-between gap-2 text-xs transition-all ${
+                    idx === selectedStepIdx
+                      ? "border-emerald-500 bg-emerald-50/60 text-slate-900 shadow-2xs"
+                      : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[10px] font-bold text-slate-400 w-4 shrink-0">
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">{s.name}</div>
+                      <div className="text-[10px] text-slate-400 flex items-center gap-1.5">
+                        <span>{s.messageType}</span>
+                        {branchCount > 0 && (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded-full font-medium">
+                            {branchCount} {branchCount === 1 ? "route" : "routes"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); moveStep(idx, -1); }} className="p-1 hover:text-slate-900"><ChevronUp className="w-3 h-3" /></button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); moveStep(idx, 1); }} className="p-1 hover:text-slate-900"><ChevronDown className="w-3 h-3" /></button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); duplicateStep(idx); }} className="p-1 hover:text-slate-900"><Copy className="w-3 h-3" /></button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); deleteStep(idx); }} className="p-1 hover:text-red-600"><Trash2 className="w-3 h-3" /></button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" onClick={(e) => { e.stopPropagation(); moveStep(idx, -1); }} className="p-1 hover:text-slate-900"><ChevronUp className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); moveStep(idx, 1); }} className="p-1 hover:text-slate-900"><ChevronDown className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); duplicateStep(idx); }} className="p-1 hover:text-slate-900"><Copy className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); deleteStep(idx); }} className="p-1 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {versions.length > 1 && (
             <div className="pt-3 border-t border-slate-100">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1.5">Version History</span>
-              <div className="space-y-1 max-h-28 overflow-y-auto">
-                {versions.map((v) => (
-                  <div key={v._id} className="flex items-center justify-between text-xs text-slate-600">
-                    <span>v{v.versionNumber}</span>
-                    {v.versionNumber !== publishedVersion && (
-                      <button
-                        type="button"
-                        onClick={() => rollback(v.versionNumber)}
-                        className="inline-flex items-center gap-1 text-[11px] text-amber-600 hover:underline"
-                      >
-                        <RotateCcw className="w-3 h-3" /> Rollback
-                      </button>
-                    )}
-                  </div>
-                ))}
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+                Version History
+              </span>
+              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                {versions.map((v) => {
+                  const isLive = v.versionNumber === publishedVersion;
+                  return (
+                    <div
+                      key={v._id}
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-colors ${
+                        isLive
+                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">v{v.versionNumber}</span>
+                        {isLive && (
+                          <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">
+                            Live
+                          </span>
+                        )}
+                      </div>
+                      {!isLive && (
+                        <button
+                          type="button"
+                          onClick={() => rollback(v.versionNumber)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                        >
+                          <RotateCcw className="w-3 h-3" /> Rollback
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
-        {/* Step Editor */}
+        {/* Pane 2: Step Editor */}
         {current && (
-          <div className="lg:col-span-2 space-y-4 border border-slate-200 rounded-lg p-4">
+          <div className="lg:col-span-8 space-y-4 border border-slate-200 rounded-xl p-4 bg-slate-50/40">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Step Name</label>
@@ -318,16 +535,48 @@ export default function FlowBuilderPanel() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Message Text (supports {"{{customer.name}}"}, {"{{selection.item}}"}, {"{{booking.ref}}"})
+            <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+              <label className="block text-xs font-medium text-slate-700">
+                Message Text
               </label>
               <textarea
+                ref={textareaRef}
                 rows={3}
                 value={current.messageText}
                 onChange={(e) => updateSelected({ messageText: e.target.value })}
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
               />
+              <div className="space-y-1.5 pt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-medium text-slate-400">Insert variable:</span>
+                  {availableVariables.map((v) => {
+                    const desc =
+                      v === "customer.name"
+                        ? "Customer's WhatsApp name"
+                        : v === "selection.item"
+                        ? "Selected service / product"
+                        : v === "booking.ref"
+                        ? "Booking reference ID"
+                        : `Saved user input (${v})`;
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        title={desc}
+                        onClick={() => insertVariableAtCursor(v)}
+                        className="px-2 py-0.5 text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-full transition-colors"
+                      >
+                        {`{{${v}}}`}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  <span className="font-mono text-slate-500">{"{{customer.name}}"}</span> = Customer name ·{" "}
+                  <span className="font-mono text-slate-500">{"{{selection.item}}"}</span> = Selected item ·{" "}
+                  <span className="font-mono text-slate-500">{"{{booking.ref}}"}</span> = Booking ID
+                </p>
+              </div>
             </div>
 
             {(current.messageType === "buttons" || current.messageType === "list") && (
@@ -350,7 +599,7 @@ export default function FlowBuilderPanel() {
                   </button>
                 </div>
                 {(current.buttons || []).map((b, bIdx) => (
-                  <div key={b.id} className="grid grid-cols-12 gap-2 items-center">
+                  <div key={b.id} className="grid grid-cols-12 gap-1.5 items-center bg-white p-2 rounded-lg border border-slate-200">
                     <input
                       type="text"
                       value={b.label}
@@ -360,8 +609,12 @@ export default function FlowBuilderPanel() {
                         next[bIdx] = { ...next[bIdx], label: e.target.value };
                         updateSelected({ buttons: next });
                       }}
-                      className="col-span-5 px-2 py-1 text-xs border border-slate-200 rounded"
+                      className="col-span-4 px-2 py-1 text-xs border border-slate-200 rounded"
                     />
+                    <div className="col-span-2 flex items-center justify-center gap-0.5 text-[10px] font-medium text-slate-400">
+                      <span>goes to</span>
+                      <ArrowRight className="w-3 h-3 text-emerald-500" />
+                    </div>
                     <select
                       value={b.nextStepId || ""}
                       onChange={(e) => {
@@ -369,7 +622,7 @@ export default function FlowBuilderPanel() {
                         next[bIdx] = { ...next[bIdx], nextStepId: e.target.value };
                         updateSelected({ buttons: next });
                       }}
-                      className="col-span-6 px-2 py-1 text-xs border border-slate-200 rounded bg-white"
+                      className="col-span-5 px-2 py-1 text-xs border border-slate-200 rounded bg-white"
                     >
                       <option value="">-- Next Step --</option>
                       {steps.map((st) => (
@@ -382,7 +635,7 @@ export default function FlowBuilderPanel() {
                         const next = (current.buttons || []).filter((_, i) => i !== bIdx);
                         updateSelected({ buttons: next });
                       }}
-                      className="col-span-1 text-red-500 hover:text-red-700"
+                      className="col-span-1 text-red-500 hover:text-red-700 flex justify-center"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
