@@ -60,9 +60,20 @@ export async function POST(req: NextRequest) {
           console.log("✅ Successfully exchanged Meta Code for Access Token");
         } else {
           console.warn("⚠️ Meta code exchange returned no token:", tokenJson);
+          return NextResponse.json(
+            {
+              success: false,
+              error: tokenJson?.error?.message || "Meta authorization code exchange failed. Please retry."
+            },
+            { status: 400 }
+          );
         }
       } catch (err: any) {
         console.warn("⚠️ Token exchange fetch failed:", err.message);
+        return NextResponse.json(
+          { success: false, error: "Failed to exchange Meta authorization code. Please retry." },
+          { status: 502 }
+        );
       }
     }
 
@@ -334,8 +345,15 @@ export async function POST(req: NextRequest) {
           ]);
         }
       }
-    } catch (dbErr) {
-      console.warn("DB save during onboarding:", dbErr);
+    } catch (dbErr: any) {
+      console.error("DB save during onboarding failed:", dbErr);
+      return NextResponse.json(
+        {
+          success: false,
+          error: dbErr?.message || "Failed to persist your business onboarding in the database."
+        },
+        { status: 500 }
+      );
     }
 
     // Build response with registration cookies attached
