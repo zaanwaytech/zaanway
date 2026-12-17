@@ -30,10 +30,35 @@ const Navbar = () => {
   return (
     <header className="fixed top-3.5 sm:top-5 left-0 right-0 z-50 flex justify-center px-3 sm:px-6 pointer-events-none">
       <div
-        className={`pointer-events-auto bg-white/95 backdrop-blur-xl border border-emerald-100/90 rounded-full shadow-[0_12px_36px_rgba(4,108,78,0.12)] transition-all duration-300 px-3 sm:px-5 md:px-6 py-1.5 flex items-center justify-between gap-3 sm:gap-6 md:gap-8 w-full max-w-4xl lg:max-w-5xl mx-auto ${
+        className={`relative pointer-events-auto bg-white/95 backdrop-blur-xl border border-sky-100 rounded-full shadow-[0_12px_36px_rgba(4,108,78,0.12)] transition-all duration-300 px-3 sm:px-5 md:px-6 py-1.5 flex items-center justify-between gap-3 sm:gap-6 md:gap-8 w-full max-w-4xl lg:max-w-5xl mx-auto ${
           scrolled ? "ring-2 ring-emerald-500/20 shadow-[0_16px_40px_rgba(4,108,78,0.16)] scale-[0.99]" : ""
         }`}
       >
+        {/* Snow & Icicles Hanging Along Navbar Bottom Edge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-[17px] inset-x-6 z-10 overflow-hidden"
+        >
+          <svg
+            viewBox="0 0 600 22"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-full h-[18px] drop-shadow-[0_3px_4px_rgba(148,163,184,0.22)]"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="navSnowBlend" x1="0" y1="0" x2="0" y2="22" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#FFFFFF" />
+                <stop offset="65%" stopColor="#F0F9FF" />
+                <stop offset="100%" stopColor="#E0F2FE" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 4 C25 4, 34 16, 42 16 C50 16, 56 5, 85 5 C114 5, 121 19, 128 19 C135 19, 141 5, 175 5 C209 5, 217 15, 224 15 C231 15, 237 4, 270 4 C304 4, 311 20, 318 20 C325 20, 331 5, 365 5 C399 5, 407 16, 414 16 C421 16, 429 4, 460 4 C494 4, 501 18, 508 18 C515 18, 523 5, 555 5 C578 5, 588 10, 600 4 L600 0 L0 0 Z"
+              fill="url(#navSnowBlend)"
+            />
+          </svg>
+        </div>
         <LogoLink className="ml-1" />
 
         <nav className="hidden lg:flex items-center space-x-1 lg:space-x-2">

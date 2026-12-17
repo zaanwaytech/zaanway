@@ -1,5 +1,6 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
+import ChristmasThemeOverlay from "@/components/common/ChristmasThemeOverlay";
 import PageScrollbar from "@/components/common/PageScrollbar";
 import "./globals.css";
 import React from "react";
@@ -93,7 +94,10 @@ export default function RootLayout({
         className={`bg-gray-50 text-gray-900 ${plusJakartaSans.variable} font-sans`}
         style={{ colorScheme: "light" }}
       >
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <ChristmasThemeOverlay />
+          {children}
+        </AuthProvider>
         <PageScrollbar />
       </body>
     </html>

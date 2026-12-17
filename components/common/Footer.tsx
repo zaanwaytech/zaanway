@@ -11,6 +11,9 @@ const Footer = () => {
 
   return (
     <footer className="bg-white text-gray-600 pt-2 sm:pt-4 pb-0 mt-0 font-sans relative overflow-hidden">
+      {/* Small Snowy Footer Accent */}
+      <div aria-hidden="true" className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-b from-sky-100/80 to-transparent pointer-events-none" />
+      <span aria-hidden="true" className="absolute top-4 right-6 text-sky-300/60 text-sm pointer-events-none select-none">❄</span>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative z-10 bg-white rounded-2xl sm:rounded-3xl border border-gray-200/90 shadow-[0_15px_35px_-10px_rgba(0,0,0,0.07)] p-5 sm:p-8 md:p-9 overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-8 relative z-10">
